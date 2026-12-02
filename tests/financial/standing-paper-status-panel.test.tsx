@@ -203,14 +203,20 @@ describe("standing paper status view", () => {
     expect(reviewHtml).toContain("50,00%");
     expect(reviewHtml).toContain("Reservevern paper-reserve-protection/v1 begrenser simulerte kjøp.");
 
-    const lowCashResult = { ...cycleResult, endingState: { ...cycleResult.endingState, cash: "100" } };
+    const lowCashResult = { ...cycleResult, endingState: { ...cycleResult.endingState, cash: "100", nav: (100n + BigInt(cycleResult.endingState.investedMarketValue!)).toString() } };
     const protectedCard = projectStandingPaperStatusCard({ policy: { ...configuredPolicy, status: "ACTIVE" }, state: cycleResult.persistentState,
       run: { id: "status-run", createdAt: cycleAt, result: lowCashResult, valuation: { navMinor: lowCashResult.endingState.nav, asOf: cycleAt, complete: true } },
       ownerId: "owner-1", profitProjection: projection });
     expect(protectedCard.profitSummary).toMatchObject({ status: "AVAILABLE", mode: "RESERVE_PROTECTED", netRealizedPnlMinor: "-1000",
       reinvestmentMinor: "1000", reserveMinor: "1000", recoveredLossMinor: "10000", lossRecoveryMinor: "3000",
       ledgerCashMinor: "100", cashCoverageMinor: "100", reserveShortfallMinor: "900" });
-    const protectedHtml = renderToStaticMarkup(<StandingPaperStatusPanelView state={{ kind: "DATA", model: projectStandingPaperStatusReadModel([protectedCard]) }} />);
+    const rejectedBuy = projectedCard.decisions.find(item => item.reasonCode === "PRICE_STALE")!;
+    const protectedModel = projectStandingPaperStatusReadModel([{ ...protectedCard, decisions: [
+      { ...rejectedBuy, reasonCode: "RESERVE_PROTECTION_BLOCKED" },
+    ] }]);
+    expect(parseStandingPaperStatus(protectedModel)).toEqual(protectedModel);
+    const protectedHtml = renderToStaticMarkup(<StandingPaperStatusPanelView state={{ kind: "DATA", model: protectedModel }} />);
+    expect(protectedHtml).toContain("Kjøpet overskred kjøpekraften etter reservefratrekk");
     expect(protectedHtml).toContain("Reservekrav");
     expect(protectedHtml).toContain("Kontantdekning");
     expect(protectedHtml).toContain("Reserveunderdekning");

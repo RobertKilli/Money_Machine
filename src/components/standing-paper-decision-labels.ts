@@ -5,6 +5,7 @@ export const paperDecisionReasonLabel = (reason: string) => ({
   INSTRUMENT_NOT_ALLOWED: "Instrumentet var utenfor mandatet", ORDER_LIMIT_EXCEEDED: "Ordregrensen var overskredet",
   POSITION_LIMIT_EXCEEDED: "Posisjonsgrensen var overskredet", EXPOSURE_LIMIT_EXCEEDED: "Samlet eksponeringsgrense var overskredet",
   CAPITAL_BUDGET_EXCEEDED: "Kapitalbudsjettet var overskredet", LOSS_LIMIT_EXCEEDED: "Beregnet eller forventet tap overskred tapsgrensen",
+  RESERVE_PROTECTION_BLOCKED: "Kjøpet overskred kjøpekraften etter reservefratrekk",
   BUY_RISK_REJECTED: "Kjøp avvist av risikokontrollen", M1_RISK_REJECTED: "Ordre avvist av risikokontrollen",
   BUY_FILLED: "Simulert kjøp gjennomført", APPROVED: "Godkjent innenfor mandatet",
 } as Record<string, string>)[reason] ?? reason;
