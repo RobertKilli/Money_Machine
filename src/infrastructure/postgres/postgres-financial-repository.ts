@@ -236,7 +236,13 @@ export class PostgresFinancialRepository implements FinancialRepository {
   private readonly connectionString: string;
 
   constructor(connectionString: string, connectionOptions: { readonly ssl?: "require" | false } = {}) {
-    if (connectionOptions.ssl === false && process.env.NODE_ENV !== "test") throw new Error("POSTGRES_SSL_REQUIRED");
+    const connectionUrl = new URL(connectionString);
+    const hostname = connectionUrl.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+    const explicitlyLocalInsecure = connectionUrl.searchParams.get("sslmode") === "disable";
+    if (connectionOptions.ssl === false && (!isLoopback || (process.env.NODE_ENV !== "test" && !explicitlyLocalInsecure))) {
+      throw new Error("POSTGRES_SSL_REQUIRED");
+    }
     this.connectionString = connectionString;
     // Supabase's shared Session Pooler is IPv4-backed. In this environment,
     // postgres.js hostname sockets can stall during family selection even
@@ -416,10 +422,20 @@ export class PostgresFinancialRepository implements FinancialRepository {
 
 let repository: PostgresFinancialRepository | undefined;
 
+export function getPostgresFinancialSslMode(connectionString: string): "require" | false {
+  const url = new URL(connectionString);
+  const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  // Plaintext is allowed only when explicitly requested for a loopback database.
+  // Loopback TLS proxies and all remote database hosts continue to require TLS.
+  return isLoopback && url.searchParams.get("sslmode") === "disable" ? false : "require";
+}
+
 /** Returns undefined when no server-only DATABASE_URL is configured. */
 export function getPostgresFinancialRepository(): PostgresFinancialRepository | undefined {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) return undefined;
-  repository ??= new PostgresFinancialRepository(connectionString);
+  const ssl = getPostgresFinancialSslMode(connectionString);
+  repository ??= new PostgresFinancialRepository(connectionString, { ssl });
   return repository;
 }
