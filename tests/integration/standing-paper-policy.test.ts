@@ -12,6 +12,11 @@ import { PostgresFinancialRepository } from "@/infrastructure/postgres/postgres-
 import { StandingPaperWorker } from "@/application/paper-trading/run-standing-paper-worker";
 import { PAPER_CYCLE_CONTRACT_VERSION, PAPER_CYCLE_FIFO_COST_BASIS_VERSION, STANDING_PAPER_EXIT_POLICY_VERSION } from "@/domain/risk/standing-paper-exit-policy";
 
+const paperAccountRouteSession = vi.hoisted(() => ({ getCurrentUser: vi.fn() }));
+vi.mock("@/lib/auth/current-user", () => ({ getCurrentUser: paperAccountRouteSession.getCurrentUser }));
+import { POST as createPaperAccountRoute } from "@/app/api/dashboard/paper-policies/accounts/route";
+import { getPostgresFinancialRepository } from "@/infrastructure/postgres/postgres-financial-repository";
+
 const enabled = process.env.MONEY_MACHINE_INTEGRATION_TEST === "1";
 const preCycleMode = process.env.MONEY_MACHINE_PRE_CYCLE_TEST === "1";
 const preProfitMode = process.env.MONEY_MACHINE_PRE_PROFIT_TEST === "1";
@@ -43,11 +48,12 @@ describe.skipIf(!enabled)("standing PAPER_ONLY policy PostgreSQL integration", (
   let sql: Sql;
   const repositories: StandingPaperPolicyRepository[] = [];
   const accountRepositories: PostgresFinancialRepository[] = [];
+  let routeRepository: PostgresFinancialRepository | undefined;
   beforeAll(async () => {
     assertTaskOwnedLocalDatabase(testUrl);
     sql = postgres(testUrl, { max: 8, prepare: true });
   });
-  afterAll(async () => { await Promise.all([...repositories, ...accountRepositories].map(repository => repository.close())); await sql?.end({ timeout: 5 }); });
+  afterAll(async () => { await Promise.all([...repositories, ...accountRepositories, ...(routeRepository ? [routeRepository] : [])].map(repository => repository.close())); await sql?.end({ timeout: 5 }); });
   async function account() {
     const owner = randomUUID(); const financialAccountId = randomUUID();
     await sql`insert into auth.users (id) values (${owner})`;
@@ -358,6 +364,112 @@ describe.skipIf(!enabled)("standing PAPER_ONLY policy PostgreSQL integration", (
     await expect(first.createOwnedPaperAccount("123e4567-e89b-42d3-a456-426614174099")).rejects.toThrow();
     const accountCount = await sql<{ count: string }[]>`select count(*)::text as count from public.financial_accounts where owner_id=${ownerId} and mode='PAPER'`;
     expect(accountCount[0]!.count).toBe("1");
+  });
+
+  it("creates a second owned account after policy attachment through both repository and authenticated POST route", async () => {
+    const ownerId = randomUUID();
+    await sql`insert into auth.users (id) values (${ownerId})`;
+    const directRepository = new PostgresFinancialRepository(testUrl!, { ssl: false }); accountRepositories.push(directRepository);
+    const first = await directRepository.createOwnedPaperAccount(ownerId);
+    const policyRepository = new StandingPaperPolicyRepository(testUrl!); repositories.push(policyRepository);
+    const policy = ownedDraft(first.id, "account-create-route-repro");
+    await policyRepository.create(policy);
+
+    const directSecond = await directRepository.createOwnedPaperAccount(ownerId);
+    expect(directSecond.id).not.toBe(first.id);
+    expect((await directRepository.createOwnedPaperAccount(ownerId)).id).toBe(directSecond.id);
+
+    const previousDatabaseUrl = process.env.DATABASE_URL;
+    const routeDatabaseUrl = new URL(testUrl!);
+    routeDatabaseUrl.searchParams.set("sslmode", "disable");
+    process.env.DATABASE_URL = routeDatabaseUrl.toString();
+    paperAccountRouteSession.getCurrentUser.mockResolvedValue({ id: ownerId, email: "fixture@example.test", role: null });
+    const makeRequest = () => new Request("http://localhost/api/dashboard/paper-policies/accounts", {
+      method: "POST",
+      headers: { Origin: "http://localhost", "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin" },
+      body: "{}",
+    });
+    let capturedDatabaseFailure: { name?: string; code?: string; schema_name?: string; table_name?: string; constraint_name?: string; routine?: string; operation: string } | undefined;
+    const actualCreateOwnedPaperAccount = PostgresFinancialRepository.prototype.createOwnedPaperAccount;
+    const routeRepositoryMethod = vi.spyOn(PostgresFinancialRepository.prototype, "createOwnedPaperAccount").mockImplementation(async function (this: PostgresFinancialRepository, currentOwnerId) {
+      try { return await actualCreateOwnedPaperAccount.call(this, currentOwnerId); }
+      catch (error) {
+        const databaseError = error as { name?: string; code?: string; query?: string; schema_name?: string; table_name?: string; constraint_name?: string; routine?: string };
+        const query = databaseError.query?.toLowerCase() ?? "";
+        capturedDatabaseFailure = {
+          name: databaseError.name,
+          code: databaseError.code,
+          schema_name: databaseError.schema_name,
+          table_name: databaseError.table_name,
+          constraint_name: databaseError.constraint_name,
+          routine: databaseError.routine,
+          operation: query.includes("pg_advisory_xact_lock") ? "acquire_owner_advisory_lock"
+            : query.includes("insert into public.profiles") ? "insert_owner_profile"
+              : query.includes("insert into public.financial_accounts") ? "insert_paper_account"
+                : query.includes("from public.financial_accounts") ? "select_eligible_paper_account"
+                  : query ? "createOwnedPaperAccount_statement_unclassified" : "open_database_connection_or_tls_handshake",
+        };
+        throw error;
+      }
+    });
+    try {
+      routeRepository = getPostgresFinancialRepository();
+      expect(routeRepository).toBeDefined();
+      expect(new URL(process.env.DATABASE_URL!).hostname).toBe(new URL(testUrl!).hostname);
+      expect(new URL(process.env.DATABASE_URL!).port).toBe(new URL(testUrl!).port);
+      expect(new URL(process.env.DATABASE_URL!).pathname).toBe(new URL(testUrl!).pathname);
+      expect(new URL(process.env.DATABASE_URL!).username).toBe(new URL(testUrl!).username);
+
+      const response = await createPaperAccountRoute(makeRequest());
+      const firstRouteResult = await response.json();
+      if (response.status !== 201) {
+        console.error("paper_account_create_route_reproduction_failed", {
+          operation: capturedDatabaseFailure?.operation ?? "route_repository_call",
+          sqlState: capturedDatabaseFailure?.code ?? "not-captured",
+          schema: capturedDatabaseFailure?.schema_name,
+          table: capturedDatabaseFailure?.table_name,
+          constraint: capturedDatabaseFailure?.constraint_name,
+          routine: capturedDatabaseFailure?.routine,
+          clientError: firstRouteResult,
+        });
+      }
+      expect(response.status, JSON.stringify({ operation: capturedDatabaseFailure?.operation, databaseErrorName: capturedDatabaseFailure?.name, driverOrSqlStateCode: capturedDatabaseFailure?.code })).toBe(201);
+      expect(firstRouteResult).toEqual({ financialAccountId: directSecond.id, mode: "PAPER", baseCurrencyCode: "NOK", status: "ACTIVE" });
+
+      const repeatedResponses = await Promise.all([createPaperAccountRoute(makeRequest()), createPaperAccountRoute(makeRequest())]);
+      expect(repeatedResponses.map(response => response.status)).toEqual([201, 201]);
+      expect(await Promise.all(repeatedResponses.map(response => response.json()))).toEqual([firstRouteResult, firstRouteResult]);
+
+      const otherOwnerId = randomUUID();
+      await sql`insert into auth.users (id) values (${otherOwnerId})`;
+      paperAccountRouteSession.getCurrentUser.mockResolvedValue({ id: otherOwnerId, email: "other-fixture@example.test", role: null });
+      const otherOwnerResponse = await createPaperAccountRoute(makeRequest());
+      expect(otherOwnerResponse.status).toBe(201);
+      const otherOwnerResult = await otherOwnerResponse.json();
+      expect(otherOwnerResult.financialAccountId).not.toBe(firstRouteResult.financialAccountId);
+      const otherOwnerRows = await sql<{ count: string; owner_ids: string[] }[]>`
+        select count(*)::text as count, array_agg(owner_id::text) as owner_ids from public.financial_accounts where owner_id=${otherOwnerId} and mode='PAPER'
+      `;
+      expect(otherOwnerRows).toEqual([{ count: "1", owner_ids: [otherOwnerId] }]);
+
+      const persisted = await sql<{ owner_id: string; mode: string; base_currency_code: string; status: string; ledger_transactions: string; policies: string }[]>`
+        select a.owner_id, a.mode, a.base_currency_code, a.status,
+          (select count(*)::text from public.ledger_transactions lt where lt.financial_account_id=a.id) ledger_transactions,
+          (select count(*)::text from public.standing_paper_policies p where p.financial_account_id=a.id) policies
+        from public.financial_accounts a where a.owner_id=${ownerId} and a.mode='PAPER' order by a.id
+      `;
+      expect(persisted).toHaveLength(2);
+      expect(persisted.map(row => row.owner_id)).toEqual([ownerId, ownerId]);
+      expect(persisted.map(row => row.mode)).toEqual(["PAPER", "PAPER"]);
+      expect(persisted.map(row => row.base_currency_code)).toEqual(["NOK", "NOK"]);
+      expect(persisted.map(row => row.status)).toEqual(["ACTIVE", "ACTIVE"]);
+      expect(persisted.map(row => row.ledger_transactions).sort()).toEqual(["0", "0"]);
+      expect(persisted.map(row => row.policies).sort()).toEqual(["0", "1"]);
+    } finally {
+      routeRepositoryMethod.mockRestore();
+      if (previousDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = previousDatabaseUrl;
+    }
   });
 
   it("continues one account across runner instances; replay and concurrent budget use stay idempotent", async () => {
