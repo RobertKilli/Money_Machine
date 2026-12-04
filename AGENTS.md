@@ -4,7 +4,8 @@ These rules apply to every future change in this repository.
 
 ## Safety and scope
 
-- Never commit or push unless the user explicitly instructs it.
+- Commits and pushes to feature branches for requested project work are pre-approved; do not ask for separate approval for routine commits, pushes, or opening review PRs.
+- This standing approval does not authorize merging to `main`, production promotion, enabling scheduled workers, running PAPER workers, or changing production financial data. Those actions require explicit task-specific authorization.
 - Never connect, hold, move, or use real money without explicit instruction and an approved, separately scoped product phase.
 - Never introduce broker, bank, payment, custody, wallet, or execution integrations during simulation milestones.
 - Never represent simulated, backtested, or paper-trading performance as real investment performance, a forecast, or a guarantee.
