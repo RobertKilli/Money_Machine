@@ -3,6 +3,13 @@ name: Scheduled PAPER worker
 on:
   schedule:
     - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      send_owner_alert_test:
+        description: Send one real PAPER owner alert push; the worker will not run
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -14,7 +21,7 @@ concurrency:
 jobs:
   run-one-round:
     # Both variables must be explicitly enabled after review. The default is safely skipped.
-    if: github.ref == 'refs/heads/main' && vars.MM_PAPER_SCHEDULER_ENABLED == 'true' && vars.MM_PAPER_SCHEDULER_APPROVED == 'true'
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.MM_PAPER_SCHEDULER_ENABLED == 'true' && vars.MM_PAPER_SCHEDULER_APPROVED == 'true'
     environment: Production
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -103,5 +110,49 @@ jobs:
             process.exitCode = 1;
           } else {
             console.log("PAPER owner alert request processed.");
+          }
+          NODE
+
+  send-owner-alert-test:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.send_owner_alert_test == true
+    environment: Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Send one fixed owner alert through Production Web Push
+        env:
+          OWNER_ALERT_TOKEN: ${{ secrets.MM_PAPER_FAILURE_ALERT_TOKEN }}
+          WORKFLOW_RUN_ID: ${{ github.run_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          if (!process.env.OWNER_ALERT_TOKEN) {
+            console.error("PAPER owner alert test is not configured.");
+            process.exit(1);
+          }
+
+          const response = await fetch("https://moneymachine-eta.vercel.app/api/internal/notifications/paper-worker-failure", {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${process.env.OWNER_ALERT_TOKEN}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ workflowRunId: process.env.WORKFLOW_RUN_ID }),
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok) {
+            console.error("PAPER owner alert test failed; response details withheld.");
+            process.exit(1);
+          }
+          if (result?.delivered === true) {
+            console.log("One PAPER owner test alert was delivered.");
+          } else if (result?.deduplicated === true) {
+            console.log("PAPER owner alert request was deduplicated; no new push was sent.");
+          } else {
+            console.error("PAPER owner alert test returned no delivery confirmation.");
+            process.exit(1);
           }
           NODE
