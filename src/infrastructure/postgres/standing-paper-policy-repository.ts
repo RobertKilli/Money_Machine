@@ -10,7 +10,7 @@ import { projectPaperProfitAllocation, type PaperProfitAllocationProjection } fr
 import type { ContributionEvent } from "@/application/backtest/run-deterministic-backtest";
 import { consumeFifoLots, type DisposalEvidence, type FifoLotConsumption } from "@/domain/portfolio/portfolio-projection";
 import { projectStandingPaperDecisionDetail, type StandingPaperDecisionDetail, type StandingPaperLedgerSettlement } from "@/application/paper-trading/standing-paper-decision-detail";
-import { projectStandingPaperStatusCard, projectStandingPaperStatusReadModel, type StandingPaperPolicyStatusCard, type StandingPaperStatusReadModel, type StandingPaperStatusDecision, type StandingPaperStatusFill, type StandingPaperWorkerInstanceStatus, type StandingPaperWorkerInstanceStatusRecord } from "@/application/paper-trading/standing-paper-status";
+import { projectStandingPaperStatusCard, projectStandingPaperStatusReadModel, type StandingPaperPolicyStatusCard, type StandingPaperStatusReadModel, type StandingPaperStatusDecision, type StandingPaperStatusFill, type StandingPaperRunHistoryPoint, type StandingPaperWorkerInstanceStatus, type StandingPaperWorkerInstanceStatusRecord } from "@/application/paper-trading/standing-paper-status";
 
 type StoredPolicy = { policy_json: unknown; status: StandingPaperPolicy["status"]; financial_account_id: string };
 const encode = (value: unknown): unknown => {
@@ -60,7 +60,7 @@ const invalidCard = (policyId: string): StandingPaperPolicyStatusCard => ({
   lastRound: null, netContributionsMinor: null, committedCapitalMinor: null, remainingCapitalBudgetMinor: null,
   capitalBudgetUsedMinor: null, cumulativeTurnoverMinor: null, realizedPnlMinor: null,
   portfolioValueMinor: null, portfolioValueAsOf: null, currentLossMinor: null, remainingLossMarginMinor: null,
-  analytics: null,
+  analytics: null, runHistory: [], runHistoryAvailable: false,
   decisions: [], fills: [], issueCode: "PAPER_MATERIAL_INVALID",
 });
 
@@ -126,6 +126,51 @@ function validateSavedResult(raw: unknown, state: DeterministicBacktestState, ac
     BigInt(ending.nav as string) !== BigInt(ending.cash) + BigInt(ending.investedMarketValue) ||
     BigInt(ending.unrealizedPnl) !== BigInt(ending.investedMarketValue) - BigInt(ending.totalOpenCostBasis))) throw new Error("PAPER_MATERIAL_INVALID");
   return { navMinor: complete ? ending.nav as string : null, asOf, complete };
+}
+
+function validateRunHistoryPoint(row: {
+  id: string; policy_id: string; financial_account_id: string; configured_account_id: string | null;
+  integrity_status: string | null; ending_state: unknown; created_at: Date;
+}, policyId: string, accountId: string): StandingPaperRunHistoryPoint {
+  const ending = record(decode(endingStateJson(row.ending_state)));
+  const complete = ending.valuationStatus === "COMPLETE";
+  const status = complete ? "COMPLETE" : ending.valuationStatus === "INCOMPLETE" ? "INCOMPLETE" : null;
+  const asOf = typeof ending.asOf === "string" ? ending.asOf : null;
+  const cash = ending.cash;
+  const nav = ending.nav;
+  const exposure = ending.investedMarketValue;
+  const basis = ending.totalOpenCostBasis;
+  const realized = ending.realizedPnlMinor ?? null;
+  const unrealized = ending.unrealizedPnl;
+  if (row.policy_id !== policyId || row.financial_account_id !== accountId || row.configured_account_id !== accountId ||
+    row.integrity_status !== "CONSISTENT" || ending.financialAccountId !== accountId || ending.baseCurrency !== "NOK" ||
+    !status || ending.integrityStatus !== (complete ? "CONSISTENT" : "INCOMPLETE") || !asOf || !isValidIsoString(asOf) ||
+    !signedInteger(cash) || BigInt(cash) < 0n || !(realized === null || signedInteger(realized))) throw new Error("PAPER_HISTORY_INVALID");
+  if (complete) {
+    if (!signedInteger(nav) || BigInt(nav) < 0n || !signedInteger(exposure) || BigInt(exposure) < 0n ||
+      !signedInteger(basis) || BigInt(basis) < 0n || !signedInteger(unrealized) ||
+      BigInt(nav) !== BigInt(cash) + BigInt(exposure) || BigInt(unrealized) !== BigInt(exposure) - BigInt(basis)) {
+      throw new Error("PAPER_HISTORY_INVALID");
+    }
+  } else if (nav !== null || exposure !== null || basis !== null || unrealized !== null) {
+    throw new Error("PAPER_HISTORY_INVALID");
+  }
+  return {
+    id: row.id,
+    completedAt: validDate(row.created_at).toISOString(),
+    asOf,
+    status,
+    navMinor: complete ? nav as string : null,
+    cashMinor: cash,
+    exposureMinor: complete ? exposure as string : null,
+    openCostBasisMinor: complete ? basis as string : null,
+    realizedPnlMinor: realized,
+    unrealizedPnlMinor: complete ? unrealized as string : null,
+  };
+}
+
+function endingStateJson(value: unknown): unknown {
+  return typeof value === "string" ? JSON.parse(value) as unknown : value;
 }
 
 function assertPolicyCycleConfig(policy: StandingPaperPolicy, config: BacktestRunConfig): void {
@@ -606,11 +651,28 @@ export class StandingPaperPolicyRepository {
       `;
       if (!rows.length) return projectStandingPaperStatusReadModel([]);
 
+      const policyIds = rows.map(row => row.policy_id);
       const runIds = rows.flatMap(row => row.last_run_id ? [row.last_run_id] : []);
       const runRows = runIds.length ? await tx<{
         id: string; policy_id: string; financial_account_id: string; result_json: unknown; created_at: Date;
       }[]>`select id, policy_id, financial_account_id, result_json, created_at from public.standing_paper_runs where id in ${tx(runIds)}` : [];
-      const policyIds = rows.map(row => row.policy_id);
+      const runHistoryRows = await tx<{
+        id: string; policy_id: string; financial_account_id: string; configured_account_id: string | null;
+        integrity_status: string | null; ending_state: unknown; created_at: Date;
+      }[]>`
+        with ranked as (
+          select r.id, r.policy_id, r.financial_account_id,
+            r.result_json->'config'->>'financialAccountId' as configured_account_id,
+            r.result_json->>'integrityStatus' as integrity_status,
+            r.result_json->'endingState' as ending_state, r.created_at,
+            row_number() over (partition by r.policy_id order by r.created_at desc, r.id desc) as policy_rank
+          from public.standing_paper_runs r
+          where r.policy_id in ${tx(policyIds)}
+        )
+        select id, policy_id, financial_account_id, configured_account_id, integrity_status, ending_state, created_at
+        from ranked where policy_rank <= 20
+        order by policy_id asc, created_at asc, id asc
+      `;
       // Aggregate every owned policy heartbeat in this repeatable-read snapshot;
       // the separate ranked query below is intentionally only a detail page.
       const heartbeatSummaries = await tx<{
@@ -722,6 +784,16 @@ export class StandingPaperPolicyRepository {
           if (!row.last_run_id && (state.lastProcessedAt !== null || state.ledger.length || state.acquisitions.length)) throw new Error("PAPER_CHECKPOINT_INVALID");
           const result = run ? decode(typeof run.result_json === "string" ? JSON.parse(run.result_json) as unknown : run.result_json) : null;
           const valuation = run ? validateSavedResult(result, state, row.financial_account_id, policy) : null;
+          const policyRunRows = runHistoryRows.filter(item => item.policy_id === row.policy_id);
+          let runHistoryAvailable = true;
+          let runHistory: StandingPaperRunHistoryPoint[] = [];
+          try {
+            runHistory = policyRunRows.map(item => validateRunHistoryPoint(item, row.policy_id, row.financial_account_id));
+            if (row.last_run_id && !runHistory.some(item => item.id === row.last_run_id)) throw new Error("PAPER_HISTORY_MISSING_LATEST_RUN");
+          } catch {
+            runHistory = [];
+            runHistoryAvailable = false;
+          }
           const legacyDecisions = decisionRows.filter(item => item.policy_id === row.policy_id).slice(0, 20).map(item => validateDecisionRow(item, policy.policyId, row.financial_account_id));
           const cycleDecisions = cycleDecisionRows.filter(item => item.policy_id === row.policy_id).slice(0, 20).map(item => validateCycleDecisionRow(item, policy.policyId, row.financial_account_id));
           // Policy rejections can precede cycle-decision creation, so read both histories.
@@ -757,7 +829,7 @@ export class StandingPaperPolicyRepository {
           }
           cards.push(projectStandingPaperStatusCard({
             policy, state, run: run && valuation ? { id: run.id, createdAt: validDate(run.created_at).toISOString(), result: result as BacktestResult, valuation } : null,
-            decisions, fills, workers, workerSummary, ownerId: row.owner_id, profitProjection,
+            decisions, fills, workers, workerSummary, ownerId: row.owner_id, profitProjection, runHistory, runHistoryAvailable,
           }));
         } catch {
           cards.push(invalidCard(row.policy_id));

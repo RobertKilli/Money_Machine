@@ -26,6 +26,25 @@ const isAmount = (value: unknown): value is string => typeof value === "string" 
 const isNonnegativeAmount = (value: unknown): value is string => isAmount(value) && BigInt(value) >= 0n;
 const isPositiveAmount = (value: unknown): value is string => isAmount(value) && BigInt(value) > 0n;
 const isDate = (value: unknown): value is string => typeof value === "string" && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+function validRunHistory(value: unknown, available: unknown, lastRound: unknown): boolean {
+  if (typeof available !== "boolean" || !Array.isArray(value) || value.length > 20 || (!available && value.length !== 0)) return false;
+  const ids = new Set<string>();
+  let previousCompletedAt = "";
+  for (const point of value) {
+    if (!isRecord(point) || !isText(point.id) || ids.has(point.id) || !isDate(point.completedAt) || point.completedAt < previousCompletedAt ||
+      !isDate(point.asOf) || !["COMPLETE", "INCOMPLETE"].includes(String(point.status)) || !isNonnegativeAmount(point.cashMinor) ||
+      !(point.realizedPnlMinor === null || isAmount(point.realizedPnlMinor))) return false;
+    ids.add(point.id);
+    previousCompletedAt = point.completedAt;
+    if (point.status === "COMPLETE") {
+      if (![point.navMinor, point.exposureMinor, point.openCostBasisMinor].every(isNonnegativeAmount) || !isAmount(point.unrealizedPnlMinor) ||
+        BigInt(point.navMinor as string) !== BigInt(point.cashMinor) + BigInt(point.exposureMinor as string) ||
+        BigInt(point.unrealizedPnlMinor) !== BigInt(point.exposureMinor as string) - BigInt(point.openCostBasisMinor as string)) return false;
+    } else if (point.navMinor !== null || point.exposureMinor !== null || point.openCostBasisMinor !== null || point.unrealizedPnlMinor !== null) return false;
+  }
+  if (available && lastRound !== null && (!isRecord(lastRound) || value.length === 0 || value[value.length - 1].id !== lastRound.id)) return false;
+  return true;
+}
 const policyStatuses = ["DRAFT", "ACTIVE", "PAUSED", "STOPPED", "UNKNOWN"];
 const cardStatuses = ["NO_ROUNDS", "AVAILABLE", "INCOMPLETE", "INVALID"];
 const topStatuses: StandingPaperStatus[] = ["NO_POLICY", "NO_ROUNDS", "AVAILABLE", "INCOMPLETE", "INVALID"];
@@ -46,7 +65,8 @@ function validCard(value: unknown): value is StandingPaperPolicyStatusCard {
     (value.workerInstancesTruncated && (value.workerInstances.length !== 20 || (value.workerInstanceCount as number) <= 20)) ||
     !workerInstanceStatuses.concat("UNKNOWN").includes(String(value.workerStatus)) || !Array.isArray(value.allowedInstrumentIds) || value.allowedInstrumentIds.some(item => !isText(item)) ||
     new Set(value.allowedInstrumentIds).size !== value.allowedInstrumentIds.length || !isRecord(value.riskLimits) ||
-    !Array.isArray(value.decisions) || value.decisions.length > 20 || !Array.isArray(value.fills) || value.fills.length > 20) return false;
+    !Array.isArray(value.decisions) || value.decisions.length > 20 || !Array.isArray(value.fills) || value.fills.length > 20 ||
+    !validRunHistory(value.runHistory, value.runHistoryAvailable, value.lastRound)) return false;
   const processIds = new Set<string>();
   const workersValid = value.workerInstances.every(item => {
     if (!isRecord(item) || !isText(item.workerId) || !/^[A-Za-z0-9_-]{1,64}$/.test(item.workerId) || !isText(item.processInstanceId) ||
@@ -63,7 +83,7 @@ function validCard(value: unknown): value is StandingPaperPolicyStatusCard {
     monetaryLimits.every(item => item === null) && limits.maxPriceAgeMs === null && value.allowedInstrumentIds.length === 0 && value.lastRound === null &&
     value.workerInstances.length === 0 && value.workerInstanceCount === 0 && !value.workerInstancesTruncated && value.netContributionsMinor === null && value.committedCapitalMinor === null && value.capitalBudgetUsedMinor === null && value.remainingCapitalBudgetMinor === null && value.cumulativeTurnoverMinor === null && value.realizedPnlMinor === null && value.portfolioValueMinor === null &&
     value.portfolioValueAsOf === null && value.currentLossMinor === null && value.remainingLossMarginMinor === null && value.decisions.length === 0 && value.fills.length === 0 &&
-    value.analytics === null && value.issueCode === "PAPER_MATERIAL_INVALID";
+    value.analytics === null && Array.isArray(value.runHistory) && value.runHistory.length === 0 && value.runHistoryAvailable === false && value.issueCode === "PAPER_MATERIAL_INVALID";
   if (!isText(value.identity) || value.version !== "standing-paper-policy/v1" || value.mode !== "PAPER_ONLY" || value.policyStatus === "UNKNOWN" ||
     value.allowedInstrumentIds.length === 0 || !monetaryLimits.slice(0, 4).every(isPositiveAmount) || !isNonnegativeAmount(limits.maxLossMinor) ||
     typeof limits.maxPriceAgeMs !== "number" || !Number.isSafeInteger(limits.maxPriceAgeMs) || limits.maxPriceAgeMs <= 0 ||
@@ -287,6 +307,7 @@ function StatusCard({ card, onRefresh }: { card: StandingPaperPolicyStatusCard; 
       <Metric label="Siste fullførte runde" value={card.lastRound ? dateLabel(card.lastRound.completedAt) : "Ingen"} detail={card.lastRound ? `Verdier gjelder ${dateLabel(card.lastRound.asOf)}` : "Ingen lagret fullføringstid"} />
     </div>
     <HistoryList card={card} />
+    <RunHistory card={card} />
     </section>
     <PolicyActivationControl card={card} onRefresh={onRefresh} />
     <PolicyControls card={card} onRefresh={onRefresh} />
@@ -319,6 +340,16 @@ function HistoryList({ card }: { card: StandingPaperPolicyStatusCard }) {
     <section className="min-w-0 rounded-xl border border-[var(--border)] p-4"><h3 className="font-semibold">Siste beslutninger</h3>{card.decisions.length ? <ol className="mt-3 space-y-3">{card.decisions.map(item => <li key={item.orderId} className="rounded-lg border border-[var(--border)] p-3 text-sm"><p className="break-all font-mono text-xs">{item.orderId}</p><p className="mt-2">{item.action ?? "BUY"} · {item.outcome === "SIMULATED_FILLED" ? "Simulert fill" : item.outcome === "HOLD" ? "Behold" : "Avvist"}</p><p className="mt-1 text-xs text-[var(--muted)]">Årsak: {paperDecisionReasonLabel(item.reasonCode)} · {dateLabel(item.recordedAt)}</p><Link prefetch={false} href={`/dashboard/paper/decision?policy=${encodeURIComponent(card.policyId)}&order=${encodeURIComponent(item.orderId)}`} className="mt-2 inline-block underline">Åpne beslutningsdetalj</Link></li>)}</ol> : <p className="mt-3 text-sm text-[var(--muted)]">Ingen lagrede beslutninger.</p>}</section>
     <section className="min-w-0 rounded-xl border border-[var(--border)] p-4"><h3 className="font-semibold">Siste simulerte fills</h3>{card.fills.length ? <ol className="mt-3 space-y-3">{card.fills.map(item => <li key={item.fillId} className="rounded-lg border border-[var(--border)] p-3 text-sm"><p className="break-all font-mono text-xs">{item.fillId}</p><p className="mt-2">{item.side ?? "BUY"} · {item.instrumentId} · {item.quantityAtoms} atomiske enheter (skala {item.quantityScale})</p><p className="mt-1">Brutto {amount(item.grossMinor)} · gebyr {amount(item.feeMinor)}{item.realizedPnlMinor === undefined ? "" : ` · realisert resultat ${amount(item.realizedPnlMinor)}`}</p><p className="mt-1 text-xs text-[var(--muted)]">Simulert {dateLabel(item.simulatedAt)} · {item.executionPolicyVersion}</p></li>)}</ol> : <p className="mt-3 text-sm text-[var(--muted)]">Ingen simulerte fills.</p>}</section>
   </div>;
+}
+
+function RunHistory({ card }: { card: StandingPaperPolicyStatusCard }) {
+  const points = [...card.runHistory].reverse();
+  return <section aria-label="PAPER-kjøringshistorikk" className="min-w-0 rounded-xl border border-[var(--border)] p-4">
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">Siste PAPER-kjøringer</h3><p className="mt-1 text-xs text-[var(--muted)]">Lagrede syntetiske PAPER-resultater. Dette er ikke ekte børshandler eller en prognose.</p></div><span className="text-xs text-[var(--muted)]">Maks 20 kjøringer</span></div>
+    {!card.runHistoryAvailable ? <p role="status" className="mt-3 text-sm text-amber-100">Historikken er utilgjengelig; siste status vises fortsatt.</p>
+      : points.length === 0 ? <p className="mt-3 text-sm text-[var(--muted)]">Ingen lagrede worker-kjøringer.</p>
+        : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[980px] border-collapse text-left text-xs"><thead><tr className="border-b border-[var(--border)] text-[var(--muted)]">{["Fullført", "Verdier per", "Status", "NAV", "Kontanter", "Eksponering", "Realisert P&L", "Urealisert P&L"].map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr></thead><tbody>{points.map(point => <tr key={point.id} className="border-b border-[var(--border)]/70"><td className="whitespace-nowrap px-3 py-3">{dateLabel(point.completedAt)}</td><td className="whitespace-nowrap px-3 py-3">{dateLabel(point.asOf)}</td><td className="px-3 py-3">{point.status === "COMPLETE" ? "Komplett" : "Ufullstendig"}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.navMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.cashMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.exposureMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.realizedPnlMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.unrealizedPnlMinor)}</td></tr>)}</tbody></table></div>}
+  </section>;
 }
 
 export function StandingPaperStatusPanelView({ state, onRefresh }: { state: PaperStatusPanelState; onRefresh?: () => Promise<void> }) {
