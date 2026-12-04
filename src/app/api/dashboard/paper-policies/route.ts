@@ -1,5 +1,6 @@
 import { createStandingPaperDraft } from "@/application/paper-trading/create-standing-paper-policy";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { logPaperReadFailure } from "@/lib/paper-read-diagnostics";
 import { getStandingPaperStatusRepository } from "@/infrastructure/postgres/standing-paper-policy-repository";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +18,18 @@ function sameOriginRequest(request: Request): boolean {
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "UNAUTHENTICATED" }, { status: 401, headers });
-  const repository = getStandingPaperStatusRepository();
-  if (!repository) return Response.json({ error: "PAPER_POLICY_UNAVAILABLE" }, { status: 503, headers });
+  let stage: "repository_init" | "read" = "repository_init";
   try {
+    const repository = getStandingPaperStatusRepository();
+    if (!repository) {
+      console.error("PAPER_READ_DIAGNOSTIC", { route: "paper-policies", stage, code: "DATABASE_URL_MISSING" });
+      return Response.json({ error: "PAPER_POLICY_UNAVAILABLE" }, { status: 503, headers });
+    }
+    stage = "read";
     const accounts = await repository.listOwnedEmptyPaperAccounts(user.id);
     return Response.json({ accounts }, { headers });
-  } catch {
+  } catch (error) {
+    logPaperReadFailure("paper-policies", stage, error);
     return Response.json({ error: "PAPER_POLICY_READ_FAILED" }, { status: 503, headers });
   }
 }

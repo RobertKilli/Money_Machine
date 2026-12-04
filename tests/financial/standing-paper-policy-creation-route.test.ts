@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getCurrentUser: vi.fn(), getRepository: vi.fn(), createOwnedDraft: vi.fn(), listOwnedEmptyPaperAccounts: vi.fn() }));
 vi.mock("@/lib/auth/current-user", () => ({ getCurrentUser: mocks.getCurrentUser }));
@@ -14,6 +14,8 @@ function request(payload: unknown, origin = "https://money.example") {
 }
 
 describe("owner-bound standing paper policy creation route", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   beforeEach(() => {
     mocks.getCurrentUser.mockReset().mockResolvedValue({ id: "owner-1" });
     mocks.createOwnedDraft.mockReset().mockResolvedValue(undefined);
@@ -28,6 +30,31 @@ describe("owner-bound standing paper policy creation route", () => {
     const response = await GET();
     expect(response.headers.get("Cache-Control")).toContain("no-store");
     expect(mocks.listOwnedEmptyPaperAccounts).toHaveBeenCalledWith("owner-1");
+  });
+
+  it("logs a sanitized repository setup failure and returns a private 503", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.getRepository.mockImplementationOnce(() => {
+      throw Object.assign(new Error("private configuration detail"), { code: "ERR_INVALID_URL", input: "private input" });
+    });
+    const response = await GET();
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    expect(await response.json()).toEqual({ error: "PAPER_POLICY_READ_FAILED" });
+    expect(log).toHaveBeenCalledExactlyOnceWith("PAPER_READ_DIAGNOSTIC", {
+      route: "paper-policies", stage: "repository_init", code: "ERR_INVALID_URL",
+    });
+  });
+
+  it("drops unexpected error codes when reading accounts", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.listOwnedEmptyPaperAccounts.mockRejectedValueOnce({ code: "postgresql://private", detail: "private query detail" });
+    const response = await GET();
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "PAPER_POLICY_READ_FAILED" });
+    expect(log).toHaveBeenCalledExactlyOnceWith("PAPER_READ_DIAGNOSTIC", {
+      route: "paper-policies", stage: "read", code: "UNKNOWN",
+    });
   });
 
   it("creates DRAFT for the authenticated owner and exact chosen account", async () => {
