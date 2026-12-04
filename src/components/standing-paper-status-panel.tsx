@@ -344,12 +344,45 @@ function HistoryList({ card }: { card: StandingPaperPolicyStatusCard }) {
 
 function RunHistory({ card }: { card: StandingPaperPolicyStatusCard }) {
   const points = [...card.runHistory].reverse();
+  const chartPoints = card.runHistory.filter(point => point.status === "COMPLETE" && point.navMinor !== null);
   return <section aria-label="PAPER-kjøringshistorikk" className="min-w-0 rounded-xl border border-[var(--border)] p-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">Siste PAPER-kjøringer</h3><p className="mt-1 text-xs text-[var(--muted)]">Lagrede syntetiske PAPER-resultater. Dette er ikke ekte børshandler eller en prognose.</p></div><span className="text-xs text-[var(--muted)]">Maks 20 kjøringer</span></div>
     {!card.runHistoryAvailable ? <p role="status" className="mt-3 text-sm text-amber-100">Historikken er utilgjengelig; siste status vises fortsatt.</p>
       : points.length === 0 ? <p className="mt-3 text-sm text-[var(--muted)]">Ingen lagrede worker-kjøringer.</p>
-        : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[980px] border-collapse text-left text-xs"><thead><tr className="border-b border-[var(--border)] text-[var(--muted)]">{["Fullført", "Verdier per", "Status", "NAV", "Kontanter", "Eksponering", "Realisert P&L", "Urealisert P&L"].map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr></thead><tbody>{points.map(point => <tr key={point.id} className="border-b border-[var(--border)]/70"><td className="whitespace-nowrap px-3 py-3">{dateLabel(point.completedAt)}</td><td className="whitespace-nowrap px-3 py-3">{dateLabel(point.asOf)}</td><td className="px-3 py-3">{point.status === "COMPLETE" ? "Komplett" : "Ufullstendig"}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.navMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.cashMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.exposureMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.realizedPnlMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.unrealizedPnlMinor)}</td></tr>)}</tbody></table></div>}
+        : <>
+          <NavTimeline points={chartPoints} incompleteCount={points.length - chartPoints.length} />
+          <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[980px] border-collapse text-left text-xs"><thead><tr className="border-b border-[var(--border)] text-[var(--muted)]">{["Fullført", "Verdier per", "Status", "NAV", "Kontanter", "Eksponering", "Realisert P&L", "Urealisert P&L"].map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr></thead><tbody>{points.map(point => <tr key={point.id} className="border-b border-[var(--border)]/70"><td className="whitespace-nowrap px-3 py-3">{dateLabel(point.completedAt)}</td><td className="whitespace-nowrap px-3 py-3">{dateLabel(point.asOf)}</td><td className="px-3 py-3">{point.status === "COMPLETE" ? "Komplett" : "Ufullstendig"}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.navMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.cashMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.exposureMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.realizedPnlMinor)}</td><td className="whitespace-nowrap px-3 py-3">{amount(point.unrealizedPnlMinor)}</td></tr>)}</tbody></table></div>
+        </>}
   </section>;
+}
+
+function NavTimeline({ points, incompleteCount }: { points: readonly StandingPaperPolicyStatusCard["runHistory"][number][]; incompleteCount: number }) {
+  if (points.length === 0) return <p className="mt-4 rounded-lg border border-[var(--border)] p-3 text-sm text-[var(--muted)]">Ingen komplette NAV-verdier å vise i tidslinjen.</p>;
+  const values = points.map(point => BigInt(point.navMinor!));
+  const low = values.reduce((current, value) => value < current ? value : current);
+  const high = values.reduce((current, value) => value > current ? value : current);
+  const range = high - low || 1n;
+  const firstTime = Date.parse(points[0]!.completedAt);
+  const lastTime = Date.parse(points[points.length - 1]!.completedAt);
+  const coordinates = points.map((point, index) => {
+    const x = points.length === 1 ? 500 : lastTime > firstTime
+      ? 30 + Math.round(940 * (Date.parse(point.completedAt) - firstTime) / (lastTime - firstTime))
+      : 30 + Math.round(940 * index / (points.length - 1));
+    const normalized = (BigInt(point.navMinor!) - low) * 1000n / range;
+    const y = 900 - Number(normalized * 700n / 1000n);
+    return { point, x, y };
+  });
+  return <figure className="mt-4 rounded-lg border border-[var(--border)] p-3">
+    <figcaption className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-medium">NAV over lagrede verdsettelser</span><span className="text-xs text-[var(--muted)]">Én prikk per komplett runde{incompleteCount > 0 ? ` · ${incompleteCount} ufullstendig ${incompleteCount === 1 ? "runde" : "runder"} vises i tabellen` : ""}</span></figcaption>
+    <div className="mt-2 overflow-x-auto"><svg viewBox="0 0 1000 1000" role="img" aria-label={`NAV-tidslinje med ${points.length} komplette lagrede verdsettelser`} className="h-40 min-w-[520px] w-full">
+      {[200, 550, 900].map(y => <line key={y} x1="30" x2="970" y1={y} y2={y} stroke="currentColor" strokeOpacity="0.14" strokeDasharray="6 8" />)}
+      {coordinates.length > 1 && <polyline points={coordinates.map(({ x, y }) => `${x},${y}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="12" strokeLinejoin="round" strokeLinecap="round" />}
+      {coordinates.map(({ point, x, y }) => <circle key={point.id} cx={x} cy={y} r="17" fill="var(--accent)" stroke="var(--background)" strokeWidth="7"><title>{`${dateLabel(point.completedAt)} · NAV ${amount(point.navMinor)}`}</title></circle>)}
+    </svg></div>
+    <div className="flex flex-wrap justify-between gap-2 text-xs text-[var(--muted)]"><span>Laveste NAV: {amount(low.toString())}</span><span>Høyeste NAV: {amount(high.toString())}</span></div>
+    {points.length > 1 && <div className="mt-1 flex justify-between gap-2 text-xs text-[var(--muted)]"><span>{dateLabel(points[0]!.completedAt)}</span><span>{dateLabel(points[points.length - 1]!.completedAt)}</span></div>}
+    <p className="mt-2 text-xs text-[var(--muted)]">Tidslinjen viser absolutt NAV. Innskudd kan påvirke nivået; den er ikke en avkastningskurve.</p>
+  </figure>;
 }
 
 export function StandingPaperStatusPanelView({ state, onRefresh }: { state: PaperStatusPanelState; onRefresh?: () => Promise<void> }) {
