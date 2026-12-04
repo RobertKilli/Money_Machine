@@ -98,6 +98,26 @@ export function evaluateHighInterest(input: HighInterestInput): AlertCandidate |
   return Object.freeze({ alertEventId: digest(identity), alertFingerprint: digest({ identity, reasons: reasonCodes }), category: "HIGH_INTEREST_CANDIDATE", severity: "INFO", title: "HIGH-INTEREST RESEARCH CANDIDATE", body: `${input.assetDisplayIdentifier} matches configured research-alert conditions. This is analytical context, not investment advice.`, occurredAt: input.asOf.toISOString(), safeRelativeUrl: `/admin/activity?category=DISCOVERY&candidateId=${encodeURIComponent(input.candidateId)}`, reasonCodes, simulation: true, candidateId: input.candidateId });
 }
 
+/** Fixed-payload owner alert for a failed scheduled PAPER run. The workflow run
+ * ID is the idempotency key; details stay in the sanitized Actions log. */
+export function createPaperWorkerFailureAlert(input: { readonly workflowRunId: string; readonly occurredAt: Date }): AlertCandidate {
+  if (!/^\d{1,20}$/.test(input.workflowRunId) || !Number.isFinite(input.occurredAt.getTime())) throw new Error("INVALID_PAPER_WORKER_FAILURE_ALERT");
+  const policy = "paper-worker-failure-alert/v1";
+  const identity = { source: policy, workflowRunId: input.workflowRunId };
+  return Object.freeze({
+    alertEventId: digest(identity),
+    alertFingerprint: digest({ source: policy, category: "SYSTEM_CRITICAL" }),
+    category: "SYSTEM_CRITICAL",
+    severity: "CRITICAL",
+    title: "PAPER worker failed",
+    body: "A scheduled PAPER run failed. Pause the PAPER schedule if failures continue and review the sanitized GitHub Actions run.",
+    occurredAt: input.occurredAt.toISOString(),
+    safeRelativeUrl: "/admin/activity?category=SYSTEM%2FERROR",
+    reasonCodes: ["PAPER_WORKER_RUN_FAILED"],
+    simulation: true,
+  });
+}
+
 export function validateNotificationPreferences(preferences: NotificationPreferences): void {
   if (!Number.isInteger(preferences.maxNonCriticalPerHour) || preferences.maxNonCriticalPerHour < 1 || preferences.maxNonCriticalPerHour > 100) throw new Error("INVALID_RATE_LIMIT");
   if (preferences.pnlMilestoneThresholdMinor <= 0n) throw new Error("INVALID_PNL_THRESHOLD");
