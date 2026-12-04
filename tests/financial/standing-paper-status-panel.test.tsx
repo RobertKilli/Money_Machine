@@ -154,6 +154,8 @@ describe("standing paper status view", () => {
     const html = renderToStaticMarkup(<StandingPaperStatusPanelView state={{ kind: "DATA", model: cycleModel }} />);
     expect(html).toContain("Stop-loss utløst");
     expect(html).toContain("Kumulativ handelsomsetning");
+    expect(html).toContain("Samlet PAPER-resultat");
+    expect(html).toContain("Sist lagret NAV minus netto virtuelle innskudd");
     expect(html).toContain("realisert resultat");
     expect(html).toContain("SELL");
     expect(html).toContain("Godkjent cycle v2-konfigurasjon");
