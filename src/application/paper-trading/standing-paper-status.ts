@@ -241,7 +241,7 @@ export function projectStandingPaperStatusCard(input: {
     portfolioValueMinor: nav,
     portfolioValueAsOf: run?.valuation.asOf ?? null, currentLossMinor: loss?.toString() ?? null,
     remainingLossMarginMinor: remainingLoss?.toString() ?? null, analytics,
-    runHistory: [...(input.runHistory ?? [])], runHistoryAvailable: input.runHistoryAvailable ?? true,
+    runHistory: [...(input.runHistory ?? [])], runHistoryAvailable: input.runHistoryAvailable ?? false,
     decisions, fills,
     issueCode: status === "INCOMPLETE" ? "PAPER_VALUATION_INCOMPLETE" : null,
   };
