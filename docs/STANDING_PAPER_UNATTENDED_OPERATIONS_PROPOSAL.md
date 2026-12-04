@@ -2,6 +2,13 @@
 
 Status verified 4 December 2026 against `main` at `ec21eadee3391d5f08de5ba1b9e7a84bcfe4721f`.
 
+## Status update · 5 December 2026
+
+- PRs #111–#117 are merged. `main` is now `0ef59af207352741eddbfc0969fb0b533d98886e`; post-merge CI passed all seven jobs and the matching Vercel Production deployment is `READY`.
+- A read-only lookup found no `schedule` workflow runs associated with the current merge commit. GitHub Community discussion [#214788](https://github.com/orgs/community/discussions/214788) remains unanswered; its only reply is an automated acknowledgement.
+- The schedule gates were last verified as `false` on 4 December. No scheduler settings or secrets were read or changed for this update. No worker run is authorized by this document.
+- The evaluation window and stop criteria below are a proposed operations plan, not evidence that unattended operation is ready or approved.
+
 - PR #111 (scheduler and failure alert), PR #112 (Production environment binding), and PR #113 (manual owner-alert smoke test) are merged.
 - Post-merge [CI run #272](https://github.com/RobertKilli/Money_Machine/actions/runs/47392832298) passed all seven jobs. The Vercel Production deployment for this commit is `READY`.
 - Manual owner-alert test [run #47393389723](https://github.com/RobertKilli/Money_Machine/actions/runs/47393389723) completed successfully and the Production endpoint returned delivery confirmation. Its worker job was skipped; the test did not run a PAPER round.
@@ -36,6 +43,31 @@ The scheduled worker must fail closed if credentials or its server-side target c
 Use a stable schedule-window identity and the worker's existing idempotency/checkpoint protections. If a scheduled invocation is replayed or overlaps, it must not create a second round or a second contribution. Reuse the already recorded initial contribution binding; reject an empty or mismatched checkpoint rather than silently seeding it. `PAUSED` and `STOPPED` policies must perform no settlement. The dashboard STOP action remains the operator stop control; the schedule can also be disabled at the platform boundary.
 
 For failures, preserve the worker's fixed safe error codes and bounded logs. The deduplicated `SYSTEM_CRITICAL` owner alert path is deployed, and the fixed alert was sent successfully by the manual smoke test. An actual scheduled-worker failure exercise remains unverified and requires separate approval. Never include raw exceptions, SQL details, secrets, or financial records in the alert. Notification failure must not retry or repeat the financial run.
+
+## Proposed evaluation window and stop criteria
+
+This plan separates scheduler verification from a PAPER operations pilot. It does not enable the workflow. Obtain task-specific approval before setting either scheduler gate, changing the policy, or starting the worker.
+
+### Stage 0: prove scheduled-event dispatch with the worker gated off
+
+Keep both scheduler variables `false`. Once GitHub's dispatch issue is resolved, observe a continuous 24-hour window at the configured five-minute target cadence. Record expected slots, observed `schedule` events, delays, and gaps. Confirm the worker job remains skipped on every event. The dispatch stage passes only if at least 95% of expected events are visible and no unexplained gap exceeds 15 minutes. These are proposed operational thresholds; GitHub does not guarantee punctual cron delivery. A failed stage means no worker pilot.
+
+### Stage 1: controlled PAPER operations pilot
+
+Start only after Stage 0 passes, all preflight gates in this document are verified, and a separate task explicitly authorizes the worker. Use a seven-consecutive-day observation window with the existing target cadence, one round per invocation, no new contribution, and no changes to policy limits. Review the sanitized Actions outcome, dashboard status, owner-alert delivery, and accounting reconciliation at least daily. Distinguish successful settlement, a deliberate no-op, a skipped invocation, and an error; do not count them as equivalent.
+
+The pilot passes its **operational** checks only when every observed settlement reconciles cash, exposure, NAV, FIFO basis, realized/unrealized P&L, fills, and ledger; no invocation creates a duplicate round or contribution; no unexplained scheduler gap exceeds 15 minutes; and any failure is surfaced through the bounded error path and owner alert. Any missed failure alert, unexplained ledger/checkpoint difference, repeated failure, unexpected contribution, or `PAUSE`/`STOP` violation fails the pilot and triggers the stop procedure below. Record the actual observations rather than inferring success from a green workflow summary alone.
+
+This pilot uses the repository's synthetic fixture prices. Its NAV, P&L, and drawdown are useful only to validate application behavior and accounting invariants; they are not evidence of market performance or likely returns. Do not set a profitability pass threshold from synthetic data. A performance evaluation requires a separately approved, licensed market-data methodology, a declared benchmark, an out-of-sample period, and a new review of costs and limitations.
+
+### Stop procedure
+
+1. Use the dashboard's policy `STOP` control to prevent the next settlement. An invocation already inside its database transaction may finish atomically.
+2. Disable recurrence by setting at least one scheduler gate to `false` in the GitHub `Production` environment. This platform change requires explicit task-specific authorization and must be performed even if the policy is already stopped.
+3. Confirm subsequent schedule events do not start `run-one-round`; inspect the sanitized run outcome and owner alert without exposing secrets or financial details.
+4. Preserve existing ledger and audit records. Do not reset checkpoints, replay a contribution, relax policy limits, or restart the worker until the cause is understood and a separately reviewed recovery is approved.
+
+The trial is not complete until its dates, expected/observed schedule count, completed/no-op/failed round counts, alert outcomes, reconciliation results, stop events, and unresolved limitations are recorded. Keep scheduler gates disabled after the window pending review; this plan does not grant ongoing unattended operation.
 
 ## Local acceptance gates
 
