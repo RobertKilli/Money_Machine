@@ -4,8 +4,9 @@ These rules apply to every future change in this repository.
 
 ## Safety and scope
 
-- Commits and pushes to feature branches for requested project work are pre-approved; do not ask for separate approval for routine commits, pushes, or opening review PRs.
-- This standing approval does not authorize merging to `main`, production promotion, enabling scheduled workers, running PAPER workers, or changing production financial data. Those actions require explicit task-specific authorization.
+- Commits and pushes to feature branches and opening review PRs for requested project work are pre-approved; do not ask for separate approval for these routine steps.
+- Merging reviewed feature-branch PRs into `main` is also pre-approved by the repository owner once all required CI checks pass and no unresolved blocking review comments remain. Do not ask for separate approval for routine merges.
+- This standing approval covers merges and the automatic deployment caused by a merge. It does not authorize manual production promotions or rollbacks, changes to production secrets or environment variables, enabling scheduled workers or scheduler gates, running PAPER workers, or changing production financial data. Those actions still require explicit task-specific authorization.
 - Never connect, hold, move, or use real money without explicit instruction and an approved, separately scoped product phase.
 - Never introduce broker, bank, payment, custody, wallet, or execution integrations during simulation milestones.
 - Never represent simulated, backtested, or paper-trading performance as real investment performance, a forecast, or a guarantee.
