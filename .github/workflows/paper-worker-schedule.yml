@@ -15,6 +15,7 @@ jobs:
   run-one-round:
     # Both variables must be explicitly enabled after review. The default is safely skipped.
     if: github.ref == 'refs/heads/main' && vars.MM_PAPER_SCHEDULER_ENABLED == 'true' && vars.MM_PAPER_SCHEDULER_APPROVED == 'true'
+    environment: Production
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
