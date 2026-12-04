@@ -38,6 +38,19 @@ export interface StandingPaperStatusFill {
   readonly realizedPnlMinor?: string;
 }
 
+export interface StandingPaperRunHistoryPoint {
+  readonly id: string;
+  readonly completedAt: string;
+  readonly asOf: string;
+  readonly status: "COMPLETE" | "INCOMPLETE";
+  readonly navMinor: string | null;
+  readonly cashMinor: string;
+  readonly exposureMinor: string | null;
+  readonly openCostBasisMinor: string | null;
+  readonly realizedPnlMinor: string | null;
+  readonly unrealizedPnlMinor: string | null;
+}
+
 export interface StandingPaperPolicyStatusCard {
   readonly status: Exclude<StandingPaperStatus, "NO_POLICY">;
   readonly policyId: string;
@@ -92,6 +105,8 @@ export interface StandingPaperPolicyStatusCard {
     readonly openCostBasisMinor: string | null;
     readonly unrealizedPnlMinor: string | null;
   };
+  readonly runHistory: readonly StandingPaperRunHistoryPoint[];
+  readonly runHistoryAvailable: boolean;
   readonly decisions: readonly StandingPaperStatusDecision[];
   readonly fills: readonly StandingPaperStatusFill[];
   readonly issueCode: "PAPER_MATERIAL_INVALID" | "PAPER_VALUATION_INCOMPLETE" | null;
@@ -111,6 +126,8 @@ export function projectStandingPaperStatusCard(input: {
   readonly decisions?: readonly StandingPaperStatusDecision[];
   readonly fills?: readonly StandingPaperStatusFill[];
   readonly workers?: readonly StandingPaperWorkerInstanceStatusRecord[];
+  readonly runHistory?: readonly StandingPaperRunHistoryPoint[];
+  readonly runHistoryAvailable?: boolean;
   readonly workerSummary?: { readonly status: StandingPaperWorkerInstanceStatus | "UNKNOWN"; readonly count: number; readonly truncated: boolean };
   readonly ownerId?: string;
   readonly profitProjection?: import("@/domain/financial/paper-profit-allocation").PaperProfitAllocationProjection | null;
@@ -223,7 +240,9 @@ export function projectStandingPaperStatusCard(input: {
     cumulativeTurnoverMinor: state.cumulativeTurnoverMinor?.toString() ?? null, realizedPnlMinor: state.realizedPnlMinor?.toString() ?? null,
     portfolioValueMinor: nav,
     portfolioValueAsOf: run?.valuation.asOf ?? null, currentLossMinor: loss?.toString() ?? null,
-    remainingLossMarginMinor: remainingLoss?.toString() ?? null, analytics, decisions, fills,
+    remainingLossMarginMinor: remainingLoss?.toString() ?? null, analytics,
+    runHistory: [...(input.runHistory ?? [])], runHistoryAvailable: input.runHistoryAvailable ?? true,
+    decisions, fills,
     issueCode: status === "INCOMPLETE" ? "PAPER_VALUATION_INCOMPLETE" : null,
   };
 }
