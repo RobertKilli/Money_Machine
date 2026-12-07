@@ -2,6 +2,15 @@
 
 Status verified 4 December 2026 against `main` at `ec21eadee3391d5f08de5ba1b9e7a84bcfe4721f`.
 
+## Status update · 7 December 2026
+
+- PR #127 is merged to `main` as `50b2e6553401ad0431ed53a92fee9cc42e38d767`. All seven post-merge CI jobs passed; the matching Vercel Production deployment is `READY` and serves `moneymachine-eta.vercel.app`.
+- The workflow API reports `.github/workflows/paper-worker-schedule.yml` as `active`. The 10 schedule runs returned by the repository API span 4–7 December, are irregularly spaced, and all have conclusion `skipped`; their actor is `RobertKilli`. Latest run [#47865893016](https://github.com/RobertKilli/Money_Machine/actions/runs/47865893016) was created 7 December at 16:23 UTC on SHA `98fc3254475f52a7c535d2b8a8b0e0cc90dd5a02`. Neither a five-minute cadence nor a continuous Stage 0 observation window is proven.
+- The GitHub Production environment still has `MM_PAPER_SCHEDULER_ENABLED=false` and `MM_PAPER_SCHEDULER_APPROVED=false`. The latest scheduled run had both worker and scheduled-failure notification jobs skipped. No PAPER round ran.
+- Alert-only run [#47886817791](https://github.com/RobertKilli/Money_Machine/actions/runs/47886817791) delivered one owner test push; its PAPER worker job was skipped.
+- GitHub Community discussion [#214788](https://github.com/orgs/community/discussions/214788) remains unanswered by GitHub staff. Community replies suggest re-enabling the workflow and confirm that some schedule runs exist; these do not establish the cause of irregular cadence. GitHub's official troubleshooting guide documents dropped/delayed scheduled events under high load and says schedules may stop when the associated actor is suspended, deleted, or deprovisioned. It recommends a cron change by a writer to restart a stopped schedule. The workflow currently reports `active`, its observed run actor is `RobertKilli`, and the cron was changed in PR #115; none of this proves the root cause.
+- Stage 0 therefore remains **not passed**. Both gates remain false and no runtime setting, secret, database, policy, or worker was changed by this verification.
+
 ## Status update · 5 December 2026
 
 - PRs #111–#117 are merged. `main` is now `0ef59af207352741eddbfc0969fb0b533d98886e`; post-merge CI passed all seven jobs and the matching Vercel Production deployment is `READY`.
@@ -89,6 +98,8 @@ The isolated branch passed `npm run typecheck`, `npm run lint`, and `npm run bui
 ## Platform references
 
 - [GitHub Actions workflow syntax and schedule timing](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [GitHub Actions workflow troubleshooting](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows)
+- [Disabling and enabling a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)
 - [GitHub Actions secrets](https://docs.github.com/en/actions/concepts/security/secrets)
 - [Vercel environment variables and Secret/Config types](https://vercel.com/docs/environment-variables)
 - [cron-job.org FAQ](https://cron-job.org/en/faq/)
