@@ -129,7 +129,7 @@ Independent [runtime pre-PR review evidence](SEC_EDGAR_EVENT_SOURCE_PROVENANCE_R
 
 ### Selection
 
-Select **SEC EDGAR** as the first candidate provider for a bounded issuer-filing/event-data slice, using the public `data.sec.gov` submissions API and the corresponding `www.sec.gov/Archives` filing index. Scope the first possible acquisition to one owner-selected registrant CIK and Forms 8-K/8-K/A. This selection is for regulatory filings and event evidence only; it is not a source for market prices, daily closes, or portfolio valuation.
+Select **SEC EDGAR** as the first candidate provider for a bounded issuer-filing/event-data slice, using the public `data.sec.gov` submissions API and the corresponding `www.sec.gov/Archives` filing index. On 2026-12-07 Robert selected **Coinbase Global, Inc. (CIK 0001679788)** as the single technical pilot issuer, limited to Forms 8-K/8-K/A. The [SEC EDGAR entity page](https://www.sec.gov/edgar/browse/?CIK=CIK0001679788) identifies Coinbase Global, Inc., ticker COIN, and CIK 0001679788. This selection fits the repository's crypto-provider context; it is an integration pilot only, not a personal holdings assumption, investment recommendation, or company watchlist. This provider selection is for regulatory filings and event evidence only; it is not a source for market prices, daily closes, or portfolio valuation.
 
 ### Current official evidence
 
@@ -143,17 +143,18 @@ Read-only inspection on 2026-12-07 found the checked-in SEC 8-K qualification st
 
 ### Required decisions and gates
 
-1. The owner selects the first CIK from the intended company universe and confirms why one issuer is a useful first slice. Do not infer an issuer from the historical Microsoft sample used in a prior technical proposal.
-2. Confirm the filing forms and event scope, historical start point, expected discovery delay, amendment/correction handling, and what counts as a material event. SEC metadata and an 8-K filing are evidence inputs, not an event classification or trading signal.
-3. Set the actual descriptive User-Agent contact and an internal request budget. Keep contact values out of source control, command-line output, and logs.
-4. Approve a narrowly bounded local smoke separately, after reviewing the exact CIK/accession, request profiles, one-run authorization window, response and timeout limits, and no-retry/no-redirect behavior. A local smoke does not authorize production polling.
-5. Decide internal storage, retention/deletion, access, and display rules. Treat any selected filing bytes separately from SEC's public-reuse statement, especially when a filing contains third-party exhibits. The synthetic PostgreSQL bytea runtime is not an approved real-data storage path.
-6. Implement and qualify an actual-response event-extraction and issuer-evidence path, with human review before any authoritative event status. Keep asset mapping separate; source identity does not establish a Money Machine canonical asset.
-7. Review production usage approvals and scheduler policy in a separate phase. Do not enable scheduled acquisition, change production config, or connect event output to signals/trading as part of this selection.
+1. Confirm the first-pilot event scope, historical start point, expected discovery delay, amendment/correction handling, and what counts as a material event. SEC metadata and an 8-K filing are evidence inputs, not an event classification or trading signal.
+2. Replace the existing Microsoft-specific smoke target before any Coinbase run. The current implementation hardcodes Microsoft's CIK, accession, URLs, metadata adapters, and authorization scope; changing only a config value would not be safe.
+3. Add focused synthetic response/identity tests for the Coinbase-specific profile and adapter changes before a smoke. The existing Microsoft fixtures must remain isolated from Coinbase identity.
+4. Set the actual descriptive User-Agent contact and an internal request budget. Keep contact values out of source control, command-line output, and logs.
+5. Approve a narrowly bounded local smoke separately, after reviewing the exact Coinbase accession, request profiles, one-run authorization window, response and timeout limits, and no-retry/no-redirect behavior. A local smoke does not authorize production polling.
+6. Decide internal storage, retention/deletion, access, and display rules. Treat any selected filing bytes separately from SEC's public-reuse statement, especially when a filing contains third-party exhibits. The synthetic PostgreSQL bytea runtime is not an approved real-data storage path.
+7. Implement and qualify an actual-response event-extraction and issuer-evidence path, with human review before any authoritative event status. Keep asset mapping separate; source identity does not establish a Money Machine canonical asset.
+8. Review production usage approvals and scheduler policy in a separate phase. Do not enable scheduled acquisition, change production config, or connect event output to signals/trading as part of this selection.
 
 ### Recommendation
 
-Proceed with SEC EDGAR rather than CoinGecko for the next filing/event-evidence slice because the SEC publishes a clear reuse statement and the repo already has an SEC-specific, bounded 8-K foundation. First obtain the owner-selected CIK and product scope, then complete the independently approved single-run local smoke. Keep CoinGecko or another qualified market-data source as a separate unresolved requirement for prices/portfolio calculations. This document is a technical provider assessment, not legal advice, a provider endorsement, a production approval, or permission to make a live request.
+Proceed with SEC EDGAR rather than CoinGecko for the next filing/event-evidence slice because the SEC publishes a clear reuse statement and the repo already has an SEC-specific, bounded 8-K foundation. The issuer and form scope are now selected for the technical pilot; the target-specific implementation and synthetic tests must be reviewed before requesting a separately approved single-run local smoke. Keep CoinGecko or another qualified market-data source as a separate unresolved requirement for prices/portfolio calculations. This document is a technical provider assessment, not legal advice, a provider endorsement, a production approval, or permission to make a live request.
 # Evidence queue snapshot references
 
 SEC profile, filing, document, package/member, acquisition receipt, and lineage references remain SEC-family-specific. A receipt is retrieval/availability metadata, not document identity; snapshot provenance does not create event authority or independent corroboration. See [scope/provenance decision](EVENT_INTELLIGENCE_EVIDENCE_REVIEW_QUEUE_SNAPSHOT_SCOPE_PROVENANCE_DECISION.md).
