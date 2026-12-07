@@ -186,9 +186,10 @@ const cellText = (html: string): string => decodeEntities(html.replace(/<[^>]*>/
 export type SecEdgar8kParsedIndex = Readonly<{ cik: string; accession: string; form: string; filingDate: string; acceptanceDateTime: string | null; primaryDocument: string }>;
 export type SecEdgar8kIndexParse = Readonly<{ status: "VALID"; index: SecEdgar8kParsedIndex }> | Readonly<{ status: "INVALID"; code: "SEC_FILING_INDEX_INVALID" | "SEC_FILING_DOCUMENT_PATH_INVALID" | "SEC_FILING_IDENTITY_MISMATCH" }>;
 export function parseSecEdgar8kFilingIndex(html: string, expectedIdentity: Readonly<{ cik: string; accession: string }>): SecEdgar8kIndexParse {
-  const formMatch = html.match(/Form\s+([A-Z0-9/-]+)\s*-/i);
-  const accessionMatch = html.match(/SEC\s+Accession\s+No\.\s*([\d-]+)/i);
-  const cikMatch = html.match(/\bCIK:\s*(?:<[^>]*>\s*)?(\d{1,10})/i);
+  const pageText = cellText(html);
+  const formMatch = pageText.match(/\bForm\s+(8-K\/A|8-K)(?=\s|$)/i);
+  const accessionMatch = pageText.match(/\bSEC\s+Accession\s+No\.\s*([\d-]+)/i);
+  const cikMatch = pageText.match(/\bCIK:\s*(\d{1,10})/i);
   const filingMatch = html.match(/<div[^>]*class=["'][^"']*infoHead[^"']*["'][^>]*>Filing Date<\/div>\s*<div[^>]*class=["'][^"']*info[^"']*["'][^>]*>([\d-]+)<\/div>/i)
     ?? html.match(/Filing Date\s*<\/[^>]+>\s*<[^>]+>([\d-]+)</i);
   const acceptedMatch = html.match(/<div[^>]*class=["'][^"']*infoHead[^"']*["'][^>]*>Accepted<\/div>\s*<div[^>]*class=["'][^"']*info[^"']*["'][^>]*>([^<]+)<\/div>/i)
