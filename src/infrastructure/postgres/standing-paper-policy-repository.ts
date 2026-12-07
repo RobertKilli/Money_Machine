@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
 import postgres, { type Sql, type TransactionSql } from "postgres";
-import { paperProfitSettlementsFromDisposals, runDeterministicBacktest, type BacktestRunConfig, type BacktestResult, type DeterministicBacktestState, type PaperCycleDecision } from "@/application/backtest/run-deterministic-backtest";
+import { paperProfitSettlementsFromDisposals, runDeterministicBacktest, type BacktestRunConfig, type BacktestResult, type DeterministicBacktestState, type PaperCycleDecision, type StandingPaperReplayEvidence } from "@/application/backtest/run-deterministic-backtest";
 import { assertStandingPaperPolicyTransitionAction, assertValidPaperPolicy, standingPaperActivationConfirmationHash, paperProfitAllocationConfirmationHash, paperProfitAllocationPolicy, transitionPaperPolicy, type StandingPaperPolicy } from "@/domain/risk/standing-paper-policy";
 import { assertValidStandingPaperCycleConfiguration } from "@/domain/risk/standing-paper-exit-policy";
 import { FIXTURE_ASSETS, type FixturePriceObservation } from "@/domain/strategy/fixture-assets";
@@ -10,6 +10,7 @@ import { projectPaperProfitAllocation, type PaperProfitAllocationProjection } fr
 import type { ContributionEvent } from "@/application/backtest/run-deterministic-backtest";
 import { consumeFifoLots, type DisposalEvidence, type FifoLotConsumption } from "@/domain/portfolio/portfolio-projection";
 import { projectStandingPaperDecisionDetail, type StandingPaperDecisionDetail, type StandingPaperLedgerSettlement } from "@/application/paper-trading/standing-paper-decision-detail";
+import { initialStandingPaperReplayState, standingPaperReplayHash, verifyStandingPaperRunReplay, type StandingPaperReplayVerification } from "@/application/paper-trading/verify-standing-paper-replay";
 import { projectStandingPaperStatusCard, projectStandingPaperStatusReadModel, type StandingPaperPolicyStatusCard, type StandingPaperStatusReadModel, type StandingPaperStatusDecision, type StandingPaperStatusFill, type StandingPaperRunHistoryPoint, type StandingPaperWorkerInstanceStatus, type StandingPaperWorkerInstanceStatusRecord } from "@/application/paper-trading/standing-paper-status";
 
 type StoredPolicy = { policy_json: unknown; status: StandingPaperPolicy["status"]; financial_account_id: string };
@@ -588,9 +589,30 @@ export class StandingPaperPolicyRepository {
       const policyDecision = legacy ? decode(legacy.decision_json) as BacktestResult["paperPolicyDecisions"][number] : undefined;
       const cycleDecision = cycle ? decode(cycle.decision_json) as PaperCycleDecision : undefined;
       const [run] = await tx<{ material: unknown; input_hash: string; created_at: Date }[]>`
-        select jsonb_build_object('config', result_json->'config', 'decisions', result_json->'decisions') as material, input_hash, created_at
+        select result_json as material, input_hash, created_at
         from public.standing_paper_runs where id=${runId} and policy_id=${policyId} and financial_account_id=${accountId}`;
       if (!run) throw new Error("PAPER_MATERIAL_INVALID");
+      const savedRun = decode(typeof run.material === "string" ? JSON.parse(run.material) : run.material) as BacktestResult & { replayEvidence?: unknown };
+      const savedConfig = savedRun.config;
+      const savedDecisions = savedRun.decisions;
+      let replayVerification: StandingPaperReplayVerification | { readonly status: "UNAVAILABLE" } = { status: "UNAVAILABLE" };
+      if (savedRun.replayEvidence) {
+        const priorRunId = (savedRun.replayEvidence as Partial<StandingPaperReplayEvidence>).previousRunId;
+        let startingState: DeterministicBacktestState | null = null;
+        if (priorRunId === null) startingState = initialStandingPaperReplayState();
+        else if (typeof priorRunId === "string" && priorRunId.length <= 256) {
+          const [previous] = await tx<{ state: unknown }[]>`
+            select result_json->'persistentState' as state from public.standing_paper_runs
+            where id=${priorRunId} and policy_id=${policyId} and financial_account_id=${accountId}`;
+          if (previous) {
+            try { startingState = parseState(previous.state, accountId); }
+            catch { startingState = null; }
+          }
+        }
+        replayVerification = startingState
+          ? verifyStandingPaperRunReplay({ savedRun, evidence: savedRun.replayEvidence, persistedInputHash: run.input_hash, startingState, ownerId: actorId })
+          : { status: "MISMATCH", reason: "INVALID_REPLAY_MATERIAL" };
+      }
 
       type FillRow = Parameters<typeof validateFillRow>[0] & { ledger_transaction_id: string };
       const [savedFill] = decision.outcome !== "SIMULATED_FILLED" ? [] : cycleSchema
@@ -628,7 +650,8 @@ export class StandingPaperPolicyRepository {
       return projectStandingPaperDecisionDetail({
         policyId, accountId, decision, policyDecision, cycleDecision,
         runInputHash: run.input_hash,
-        run: decode(run.material) as Partial<Pick<BacktestResult, "config" | "decisions">>,
+        run: { config: savedConfig, decisions: savedDecisions },
+        replayVerification,
         roundRecordedAt: validDate(run.created_at).toISOString(), fill, cashChangeMinor, execution, disposal, settlement,
       });
     });
@@ -1117,7 +1140,9 @@ export class StandingPaperPolicyRepository {
       }
       const existing = await tx<{ input_hash: string; result_json: unknown }[]>`select input_hash, result_json from public.standing_paper_runs where financial_account_id = ${policy.financialAccountId} and policy_id = ${policyId} and idempotency_key = ${idempotencyKey}`;
       if (existing[0]) {
-        const saved = decode(typeof existing[0].result_json === "string" ? JSON.parse(existing[0].result_json) : existing[0].result_json) as BacktestResult;
+        const storedResult = decode(typeof existing[0].result_json === "string" ? JSON.parse(existing[0].result_json) : existing[0].result_json) as BacktestResult & { replayEvidence?: unknown };
+        const saved = { ...storedResult };
+        delete saved.replayEvidence;
         const savedSeedApplied = Boolean(seed && saved.config.contributionEvents.some(event => event.eventId === seed.eventId));
         if (seed && !seedAlreadyPosted) throw new Error("PAPER_INITIAL_CAPITAL_BINDING_MISSING");
         const replaySnapshot = savedSeedApplied && seed
@@ -1167,7 +1192,12 @@ export class StandingPaperPolicyRepository {
         : undefined;
       const result = runDeterministicBacktest({ ...snapshot.config, financialAccountId: policy.financialAccountId, standingPaperPolicy: policy }, snapshot.prices, initial, reconciledProfit);
       const runId = randomUUID();
-      await tx`insert into public.standing_paper_runs (id, policy_id, financial_account_id, idempotency_key, input_hash, result_json) values (${runId}, ${policyId}, ${policy.financialAccountId}, ${idempotencyKey}, ${requestHash}, ${tx.json(json(result))})`;
+      const replayEvidence: StandingPaperReplayEvidence = {
+        version: "standing-paper-replay/v1", inputHash: requestHash, outputHash: standingPaperReplayHash(result),
+        startingStateHash: standingPaperReplayHash(initial), previousRunId: stateRows[0]!.last_run_id,
+        inputConfig: snapshot.config, prices: snapshot.prices,
+      };
+      await tx`insert into public.standing_paper_runs (id, policy_id, financial_account_id, idempotency_key, input_hash, result_json) values (${runId}, ${policyId}, ${policy.financialAccountId}, ${idempotencyKey}, ${requestHash}, ${tx.json(json({ ...result, replayEvidence }))})`;
 
       for (const event of snapshot.config.contributionEvents) {
         await tx`insert into public.standing_paper_contributions (policy_id, financial_account_id, event_id, input_hash, run_id) values (${policyId}, ${policy.financialAccountId}, ${event.eventId}, ${sha256(event)}, ${runId})`;

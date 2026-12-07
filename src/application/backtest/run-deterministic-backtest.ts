@@ -40,6 +40,18 @@ export interface BacktestResult {
   readonly paperCycleDecisions?: readonly PaperCycleDecision[];
   readonly reserveProjectionFingerprint?: string;
 }
+/** Read-only replay envelope stored next to a run's result. Input prices are
+ * bounded fixture observations; prior state is referenced by run ID to avoid
+ * duplicating the complete ledger checkpoint in every run row. */
+export interface StandingPaperReplayEvidence {
+  readonly version: "standing-paper-replay/v1";
+  readonly inputHash: string;
+  readonly outputHash: string;
+  readonly startingStateHash: string;
+  readonly previousRunId: string | null;
+  readonly inputConfig: Omit<BacktestRunConfig, "standingPaperPolicy">;
+  readonly prices: readonly FixturePriceObservation[];
+}
 
 /** Ledger-derived continuation material; serializable at database boundaries. */
 export interface DeterministicBacktestState {

@@ -2,6 +2,7 @@ import type { BacktestResult, PaperCycleDecision } from "@/application/backtest/
 import type { StandingPaperStatusDecision, StandingPaperStatusFill } from "./standing-paper-status";
 import type { DisposalEvidence } from "@/domain/portfolio/portfolio-projection";
 import type { ProposedOrder } from "@/domain/strategy/fixture-assets";
+import type { StandingPaperReplayVerification } from "./verify-standing-paper-replay";
 
 export interface StandingPaperLedgerSettlement {
   readonly id: string;
@@ -72,7 +73,8 @@ type SavedRun = Partial<Pick<BacktestResult, "config" | "decisions">>;
 export function projectStandingPaperDecisionDetail(input: {
   policyId: string; accountId: string; decision: StandingPaperStatusDecision;
   policyDecision?: SavedPolicyDecision; cycleDecision?: PaperCycleDecision;
-  run?: SavedRun; runInputHash?: string | null; roundRecordedAt: string;
+  run?: SavedRun; runInputHash?: string | null; replayVerification?: StandingPaperReplayVerification | { readonly status: "UNAVAILABLE" };
+  roundRecordedAt: string;
   fill: StandingPaperStatusFill | null; cashChangeMinor: string | null;
   execution?: Pick<BacktestResult["executions"][number], "executionPrice" | "feePolicyVersion" | "spreadSlippagePolicyVersion" | "roundingPolicyVersion">;
   disposal?: DisposalEvidence; settlement: StandingPaperLedgerSettlement | null;
@@ -95,6 +97,7 @@ export function projectStandingPaperDecisionDetail(input: {
   return {
     policyId, decision, roundRecordedAt: input.roundRecordedAt,
     runInputHash: typeof input.runInputHash === "string" && /^[0-9a-f]{64}$/.test(input.runInputHash) ? input.runInputHash : null,
+    replayVerification: input.replayVerification ?? { status: "UNAVAILABLE" as const },
     instrumentId,
     decisionAt: cycleEvidence?.decisionAt ?? (decisionTimestamp instanceof Date && Number.isFinite(decisionTimestamp.getTime()) ? decisionTimestamp.toISOString() : null),
     price: {
