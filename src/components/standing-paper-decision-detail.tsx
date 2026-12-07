@@ -20,6 +20,13 @@ const reconciliationLabels = {
   LEDGER_UNBALANCED: "Ledgerposteringene balanserer ikke per råvare.",
   CASH_MOVEMENT_MISMATCH: "Ledgerens NOK-kontantbevegelse stemmer ikke med simulert fill.",
 } as const;
+const replayMismatchLabels = {
+  INPUT_HASH_MISMATCH: "Lagret input-hash stemmer ikke med policy, konfigurasjon og prisobservasjoner.",
+  CHECKPOINT_HASH_MISMATCH: "Starttilstanden stemmer ikke med fingerprinten som ble lagret for runnen.",
+  OUTPUT_HASH_MISMATCH: "Nyberegnet resultat stemmer ikke med lagret resultat.",
+  INVALID_REPLAY_MATERIAL: "Det lagrede replay-materialet har ugyldig format.",
+  REPLAY_FAILED: "Runnen kunne ikke beregnes på nytt fra lagret materiale.",
+} as const;
 
 function Evidence({ title, fields }: { title: string; fields: readonly (readonly [string, string | number | null | undefined])[] }) {
   return <section className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-4 sm:p-5">
@@ -62,12 +69,14 @@ export function StandingPaperDecisionDetailView({ detail }: { detail: StandingPa
         </div>
         <div>
           <dt className="text-[var(--muted)]">Uavhengig eksakt replay</dt>
-          <dd className="font-medium">Ikke tilgjengelig fra denne lagrede run-posten</dd>
+          <dd className="font-medium">{detail.replayVerification.status === "MATCH" ? "Samsvar: nyberegnet resultat er identisk" :
+            detail.replayVerification.status === "MISMATCH" ? "Avvik: nyberegning stemmer ikke" :
+              "Ikke tilgjengelig fra denne lagrede run-posten"}</dd>
         </div>
       </dl>
-      <p className="mt-3 text-sm text-[var(--muted)]">
-        Run-posten lagrer ikke de fullstendige prisobservasjonene eller starttilstanden som trengs for å beregne samme run på nytt. Hashen alene beviser ikke eksakt replay.
-      </p>
+      {detail.replayVerification.status === "MISMATCH" ? <p className="mt-3 text-sm" role="alert">{replayMismatchLabels[detail.replayVerification.reason]}</p> :
+        detail.replayVerification.status === "MATCH" ? <p className="mt-3 text-sm text-[var(--muted)]">Beregningen ble gjentatt fra lagrede prisobservasjoner og den hash-kontrollerte forrige checkpointen. Hashen alene brukes ikke som replay-bevis.</p> :
+          <p className="mt-3 text-sm text-[var(--muted)]">Eldre run-poster har ikke de prisobservasjonene og checkpoint-referansen som kreves for uavhengig nyberegning. Hashen alene beviser ikke eksakt replay.</p>}
     </section>
     <div className="grid gap-4 lg:grid-cols-2">
       <Evidence title="Beslutning og prisgrunnlag" fields={[
