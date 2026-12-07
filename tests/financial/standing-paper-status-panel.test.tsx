@@ -167,12 +167,23 @@ describe("standing paper status view", () => {
 
   it("shows only saved evidence for a legacy rejection with no linked strategy or fill", () => {
     const decision = projectedCard.decisions.find(item => item.reasonCode === "PRICE_STALE")!;
-    const detail = projectStandingPaperDecisionDetail({ policyId: testPolicy.policyId, accountId: testPolicy.financialAccountId,
+    const detail = projectStandingPaperDecisionDetail({ policyId: testPolicy.policyId, accountId: testPolicy.financialAccountId, runInputHash: "a".repeat(64),
       decision, roundRecordedAt: testAt, fill: null, cashChangeMinor: null, settlement: null });
     expect(detail.instrumentId).toBeNull();
     expect(detail.price).toMatchObject({ atoms: null, availableAt: null });
     expect(detail.risk).toMatchObject({ maxLossMinor: null, maxOrderMinor: null, projectedLossMinor: null });
-    expect(renderToStaticMarkup(<StandingPaperDecisionDetailView detail={detail} />)).toContain("Ingen fill for denne beslutningen");
+    const html = renderToStaticMarkup(<StandingPaperDecisionDetailView detail={detail} />);
+    expect(html).toContain("Ingen fill for denne beslutningen");
+    expect(html).toContain("Lagret input-hash (SHA-256)");
+    expect(html).toContain("a".repeat(64));
+    expect(html).toContain("Hashen alene beviser ikke eksakt replay.");
+  });
+
+  it("withholds a malformed saved run input hash", () => {
+    const decision = projectedCard.decisions[0]!;
+    const detail = projectStandingPaperDecisionDetail({ policyId: testPolicy.policyId, accountId: testPolicy.financialAccountId,
+      runInputHash: "not-a-sha256", decision, roundRecordedAt: testAt, fill: null, cashChangeMinor: null, settlement: null });
+    expect(detail.runInputHash).toBeNull();
   });
   it("validates and renders backend-projected v2 BUY, SELL, turnover, and realized result", () => {
     expect(parseStandingPaperStatus(cycleModel)).toEqual(cycleModel);

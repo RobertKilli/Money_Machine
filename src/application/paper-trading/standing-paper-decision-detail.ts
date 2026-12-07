@@ -72,7 +72,7 @@ type SavedRun = Partial<Pick<BacktestResult, "config" | "decisions">>;
 export function projectStandingPaperDecisionDetail(input: {
   policyId: string; accountId: string; decision: StandingPaperStatusDecision;
   policyDecision?: SavedPolicyDecision; cycleDecision?: PaperCycleDecision;
-  run?: SavedRun; roundRecordedAt: string;
+  run?: SavedRun; runInputHash?: string | null; roundRecordedAt: string;
   fill: StandingPaperStatusFill | null; cashChangeMinor: string | null;
   execution?: Pick<BacktestResult["executions"][number], "executionPrice" | "feePolicyVersion" | "spreadSlippagePolicyVersion" | "roundingPolicyVersion">;
   disposal?: DisposalEvidence; settlement: StandingPaperLedgerSettlement | null;
@@ -94,6 +94,7 @@ export function projectStandingPaperDecisionDetail(input: {
   const instrumentId = cycleEvidence?.assetId ?? order?.assetId ?? fill?.instrumentId ?? null;
   return {
     policyId, decision, roundRecordedAt: input.roundRecordedAt,
+    runInputHash: typeof input.runInputHash === "string" && /^[0-9a-f]{64}$/.test(input.runInputHash) ? input.runInputHash : null,
     instrumentId,
     decisionAt: cycleEvidence?.decisionAt ?? (decisionTimestamp instanceof Date && Number.isFinite(decisionTimestamp.getTime()) ? decisionTimestamp.toISOString() : null),
     price: {

@@ -587,8 +587,8 @@ export class StandingPaperPolicyRepository {
       const decision = policyStatus?.outcome === "REJECTED" ? policyStatus : (cycleStatus ?? policyStatus)!;
       const policyDecision = legacy ? decode(legacy.decision_json) as BacktestResult["paperPolicyDecisions"][number] : undefined;
       const cycleDecision = cycle ? decode(cycle.decision_json) as PaperCycleDecision : undefined;
-      const [run] = await tx<{ material: unknown; created_at: Date }[]>`
-        select jsonb_build_object('config', result_json->'config', 'decisions', result_json->'decisions') as material, created_at
+      const [run] = await tx<{ material: unknown; input_hash: string; created_at: Date }[]>`
+        select jsonb_build_object('config', result_json->'config', 'decisions', result_json->'decisions') as material, input_hash, created_at
         from public.standing_paper_runs where id=${runId} and policy_id=${policyId} and financial_account_id=${accountId}`;
       if (!run) throw new Error("PAPER_MATERIAL_INVALID");
 
@@ -627,6 +627,7 @@ export class StandingPaperPolicyRepository {
       }
       return projectStandingPaperDecisionDetail({
         policyId, accountId, decision, policyDecision, cycleDecision,
+        runInputHash: run.input_hash,
         run: decode(run.material) as Partial<Pick<BacktestResult, "config" | "decisions">>,
         roundRecordedAt: validDate(run.created_at).toISOString(), fill, cashChangeMinor, execution, disposal, settlement,
       });

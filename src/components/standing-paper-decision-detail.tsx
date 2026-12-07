@@ -53,6 +53,22 @@ export function StandingPaperDecisionDetailView({ detail }: { detail: StandingPa
         {detail.reconciliation.findings.map(finding => <li key={finding}>{reconciliationLabels[finding]}</li>)}
       </ul>}
     </section>
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-4 sm:p-5" aria-labelledby="replay-evidence-heading">
+      <h2 id="replay-evidence-heading" className="font-semibold">Replaygrunnlag</h2>
+      <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+        <div className="min-w-0">
+          <dt className="text-[var(--muted)]">Lagret input-hash (SHA-256)</dt>
+          <dd className="break-all font-medium [overflow-wrap:anywhere]">{detail.runInputHash ?? unavailable}</dd>
+        </div>
+        <div>
+          <dt className="text-[var(--muted)]">Uavhengig eksakt replay</dt>
+          <dd className="font-medium">Ikke tilgjengelig fra denne lagrede run-posten</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-sm text-[var(--muted)]">
+        Run-posten lagrer ikke de fullstendige prisobservasjonene eller starttilstanden som trengs for å beregne samme run på nytt. Hashen alene beviser ikke eksakt replay.
+      </p>
+    </section>
     <div className="grid gap-4 lg:grid-cols-2">
       <Evidence title="Beslutning og prisgrunnlag" fields={[
         ["Instrument", detail.instrumentId], ["Ordre-ID", decision.orderId], ["Policy-ID", detail.policyId],
