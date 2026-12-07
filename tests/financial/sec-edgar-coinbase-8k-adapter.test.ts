@@ -28,6 +28,13 @@ function filingIndex(input: Readonly<{ accession: string; form: string; cik?: st
   return `<html><body><div class="companyName">COINBASE GLOBAL, INC. (Filer)</div><div>CIK: <a href="/Archives/edgar/data/1679788">${cik}</a></div><div>Form ${input.form} - Current report</div><div>SEC Accession No. ${input.accession}</div><div class="formGrouping"><div class="infoHead">Filing Date</div><div class="info">${input.filingDate ?? "2026-11-30"}</div></div><div class="formGrouping"><div class="infoHead">Accepted</div><div class="info">2026-11-30 15:02:11</div></div><table class="tableFile"><tr><th>Seq</th><th>Description</th><th>Document</th><th>Type</th></tr><tr><td>1</td><td>8-K</td><td><a href="/Archives/edgar/data/1679788/${accessionDigits}/${filename}">${filename}</a></td><td>${input.form}</td><td>1</td></tr></table></body></html>`;
 }
 
+function filingIndexWithWrappedIdentityLabels(input: Readonly<{ accession: string; form: string }>) {
+  return filingIndex(input)
+    .replace(`CIK: <a`, `<strong>CIK:</strong><a`)
+    .replace(`Form ${input.form} -`, `<strong>Form</strong> <em>${input.form}</em> -`)
+    .replace(`SEC Accession No. ${input.accession}`, `<strong>SEC Accession No.</strong><span>${input.accession}</span>`);
+}
+
 describe("Coinbase SEC EDGAR 8-K profile adapter", () => {
   it("pins the Coinbase issuer profile and only the selected current-report forms", () => {
     expect(SEC_EDGAR_COINBASE_8K_PROFILE).toMatchObject({ company: "Coinbase Global, Inc.", cik: "0001679788", supportedForms: ["8-K", "8-K/A"] });
@@ -58,6 +65,17 @@ describe("Coinbase SEC EDGAR 8-K profile adapter", () => {
       },
     });
     expect(JSON.stringify(result)).not.toContain("MICROSOFT");
+  });
+
+  it("parses supported form hyphens and identity labels wrapped in markup", () => {
+    const result = adaptCoinbaseSecEdgar8kFiling({
+      target: { accession: accession8k, form: "8-K" },
+      submissions: submissions({ accession: accession8k, form: "8-K" }),
+      filingIndexHtml: filingIndexWithWrappedIdentityLabels({ accession: accession8k, form: "8-K" }),
+      retrievedAt,
+    });
+
+    expect(result).toMatchObject({ status: "VERIFIED", evidence: { identity: { cik: "0001679788", accession: accession8k, form: "8-K" } } });
   });
 
   it("rejects a submissions response for another issuer", () => {
