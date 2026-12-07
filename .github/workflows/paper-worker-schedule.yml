@@ -84,15 +84,24 @@ jobs:
             exit 1
           fi
 
+  notify-owner-on-scheduled-failure:
+    # A separate job also catches checkout, setup, and dependency-install failures.
+    # Intentionally gated the same way as the worker so disabled schedules stay quiet.
+    needs: run-one-round
+    if: >-
+      always() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+      vars.MM_PAPER_SCHEDULER_ENABLED == 'true' && vars.MM_PAPER_SCHEDULER_APPROVED == 'true' &&
+      needs.run-one-round.result == 'failure'
+    environment: Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
       - name: Notify the owner through the existing Web Push transport
-        if: failure() && steps.paper_worker.outcome == 'failure'
         env:
           OWNER_ALERT_TOKEN: ${{ secrets.MM_PAPER_FAILURE_ALERT_TOKEN }}
           WORKFLOW_RUN_ID: ${{ github.run_id }}
-        shell: bash
         run: |
-          set -euo pipefail
-          if [[ -z "$OWNER_ALERT_TOKEN" ]]; then
+          if [ -z "$OWNER_ALERT_TOKEN" ]; then
             echo "::error::PAPER owner alert is not configured."
             exit 1
           fi
