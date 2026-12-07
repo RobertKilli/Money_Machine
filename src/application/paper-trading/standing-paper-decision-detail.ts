@@ -13,6 +13,59 @@ export interface StandingPaperLedgerSettlement {
   }[];
 }
 
+export type StandingPaperReconciliationFinding =
+  | "FILL_MISSING" | "FILL_UNEXPECTED" | "FILL_ORDER_MISMATCH" | "FILL_INSTRUMENT_MISMATCH"
+  | "SETTLEMENT_MISSING" | "SETTLEMENT_UNEXPECTED" | "SETTLEMENT_TYPE_MISMATCH"
+  | "LEDGER_ENTRIES_MISSING" | "LEDGER_AMOUNT_INVALID" | "LEDGER_UNBALANCED" | "CASH_MOVEMENT_MISMATCH";
+
+function reconcile(input: {
+  decision: StandingPaperStatusDecision; instrumentId: string | null;
+  fill: StandingPaperStatusFill | null; settlement: StandingPaperLedgerSettlement | null;
+  cashChangeMinor: string | null;
+}) {
+  const findings: StandingPaperReconciliationFinding[] = [];
+  const filled = input.decision.outcome === "SIMULATED_FILLED";
+  if (filled && !input.fill) findings.push("FILL_MISSING");
+  if (!filled && input.fill) findings.push("FILL_UNEXPECTED");
+  if (input.fill && input.fill.fillId !== input.decision.orderId) findings.push("FILL_ORDER_MISMATCH");
+  if (input.fill && input.instrumentId && input.fill.instrumentId !== input.instrumentId) findings.push("FILL_INSTRUMENT_MISMATCH");
+  if (filled && !input.settlement) findings.push("SETTLEMENT_MISSING");
+  if (!filled && input.settlement) findings.push("SETTLEMENT_UNEXPECTED");
+
+  if (input.settlement) {
+    const expectedType = input.fill?.side === "SELL" ? "SIMULATED_SELL_SETTLEMENT" : "SIMULATED_BUY_SETTLEMENT";
+    if (input.settlement.type !== expectedType) findings.push("SETTLEMENT_TYPE_MISMATCH");
+    if (!input.settlement.entries.length) findings.push("LEDGER_ENTRIES_MISSING");
+    const balances = new Map<string, bigint>();
+    let validAmounts = true;
+    let cashMovement = 0n;
+    let hasCash = false;
+    for (const entry of input.settlement.entries) {
+      if ((entry.direction !== "DEBIT" && entry.direction !== "CREDIT") || !/^[1-9]\d*$/.test(entry.amountAtoms)) {
+        validAmounts = false;
+        continue;
+      }
+      const atoms = BigInt(entry.amountAtoms);
+      balances.set(entry.commodity, (balances.get(entry.commodity) ?? 0n) + (entry.direction === "DEBIT" ? atoms : -atoms));
+      if (entry.code === "CASH" && entry.commodity === "NOK") {
+        hasCash = true;
+        cashMovement += entry.direction === "DEBIT" ? atoms : -atoms;
+      }
+    }
+    if (!validAmounts) findings.push("LEDGER_AMOUNT_INVALID");
+    else if ([...balances.values()].some(balance => balance !== 0n)) findings.push("LEDGER_UNBALANCED");
+    if (input.cashChangeMinor !== null && (!hasCash || !/^-?\d+$/.test(input.cashChangeMinor) || cashMovement.toString() !== input.cashChangeMinor)) {
+      findings.push("CASH_MOVEMENT_MISMATCH");
+    }
+  }
+  return {
+    status: findings.length === 0 ? "CONSISTENT" as const :
+      findings.some(finding => finding.endsWith("MISMATCH") || finding === "LEDGER_UNBALANCED" || finding === "LEDGER_AMOUNT_INVALID")
+        ? "MISMATCH" as const : "INCOMPLETE" as const,
+    findings,
+  };
+}
+
 type SavedPolicyDecision = BacktestResult["paperPolicyDecisions"][number];
 type SavedRun = Partial<Pick<BacktestResult, "config" | "decisions">>;
 
@@ -38,9 +91,10 @@ export function projectStandingPaperDecisionDetail(input: {
   const order = strategy?.proposedOrders.find(item => item.proposalId === decision.orderId);
   const decisionTimestamp = strategy?.decisionTimestamp;
   const lots = disposal?.lotConsumptions;
+  const instrumentId = cycleEvidence?.assetId ?? order?.assetId ?? fill?.instrumentId ?? null;
   return {
     policyId, decision, roundRecordedAt: input.roundRecordedAt,
-    instrumentId: cycleEvidence?.assetId ?? order?.assetId ?? fill?.instrumentId ?? null,
+    instrumentId,
     decisionAt: cycleEvidence?.decisionAt ?? (decisionTimestamp instanceof Date && Number.isFinite(decisionTimestamp.getTime()) ? decisionTimestamp.toISOString() : null),
     price: {
       recordId: cycleEvidence?.priceRecordId ?? policyEvidence?.priceRecordId ?? null,
@@ -84,6 +138,7 @@ export function projectStandingPaperDecisionDetail(input: {
       executionPriceScale: execution?.executionPrice?.priceScale ?? null,
     } : null,
     settlement: input.settlement,
+    reconciliation: reconcile({ decision, instrumentId, fill, settlement: input.settlement, cashChangeMinor: input.cashChangeMinor }),
     fifo: Array.isArray(lots) && lots.every(lot => lot && typeof lot.fillId === "string" &&
       typeof lot.quantityAtoms === "bigint" && typeof lot.costBasisMinor === "bigint")
       ? lots.map(lot => ({ fillId: lot.fillId, quantityAtoms: lot.quantityAtoms.toString(), costBasisMinor: lot.costBasisMinor.toString() })) : null,

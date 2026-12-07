@@ -140,6 +140,31 @@ describe("standing paper status view", () => {
     expect(html).toContain("Realisert resultat");
   });
 
+  it("reconciles a simulated fill against balanced ledger entries and exposes mismatches", () => {
+    const sale = cycleResult.persistentState.disposals![0]!;
+    const decision = cycleModel.policies[0]!.decisions.find(item => item.orderId === sale.fillId)!;
+    const fill = cycleModel.policies[0]!.fills.find(item => item.fillId === sale.fillId)!;
+    const cycleDecision = cycleResult.paperCycleDecisions!.find(item => item.orderId === sale.fillId)!;
+    const cashChangeMinor = (sale.grossMinor - sale.feeMinor).toString();
+    const settlement = {
+      id: "settlement-reconcile", type: "SIMULATED_SELL_SETTLEMENT", occurredAt: cycleAt,
+      entries: [
+        { id: "cash-debit", code: "CASH", direction: "DEBIT", amountAtoms: cashChangeMinor, commodity: "NOK", recordedAt: cycleAt },
+        { id: "cash-credit", code: "CLEARING", direction: "CREDIT", amountAtoms: cashChangeMinor, commodity: "NOK", recordedAt: cycleAt },
+      ],
+    };
+    const complete = projectStandingPaperDecisionDetail({ policyId: cyclePolicy.policyId, accountId: cyclePolicy.financialAccountId,
+      decision, cycleDecision, run: cycleResult, roundRecordedAt: cycleAt, fill, cashChangeMinor, settlement });
+    expect(complete.reconciliation).toEqual({ status: "CONSISTENT", findings: [] });
+    expect(renderToStaticMarkup(<StandingPaperDecisionDetailView detail={complete} />)).toContain("Ingen avvik funnet i de lagrede postene.");
+
+    const mismatched = projectStandingPaperDecisionDetail({ policyId: cyclePolicy.policyId, accountId: cyclePolicy.financialAccountId,
+      decision, cycleDecision, run: cycleResult, roundRecordedAt: cycleAt, fill,
+      cashChangeMinor: (BigInt(cashChangeMinor) + 1n).toString(), settlement });
+    expect(mismatched.reconciliation.status).toBe("MISMATCH");
+    expect(mismatched.reconciliation.findings).toContain("CASH_MOVEMENT_MISMATCH");
+  });
+
   it("shows only saved evidence for a legacy rejection with no linked strategy or fill", () => {
     const decision = projectedCard.decisions.find(item => item.reasonCode === "PRICE_STALE")!;
     const detail = projectStandingPaperDecisionDetail({ policyId: testPolicy.policyId, accountId: testPolicy.financialAccountId,
