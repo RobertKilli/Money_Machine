@@ -124,6 +124,36 @@ The separately scoped synthetic runtime now implements the eleven authority tabl
 The previously blocked exact-byte backend is now a technical candidate decision: PostgreSQL `bytea`, immutable artifact manifest and package membership share one transaction; bounded readback rehash is required before authority commit and on every authoritative read. Supabase Storage and external object storage are not selected for v1 due to cross-service atomicity/recovery boundaries. This decision does not implement or approve persistence, acquisition, raw-byte storage, retention or usage. Production remains `BLOCKED_BACKEND_UNAPPROVED`. See [SEC_EVENT_DOCUMENT_BYTE_STORAGE_DECISION.md](SEC_EVENT_DOCUMENT_BYTE_STORAGE_DECISION.md).
 
 Independent [runtime pre-PR review evidence](SEC_EDGAR_EVENT_SOURCE_PROVENANCE_RUNTIME_FINAL_REVIEW.md) supersedes checkpoint implementation totals; it leaves this versioned decision and all production approvals unchanged.
+
+## Provider suitability recheck — 2026-12-07
+
+### Selection
+
+Select **SEC EDGAR** as the first candidate provider for a bounded issuer-filing/event-data slice, using the public `data.sec.gov` submissions API and the corresponding `www.sec.gov/Archives` filing index. Scope the first possible acquisition to one owner-selected registrant CIK and Forms 8-K/8-K/A. This selection is for regulatory filings and event evidence only; it is not a source for market prices, daily closes, or portfolio valuation.
+
+### Current official evidence
+
+- The SEC's [EDGAR API documentation](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) says its public submissions and XBRL data APIs do not require authentication or API keys. Company submissions JSON is updated as filings are disseminated and contains at least one year or 1,000 recent filings, whichever is more, with references to additional historical JSON files where needed. This does not by itself prove complete event coverage or stable pagination/update guarantees for an application.
+- The SEC's [Webmaster FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions) says government-created sec.gov content and public EDGAR filing content are free to access and reuse. The [dissemination policy](https://www.sec.gov/about/privacy-information) asks for SEC citation, prohibits use of SEC seals/logos, and prohibits implying SEC affiliation or approval. This does not automatically settle rights for third-party material embedded in an issuer filing or the product's own privacy, retention, and display policies.
+- SEC scripted-access guidance currently sets a maximum of 10 requests per second across SEC.gov and requires an identifying User-Agent with contact details. The app should remain well below that ceiling, avoid redundant requests, and keep the actual contact value in untracked runtime configuration.
+
+### Repository and approval state
+
+Read-only inspection on 2026-12-07 found the checked-in SEC 8-K qualification still `PARTIAL`, `selectedAcquisitionProfile: null`, and `productionAcquisition: BLOCKED`. Acquisition, raw/normalized storage, authority issuance, retention, redistribution, and commercial use remain unapproved; the scheduler, event extraction, and source mapping remain blocked. The M5 production provider-approval registry is empty. The SEC provenance runtime and staged local-smoke code are synthetic/fail-closed foundations; they are not production authorization. No live SEC request was made in this recheck.
+
+### Required decisions and gates
+
+1. The owner selects the first CIK from the intended company universe and confirms why one issuer is a useful first slice. Do not infer an issuer from the historical Microsoft sample used in a prior technical proposal.
+2. Confirm the filing forms and event scope, historical start point, expected discovery delay, amendment/correction handling, and what counts as a material event. SEC metadata and an 8-K filing are evidence inputs, not an event classification or trading signal.
+3. Set the actual descriptive User-Agent contact and an internal request budget. Keep contact values out of source control, command-line output, and logs.
+4. Approve a narrowly bounded local smoke separately, after reviewing the exact CIK/accession, request profiles, one-run authorization window, response and timeout limits, and no-retry/no-redirect behavior. A local smoke does not authorize production polling.
+5. Decide internal storage, retention/deletion, access, and display rules. Treat any selected filing bytes separately from SEC's public-reuse statement, especially when a filing contains third-party exhibits. The synthetic PostgreSQL bytea runtime is not an approved real-data storage path.
+6. Implement and qualify an actual-response event-extraction and issuer-evidence path, with human review before any authoritative event status. Keep asset mapping separate; source identity does not establish a Money Machine canonical asset.
+7. Review production usage approvals and scheduler policy in a separate phase. Do not enable scheduled acquisition, change production config, or connect event output to signals/trading as part of this selection.
+
+### Recommendation
+
+Proceed with SEC EDGAR rather than CoinGecko for the next filing/event-evidence slice because the SEC publishes a clear reuse statement and the repo already has an SEC-specific, bounded 8-K foundation. First obtain the owner-selected CIK and product scope, then complete the independently approved single-run local smoke. Keep CoinGecko or another qualified market-data source as a separate unresolved requirement for prices/portfolio calculations. This document is a technical provider assessment, not legal advice, a provider endorsement, a production approval, or permission to make a live request.
 # Evidence queue snapshot references
 
 SEC profile, filing, document, package/member, acquisition receipt, and lineage references remain SEC-family-specific. A receipt is retrieval/availability metadata, not document identity; snapshot provenance does not create event authority or independent corroboration. See [scope/provenance decision](EVENT_INTELLIGENCE_EVIDENCE_REVIEW_QUEUE_SNAPSHOT_SCOPE_PROVENANCE_DECISION.md).
