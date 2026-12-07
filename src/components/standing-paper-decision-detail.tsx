@@ -7,6 +7,19 @@ const amount = (value: string | null | undefined) => typeof value === "string" &
 const time = (value: string | null) => value && Number.isFinite(Date.parse(value))
   ? new Date(value).toLocaleString("nb-NO", { timeZone: "UTC", dateStyle: "medium", timeStyle: "medium" }) + " UTC"
   : unavailable;
+const reconciliationLabels = {
+  FILL_MISSING: "Beslutningen er markert som fylt, men fill-posten mangler.",
+  FILL_UNEXPECTED: "Det finnes en fill-post for en beslutning som ikke er markert som fylt.",
+  FILL_ORDER_MISMATCH: "Fill-ID stemmer ikke med beslutningens ordre-ID.",
+  FILL_INSTRUMENT_MISMATCH: "Fill-instrumentet stemmer ikke med beslutningsgrunnlaget.",
+  SETTLEMENT_MISSING: "Fill-posten mangler et tilknyttet ledgeroppgjør.",
+  SETTLEMENT_UNEXPECTED: "Det finnes et ledgeroppgjør uten en simulert fill.",
+  SETTLEMENT_TYPE_MISMATCH: "Ledgeroppgjørets type stemmer ikke med fill-siden.",
+  LEDGER_ENTRIES_MISSING: "Ledgeroppgjøret har ingen posteringer.",
+  LEDGER_AMOUNT_INVALID: "En ledgerpost har ugyldig retning eller atomisk beløp.",
+  LEDGER_UNBALANCED: "Ledgerposteringene balanserer ikke per råvare.",
+  CASH_MOVEMENT_MISMATCH: "Ledgerens NOK-kontantbevegelse stemmer ikke med simulert fill.",
+} as const;
 
 function Evidence({ title, fields }: { title: string; fields: readonly (readonly [string, string | number | null | undefined])[] }) {
   return <section className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--panel)] p-4 sm:p-5">
@@ -29,6 +42,17 @@ export function StandingPaperDecisionDetailView({ detail }: { detail: StandingPa
       <h1 className="mt-2 text-3xl font-semibold">{action} · {outcome}</h1>
       <p className="mt-2 text-lg">{paperDecisionReasonLabel(decision.reasonCode)}</p>
     </header>
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-4 sm:p-5" aria-labelledby="reconciliation-heading">
+      <h2 id="reconciliation-heading" className="font-semibold">Avstemming av beslutning, fill og ledger</h2>
+      <p className="mt-2 text-sm" role="status">
+        {detail.reconciliation.status === "CONSISTENT" ? "Ingen avvik funnet i de lagrede postene." :
+          detail.reconciliation.status === "INCOMPLETE" ? "Avstemmingen er ufullstendig; se manglende poster nedenfor." :
+            "Avstemmingen fant motstridende lagrede verdier."}
+      </p>
+      {detail.reconciliation.findings.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+        {detail.reconciliation.findings.map(finding => <li key={finding}>{reconciliationLabels[finding]}</li>)}
+      </ul>}
+    </section>
     <div className="grid gap-4 lg:grid-cols-2">
       <Evidence title="Beslutning og prisgrunnlag" fields={[
         ["Instrument", detail.instrumentId], ["Ordre-ID", decision.orderId], ["Policy-ID", detail.policyId],
