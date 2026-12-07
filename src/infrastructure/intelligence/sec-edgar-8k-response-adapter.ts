@@ -170,8 +170,8 @@ function submissions(value: unknown, allowMissingCik = false): SubmissionsValida
 function safeFilename(filename: string): boolean {
   return /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(filename) && !filename.includes("..") && !filename.includes("/") && !filename.includes("\\") && !filename.includes("?") && !filename.includes("#");
 }
-function expectedDocumentHref(href: string, filename: string): boolean {
-  const path = `/Archives/edgar/data/789019/000119312523255762/${filename}`;
+function expectedDocumentHref(href: string, filename: string, cik: string, accession: string): boolean {
+  const path = `/Archives/edgar/data/${String(Number(cik))}/${accession.replaceAll("-", "")}/${filename}`;
   return href === filename || href === path || href === `https://www.sec.gov${path}`;
 }
 
@@ -183,9 +183,9 @@ const decodeEntities = (text: string): string => text.replace(/&(?:amp|lt|gt|quo
 });
 const cellText = (html: string): string => decodeEntities(html.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 
-type ParsedIndex = { cik: string; accession: string; form: string; filingDate: string; acceptanceDateTime: string | null; primaryDocument: string };
-type IndexParse = Readonly<{ status: "VALID"; index: ParsedIndex }> | Readonly<{ status: "INVALID"; code: "SEC_FILING_INDEX_INVALID" | "SEC_FILING_DOCUMENT_PATH_INVALID" }>;
-function parseIndex(html: string): IndexParse {
+export type SecEdgar8kParsedIndex = Readonly<{ cik: string; accession: string; form: string; filingDate: string; acceptanceDateTime: string | null; primaryDocument: string }>;
+export type SecEdgar8kIndexParse = Readonly<{ status: "VALID"; index: SecEdgar8kParsedIndex }> | Readonly<{ status: "INVALID"; code: "SEC_FILING_INDEX_INVALID" | "SEC_FILING_DOCUMENT_PATH_INVALID" | "SEC_FILING_IDENTITY_MISMATCH" }>;
+export function parseSecEdgar8kFilingIndex(html: string, expectedIdentity: Readonly<{ cik: string; accession: string }>): SecEdgar8kIndexParse {
   const formMatch = html.match(/Form\s+([A-Z0-9/-]+)\s*-/i);
   const accessionMatch = html.match(/SEC\s+Accession\s+No\.\s*([\d-]+)/i);
   const cikMatch = html.match(/\bCIK:\s*(?:<[^>]*>\s*)?(\d{1,10})/i);
@@ -215,7 +215,7 @@ function parseIndex(html: string): IndexParse {
     const href = decodeEntities(link[1]!);
     const linkedName = href.split("/").at(-1) ?? "";
     const shownName = cellText(link[2]!);
-    if (!safeFilename(linkedName) || !expectedDocumentHref(href, linkedName)) return { status: "INVALID", code: "SEC_FILING_DOCUMENT_PATH_INVALID" };
+    if (!safeFilename(linkedName) || !expectedDocumentHref(href, linkedName, cik, accession)) return { status: "INVALID", code: "SEC_FILING_DOCUMENT_PATH_INVALID" };
     if (shownName !== linkedName) return { status: "INVALID", code: "SEC_FILING_INDEX_INVALID" };
     candidates.push(linkedName);
   }
@@ -223,6 +223,7 @@ function parseIndex(html: string): IndexParse {
   const acceptedRaw = acceptedMatch?.[1]?.trim();
   const acceptanceDateTime = acceptedRaw ? acceptedUtc(acceptedRaw.replace(" ", "T") + "Z") : null;
   if (acceptedRaw && !acceptanceDateTime) return { status: "INVALID", code: "SEC_FILING_INDEX_INVALID" };
+  if (cik !== expectedIdentity.cik || accession !== expectedIdentity.accession) return { status: "INVALID", code: "SEC_FILING_IDENTITY_MISMATCH" };
   return { status: "VALID", index: { cik, accession, form, filingDate, acceptanceDateTime, primaryDocument: candidates[0]! } };
 }
 
@@ -345,7 +346,7 @@ export function adaptSecEdgar8kTransportExchange(exchange: SecEdgar8kTransportEx
   if (row.form !== SCOPE.form || row.filingDate !== SCOPE.filingDate || row.primaryDocument !== SCOPE.primaryDocument) return fail("SEC_FILING_IDENTITY_MISMATCH");
   const indexText = decode(responses.at(-1)!.bytes);
   if (indexText === null) return fail("SEC_RESPONSE_BODY_INVALID");
-  const indexResult = parseIndex(indexText);
+  const indexResult = parseSecEdgar8kFilingIndex(indexText, { cik: SCOPE.cik, accession: SCOPE.accession });
   if (indexResult.status !== "VALID") return fail(indexResult.code);
   const index = indexResult.index;
   if (index.cik !== SCOPE.cik || index.accession !== SCOPE.accession || index.form !== row.form || index.filingDate !== row.filingDate || index.primaryDocument !== row.primaryDocument) return fail("SEC_FILING_IDENTITY_MISMATCH");
