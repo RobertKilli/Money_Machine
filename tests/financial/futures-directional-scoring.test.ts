@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Direction, DirectionalPrediction } from "@/domain/futures/directional-signal";
-import { scorePrediction } from "@/domain/futures/directional-scoring";
+import { observedEntryMinute, observedExitMinute, scoreObservedPrediction, scorePrediction } from "@/domain/futures/directional-scoring";
 import type { FundingEvent } from "@/domain/futures/mark-bars";
 import { barsFromCloses } from "../fixtures/futures/mark-bar-fixtures";
 
@@ -145,5 +145,42 @@ describe("scorePrediction (directional-cost/v2)", () => {
   it("does not let funding from another instrument cover a missing hour", () => {
     const other = funding(0n).map((event) => ({ ...event, instrumentId: "ETH-USD-PERP" as const }));
     expect(scorePrediction(prediction("LONG", entryClose), bars(10_100n), other, asOfAll).fundingBps).toBe(1n);
+  });
+});
+
+describe("scoreObservedPrediction (directional-scoring/v2)", () => {
+  const observedAt = entryClose + 8 * 60_000 + 12_345; // the tick ran 8 min 12 s after the bar closed
+  const entryTime = entryClose + 9 * 60_000; // first full minute after the decision
+  const exitTime = entryTime + 4 * H;
+  const mark = (time: number, priceAtoms: bigint) => ({ time, priceAtoms, priceScale: 2 as const });
+
+  it("enters at the first full minute after the decision, not at the bar close", () => {
+    expect(observedEntryMinute(observedAt)).toBe(entryTime);
+    expect(observedEntryMinute(entryTime)).toBe(entryTime);
+    expect(observedExitMinute(prediction("LONG", entryClose), observedAt)).toBe(exitTime);
+  });
+
+  it("scores LONG from the observed entry mark to the exit mark 4 hours later, net of costs", () => {
+    const funded = [1, 2, 3, 4].map((k) => ({ instrumentId: "BTC-USD-PERP" as const, fundingTime: entryClose + k * H, ratePpm: k === 2 ? 100n : 0n }));
+    const scored = scoreObservedPrediction(prediction("LONG", entryClose), observedAt, mark(entryTime, 10_000n), mark(exitTime, 10_100n), funded);
+    expect(scored).toMatchObject({ status: "SCORED", grossBps: 100n, costBps: 26n, fundingBps: 1n, netBps: 73n, hit: true, entryCloseTime: entryTime, exitCloseTime: exitTime });
+    expect(scored.observed).toEqual({ observedAt, decisionDelayMs: observedAt - entryClose, entryTime, entryPriceAtoms: 10_000n, exitTime, exitPriceAtoms: 10_100n });
+  });
+
+  it("charges the fallback for each of the 4 hourly slots that has no funding", () => {
+    const scored = scoreObservedPrediction(prediction("SHORT", entryClose), observedAt, mark(entryTime, 10_000n), mark(exitTime, 10_000n), []);
+    expect(scored).toMatchObject({ grossBps: 0n, fundingBps: 1n, netBps: -27n, hit: false });
+  });
+
+  it("scores FLAT as zero and not directional", () => {
+    const scored = scoreObservedPrediction(prediction("FLAT", entryClose), observedAt, mark(entryTime, 10_000n), mark(exitTime, 9_000n), []);
+    expect(scored).toMatchObject({ grossBps: 0n, costBps: 0n, fundingBps: 0n, netBps: 0n, hit: null });
+  });
+
+  it("refuses marks at the wrong minutes or a decision before the bar closed", () => {
+    const p = prediction("LONG", entryClose);
+    expect(() => scoreObservedPrediction(p, observedAt, mark(entryTime + 60_000, 10_000n), mark(exitTime, 10_000n), [])).toThrow(/OBSERVED_ENTRY_TIME_MISMATCH/);
+    expect(() => scoreObservedPrediction(p, observedAt, mark(entryTime, 10_000n), mark(exitTime - 60_000, 10_000n), [])).toThrow(/OBSERVED_EXIT_TIME_MISMATCH/);
+    expect(() => scoreObservedPrediction(p, entryClose - 1, mark(entryTime, 10_000n), mark(exitTime, 10_000n), [])).toThrow(/OBSERVED_BEFORE_BAR_CLOSE/);
   });
 });

@@ -22,6 +22,7 @@ const empty: FuturesShadowStatusReadModel = {
 const prediction = {
   decisionBarCloseTime: "2026-12-10T11:00:00.000Z", direction: "LONG" as const, reasonCode: "TREND_UP_CONFIRMED", mode: "LIVE" as const, horizonBars: 4,
   trendBps: "35", momentumBps: "80", meanAbsReturnBps: "12", inputHash: "abc123",
+  scoringBasis: "OBSERVED_MINUTE" as const, decisionDelayMs: "492345",
   score: { grossBps: "40", costBps: "26", fundingBps: "1", netBps: "13", hit: true },
 };
 const btc: FuturesShadowInstrumentView = {
@@ -53,6 +54,7 @@ describe("futures shadow panel", () => {
     expect(html).not.toContain("bps");
     expect(html).not.toContain("TREND_UP_CONFIRMED");
     expect(html).toContain("$98,765.43");
+    expect(html).toContain("prisen da spådommen faktisk ble laget");
   });
 
   it("shows reason codes, bps and gate progress in the advanced view", () => {
@@ -60,6 +62,8 @@ describe("futures shadow panel", () => {
     expect(html).toContain("TREND_UP_CONFIRMED");
     expect(html).toContain("bps");
     expect(html).toContain("12 / 300");
+    expect(html).toContain("8.2 min");
+    expect(html).toContain("observed");
     expect(html).toContain("simulering");
   });
 

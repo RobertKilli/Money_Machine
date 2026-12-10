@@ -1,3 +1,4 @@
+import type { MinuteMark } from "@/domain/futures/directional-scoring";
 // Parsers for Kraken Derivatives public market data (kraken-perp-public/v1).
 // Pure and deterministic: no network, no clock. Fail closed on anything unexpected.
 import type { FundingEvent } from "@/domain/futures/mark-bars";
@@ -149,4 +150,27 @@ export function parseKrakenFundingRates(json: unknown, input: { readonly instrum
     .map((item) => Object.freeze({ instrumentId: input.instrumentId, fundingTime: item.start + spacing, ratePpm: item.ratePpm }))
     .filter((event) => event.fundingTime <= input.fetchedAt && event.fundingTime >= input.fetchedAt - KRAKEN_FUNDING_LOOKBACK_MS);
   return Object.freeze({ status: "OK", events: Object.freeze(events) });
+}
+
+export type MinuteMarkParseResult =
+  | { readonly status: "OK"; readonly mark: MinuteMark }
+  | { readonly status: "MISSING" }
+  | { readonly status: "INVALID"; readonly reason: string };
+
+/** The open of one 1-minute mark candle (time = minute open), floored to cents; exact, no floating point. */
+export function parseKrakenMinuteMark(
+  json: unknown,
+  input: { readonly instrumentId: DirectionalInstrumentId; readonly minuteTime: number; readonly fetchedAt: number },
+): MinuteMarkParseResult {
+  if (!isRecord(json) || !Array.isArray(json.candles)) return Object.freeze({ status: "INVALID", reason: "MINUTE_RESPONSE_INVALID" });
+  if (input.minuteTime > input.fetchedAt) return Object.freeze({ status: "MISSING" });
+  const matches = json.candles.filter((item) => isRecord(item) && item.time === input.minuteTime);
+  if (matches.length > 1) return Object.freeze({ status: "INVALID", reason: "MINUTE_DUPLICATE" });
+  const candle = matches[0];
+  if (!isRecord(candle)) return Object.freeze({ status: "MISSING" });
+  const open = parseSignedDecimal(candle.open);
+  if (!open || open.coefficient <= 0n) return Object.freeze({ status: "INVALID", reason: "MINUTE_PRICE_INVALID" });
+  const priceAtoms = toScaleFloor(open, PRICE_SCALE);
+  if (priceAtoms <= 0n) return Object.freeze({ status: "INVALID", reason: "MINUTE_PRICE_INVALID" });
+  return Object.freeze({ status: "OK", mark: Object.freeze({ time: input.minuteTime, priceAtoms, priceScale: PRICE_SCALE }) });
 }

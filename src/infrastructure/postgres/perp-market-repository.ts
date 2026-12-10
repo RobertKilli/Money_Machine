@@ -6,7 +6,7 @@ import { buildScoreboard, F1_GATE_MIN_SCORED_DIRECTIONAL, type DirectionalScoreb
 import type { ScoredPrediction } from "@/domain/futures/directional-scoring";
 import type { DirectionalPrediction } from "@/domain/futures/directional-signal";
 import type { FundingEvent } from "@/domain/futures/mark-bars";
-import { DIRECTIONAL_COST_VERSION, DIRECTIONAL_INSTRUMENTS, type DirectionalInstrumentId } from "@/domain/futures/policies";
+import { DIRECTIONAL_COST_VERSION, DIRECTIONAL_INSTRUMENTS, DIRECTIONAL_SCORING_VERSIONS, type DirectionalInstrumentId } from "@/domain/futures/policies";
 
 const LOCK_KEY = "perp-shadow-tick";
 
@@ -99,30 +99,38 @@ class PostgresShadowSession implements ShadowStoreSession {
     return new Set(rows.map((row) => row.decision_bar_close_time.getTime()));
   }
 
-  async insertPrediction(prediction: DirectionalPrediction, mode: PredictionMode, runId: string): Promise<void> {
+  async insertPrediction(prediction: DirectionalPrediction, mode: PredictionMode, runId: string, observedAt: number | null): Promise<void> {
     if (prediction.decisionBarCloseTime === null) throw new Error("PREDICTION_WITHOUT_BAR");
     await this.tx`
-      insert into public.perp_shadow_predictions (instrument_id, decision_bar_close_time, direction, reason_code, mode, signal_version, input_hash, prediction, created_run_id)
+      insert into public.perp_shadow_predictions (instrument_id, decision_bar_close_time, direction, reason_code, mode, signal_version, input_hash, prediction, created_run_id, decision_observed_at)
       values (${prediction.instrumentId}, ${new Date(prediction.decisionBarCloseTime)}, ${prediction.direction}, ${prediction.reasonCode}, ${mode},
-        ${prediction.version}, ${prediction.inputHash}, ${this.tx.json(encodePrediction(prediction) as never)}, ${runId})`;
+        ${prediction.version}, ${prediction.inputHash}, ${this.tx.json(encodePrediction(prediction) as never)}, ${runId},
+        ${observedAt === null ? null : new Date(observedAt)})`;
   }
 
   async unscoredPredictions(instrumentId: DirectionalInstrumentId): Promise<readonly StoredPrediction[]> {
-    const rows = await this.tx<{ prediction: PredictionJson; mode: PredictionMode }[]>`
-      select p.prediction, p.mode from public.perp_shadow_predictions p
+    const rows = await this.tx<{ prediction: PredictionJson; mode: PredictionMode; decision_observed_at: Date | null }[]>`
+      select p.prediction, p.mode, p.decision_observed_at from public.perp_shadow_predictions p
       where p.instrument_id = ${instrumentId}
         and not exists (select 1 from public.perp_shadow_scores s where s.instrument_id = p.instrument_id and s.decision_bar_close_time = p.decision_bar_close_time)
       order by p.decision_bar_close_time`;
-    return rows.map((row) => Object.freeze({ prediction: decodePrediction(row.prediction), mode: row.mode }));
+    return rows.map((row) => Object.freeze({ prediction: decodePrediction(row.prediction), mode: row.mode, observedAt: row.decision_observed_at?.getTime() ?? null }));
   }
 
   async insertScore(scored: ScoredPrediction): Promise<void> {
     if (scored.status !== "SCORED" || scored.exitCloseTime === null || scored.prediction.decisionBarCloseTime === null) throw new Error("SCORE_NOT_FINAL");
+    const observed = scored.observed;
     await this.tx`
-      insert into public.perp_shadow_scores (instrument_id, decision_bar_close_time, cost_version, gross_bps, cost_bps, funding_bps, net_bps, hit, exit_close_time)
+      insert into public.perp_shadow_scores (instrument_id, decision_bar_close_time, cost_version, gross_bps, cost_bps, funding_bps, net_bps, hit, exit_close_time,
+        scoring_version, entry_time, entry_price_atoms, exit_price_atoms, decision_delay_ms)
       values (${scored.prediction.instrumentId}, ${new Date(scored.prediction.decisionBarCloseTime)}, ${DIRECTIONAL_COST_VERSION},
         ${scored.grossBps!.toString()}::numeric, ${scored.costBps!.toString()}::numeric, ${scored.fundingBps!.toString()}::numeric, ${scored.netBps!.toString()}::numeric,
-        ${scored.hit}, ${new Date(scored.exitCloseTime)})`;
+        ${scored.hit}, ${new Date(scored.exitCloseTime)},
+        ${observed ? DIRECTIONAL_SCORING_VERSIONS.observed : DIRECTIONAL_SCORING_VERSIONS.barClose},
+        ${observed ? new Date(observed.entryTime) : null},
+        ${observed ? observed.entryPriceAtoms.toString() : null}::numeric,
+        ${observed ? observed.exitPriceAtoms.toString() : null}::numeric,
+        ${observed ? String(observed.decisionDelayMs) : null}::bigint)`;
   }
 }
 
@@ -141,7 +149,9 @@ interface PredictionRow {
   reason_code: string;
   mode: PredictionMode;
   prediction: PredictionJson;
+  decision_observed_at: Date | null;
   gross_bps: string | null; cost_bps: string | null; funding_bps: string | null; net_bps: string | null; hit: boolean | null;
+  scoring_version: string | null;
 }
 
 /** PostgreSQL store for public perp market data and the F1 shadow predictor. */
@@ -174,8 +184,8 @@ export class PerpMarketRepository implements ShadowStore {
           select open_time, close_time, close_price_atoms::text, available_at from public.perp_market_bars
           where instrument_id = ${instrumentId} order by open_time desc limit 1`;
         const rows = await tx<PredictionRow[]>`
-          select p.decision_bar_close_time, p.direction, p.reason_code, p.mode, p.prediction,
-            s.gross_bps::text, s.cost_bps::text, s.funding_bps::text, s.net_bps::text, s.hit
+          select p.decision_bar_close_time, p.direction, p.reason_code, p.mode, p.prediction, p.decision_observed_at,
+            s.gross_bps::text, s.cost_bps::text, s.funding_bps::text, s.net_bps::text, s.hit, s.scoring_version
           from public.perp_shadow_predictions p
           left join public.perp_shadow_scores s on s.instrument_id = p.instrument_id and s.decision_bar_close_time = p.decision_bar_close_time
           where p.instrument_id = ${instrumentId} order by p.decision_bar_close_time`;
@@ -183,6 +193,8 @@ export class PerpMarketRepository implements ShadowStore {
           decisionBarCloseTime: row.decision_bar_close_time.toISOString(), direction: row.direction, reasonCode: row.reason_code, mode: row.mode,
           horizonBars: row.prediction.horizonBars, trendBps: row.prediction.trendBps, momentumBps: row.prediction.momentumBps,
           meanAbsReturnBps: row.prediction.meanAbsReturnBps, inputHash: row.prediction.inputHash,
+          scoringBasis: row.decision_observed_at === null ? "BAR_CLOSE" as const : "OBSERVED_MINUTE" as const,
+          decisionDelayMs: row.decision_observed_at === null ? null : String(row.decision_observed_at.getTime() - row.decision_bar_close_time.getTime()),
           score: row.net_bps === null ? null : Object.freeze({ grossBps: row.gross_bps!, costBps: row.cost_bps!, fundingBps: row.funding_bps!, netBps: row.net_bps, hit: row.hit }),
         });
         const asScored = (row: PredictionRow): ScoredPrediction => ({
@@ -200,7 +212,10 @@ export class PerpMarketRepository implements ShadowStore {
           freshness: !mark ? "NONE" as const : now - mark.close_time.getTime() <= FUTURES_SHADOW_FRESH_MS ? "FRESH" as const : "STALE" as const,
           latestPrediction: recent[0] ?? null,
           recent: Object.freeze(recent),
-          scoreboardLive: scoreboardView(buildScoreboard(rows.filter((row) => row.mode === "LIVE").map(asScored))),
+          // The gate counts only LIVE predictions scored from the observed entry (directional-scoring/v2).
+          // A scored row counts only if its score is v2; a pending one only if it will be (it has an observed time).
+          scoreboardLive: scoreboardView(buildScoreboard(rows.filter((row) => row.mode === "LIVE" && row.decision_observed_at !== null
+            && (row.scoring_version === null || row.scoring_version === DIRECTIONAL_SCORING_VERSIONS.observed)).map(asScored))),
           scoreboardAll: scoreboardView(buildScoreboard(rows.map(asScored))),
         }));
       }

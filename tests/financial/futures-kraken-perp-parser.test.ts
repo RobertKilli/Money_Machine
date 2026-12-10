@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   KRAKEN_PERP_SYMBOLS,
   parseKrakenFundingRates,
+  parseKrakenMinuteMark,
   KRAKEN_FUNDING_LOOKBACK_MS,
   parseKrakenMarkCandles,
   parseSignedDecimal,
@@ -141,5 +142,28 @@ describe("parseKrakenFundingRates", () => {
     ["a bad timestamp", { result: "success", rates: [{ timestamp: "yesterday", relativeFundingRate: "0" }, rate(T0 + H, "0")] }],
   ])("rejects %s", (_label, json) => {
     expect(parseKrakenFundingRates(json, { instrumentId: "BTC-USD-PERP", fetchedAt }).status).toBe("INVALID");
+  });
+});
+
+describe("parseKrakenMinuteMark", () => {
+  const M = Date.UTC(2026, 11, 10, 23, 9);
+  const candle = (time: number, open: unknown) => ({ time, open, high: "0", low: "0", close: "0", volume: "0" });
+  const parse = (json: unknown, fetchedAt = M + 120_000) => parseKrakenMinuteMark(json, { instrumentId: "BTC-USD-PERP", minuteTime: M, fetchedAt });
+
+  it("takes the open of the requested minute, floored to cents", () => {
+    expect(parse({ candles: [candle(M - 60_000, "1.00"), candle(M, "46759.27713275627"), candle(M + 60_000, "2.00")] }))
+      .toEqual({ status: "OK", mark: { time: M, priceAtoms: 4_675_927n, priceScale: 2 } });
+  });
+
+  it("reports MISSING when Kraken has no candle for that minute or the minute has not started", () => {
+    expect(parse({ candles: [candle(M - 60_000, "1.00")] }).status).toBe("MISSING");
+    expect(parse({ candles: [candle(M, "1.00")] }, M - 1).status).toBe("MISSING");
+  });
+
+  it("rejects a malformed response or price", () => {
+    expect(parse({ nope: [] }).status).toBe("INVALID");
+    expect(parse({ candles: [candle(M, "1e3")] }).status).toBe("INVALID");
+    expect(parse({ candles: [candle(M, "0")] }).status).toBe("INVALID");
+    expect(parse({ candles: [candle(M, "1.00"), candle(M, "2.00")] }).status).toBe("INVALID");
   });
 });

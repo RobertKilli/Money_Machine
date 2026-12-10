@@ -34,6 +34,13 @@ describe("Kraken perp transport", () => {
     });
   });
 
+  it("requests 1-minute mark candles for a short window", async () => {
+    const { requests, source: s } = source(json({ candles: [] }));
+    expect((await s.fetchMinuteMarks("ETH-USD-PERP", 1_796_940_000, 1_796_940_120)).status).toBe("OK");
+    expect(requests[0].path).toBe("/api/charts/v1/mark/PF_ETHUSD/1m?from=1796940000&to=1796940120");
+    expect(requests[0].maxResponseBytes).toBe(KRAKEN_PERP_MAX_BODY_BYTES);
+  });
+
   it("requests historical funding for the ETH perpetual", async () => {
     const { requests, source: s } = source(json({ result: "success", rates: [] }, "application/json; charset=utf-8"));
     expect((await s.fetchFundingRates("ETH-USD-PERP")).status).toBe("OK");

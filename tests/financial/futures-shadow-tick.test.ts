@@ -3,7 +3,6 @@ import { runFuturesShadowTick } from "@/application/futures/run-futures-shadow-t
 import type { StoredMarkBar } from "@/application/futures/kraken-perp-parser";
 import type { PredictionMode, ShadowStore, ShadowStoreSession, StoredPrediction } from "@/application/futures/shadow-store";
 import type { ScoredPrediction } from "@/domain/futures/directional-scoring";
-import type { DirectionalPrediction } from "@/domain/futures/directional-signal";
 import type { FundingEvent } from "@/domain/futures/mark-bars";
 import type { DirectionalInstrumentId } from "@/domain/futures/policies";
 import type { KrakenPerpFetchResult, KrakenPerpSource } from "@/infrastructure/futures/kraken-perp-transport";
@@ -14,7 +13,7 @@ const T0 = Date.UTC(2026, 11, 1);
 class MemoryStore implements ShadowStore {
   bars = new Map<string, StoredMarkBar>();
   funding = new Map<string, FundingEvent>();
-  predictions = new Map<string, { prediction: DirectionalPrediction; mode: PredictionMode }>();
+  predictions = new Map<string, StoredPrediction>();
   scores = new Map<string, ScoredPrediction>();
   runs: { id: string; outcome?: string }[] = [];
 
@@ -56,10 +55,10 @@ class MemoryStore implements ShadowStore {
       predictedCloseTimes: async (instrumentId, since) => new Set([...this.predictions.values()]
         .filter((item) => item.prediction.instrumentId === instrumentId && item.prediction.decisionBarCloseTime! >= since)
         .map((item) => item.prediction.decisionBarCloseTime!)),
-      insertPrediction: async (prediction, mode) => {
+      insertPrediction: async (prediction, mode, _runId, observedAt) => {
         const id = key(prediction.instrumentId, prediction.decisionBarCloseTime!);
         if (this.predictions.has(id)) throw new Error("duplicate key");
-        this.predictions.set(id, { prediction, mode });
+        this.predictions.set(id, { prediction, mode, observedAt });
       },
       unscoredPredictions: async (instrumentId): Promise<readonly StoredPrediction[]> => [...this.predictions.entries()]
         .filter(([id, item]) => item.prediction.instrumentId === instrumentId && !this.scores.has(id)).map(([, item]) => item),
@@ -83,7 +82,17 @@ function candlesJson(hours: number, options: { skip?: number[]; overrides?: Reco
   return { candles, more_candles: false };
 }
 
-function fakeSource(perInstrument: Partial<Record<DirectionalInstrumentId, { candles?: unknown; candlesFailed?: boolean }>>, now: () => number): KrakenPerpSource {
+/** Minute mark opens: $50,000.00 plus one cent per minute since T0, unless `missing`. */
+const minuteOpenAtoms = (time: number) => 5_000_000n + BigInt((time - T0) / 60_000);
+function minuteJson(fromSeconds: number, toSeconds: number, missing: (time: number) => boolean) {
+  const candles = [];
+  for (let t = fromSeconds * 1000; t < toSeconds * 1000; t += 60_000) {
+    if (!missing(t)) candles.push({ time: t, open: (Number(minuteOpenAtoms(t)) / 100).toFixed(2), high: "0", low: "0", close: "0", volume: "0" });
+  }
+  return { candles, more_candles: false };
+}
+
+function fakeSource(perInstrument: Partial<Record<DirectionalInstrumentId, { candles?: unknown; candlesFailed?: boolean; missingMinute?: (time: number) => boolean }>>, now: () => number): KrakenPerpSource {
   const ok = (json: unknown): KrakenPerpFetchResult => ({ status: "OK", json, fetchedAt: now() });
   return {
     fetchMarkCandles: async (instrumentId) => {
@@ -92,6 +101,7 @@ function fakeSource(perInstrument: Partial<Record<DirectionalInstrumentId, { can
       return ok(config.candles);
     },
     fetchFundingRates: async () => ok({ result: "success", rates: [] }),
+    fetchMinuteMarks: async (instrumentId, from, to) => ok(minuteJson(from, to, perInstrument[instrumentId]?.missingMinute ?? (() => false))),
   };
 }
 
@@ -109,7 +119,7 @@ describe("runFuturesShadowTick", () => {
     expect(report.outcome).toBe("OK");
     expect(store.bars.size).toBe(72);
     expect(store.count("BTC-USD-PERP")).toBe(24); // bars 48..71
-    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(2); // closed within 2 hours of the fetch
+    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(1); // only the newest bar is a live decision
     expect(store.scores.size).toBe(20); // exits available for bars 48..67
   });
 
@@ -118,7 +128,7 @@ describe("runFuturesShadowTick", () => {
     await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
     await tick(store, firstNow + H, { "BTC-USD-PERP": { candles: candlesJson(74) } });
     expect(store.count("BTC-USD-PERP")).toBe(25);
-    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(3);
+    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(2);
     const before = { bars: store.bars.size, predictions: store.predictions.size, scores: store.scores.size };
     await tick(store, firstNow + H, { "BTC-USD-PERP": { candles: candlesJson(74) } });
     expect({ bars: store.bars.size, predictions: store.predictions.size, scores: store.scores.size }).toEqual(before);
@@ -165,6 +175,49 @@ describe("runFuturesShadowTick", () => {
     }) as typeof store.runExclusive;
     const report = await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
     expect(report.instruments["BTC-USD-PERP"].status).toBe("STORE_FAILED:UNKNOWN");
+  });
+
+  it("stamps LIVE predictions with the time they were made and BACKFILL ones with none", async () => {
+    const store = new MemoryStore();
+    await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
+    const items = [...store.predictions.values()];
+    expect(items.filter((item) => item.mode === "LIVE").every((item) => item.observedAt === firstNow)).toBe(true);
+    expect(items.filter((item) => item.mode === "BACKFILL").every((item) => item.observedAt === null)).toBe(true);
+    expect([...store.scores.values()].every((scored) => scored.observed === undefined)).toBe(true); // backfill = bar-close replay
+  });
+
+  it("scores LIVE predictions from the observed entry minute to the mark 4 hours later", async () => {
+    const store = new MemoryStore();
+    await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
+    const later = firstNow + 4 * H + 2 * 60_000;
+    await tick(store, later - 2 * 60_000, { "BTC-USD-PERP": { candles: candlesJson(77) } }); // exit minute not settled yet
+    expect([...store.scores.values()].filter((scored) => scored.observed).length).toBe(0);
+    await tick(store, later, { "BTC-USD-PERP": { candles: candlesJson(77) } });
+    const observed = [...store.scores.values()].filter((scored) => scored.observed);
+    expect(observed.length).toBe(1);
+    for (const scored of observed) {
+      expect(scored.observed).toMatchObject({ observedAt: firstNow, entryTime: firstNow, entryPriceAtoms: minuteOpenAtoms(firstNow), exitTime: firstNow + 4 * H, exitPriceAtoms: minuteOpenAtoms(firstNow + 4 * H) });
+    }
+  });
+
+  it("leaves a LIVE prediction pending when Kraken has no candle for its minute", async () => {
+    const store = new MemoryStore();
+    await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
+    const report = await tick(store, firstNow + 5 * H, { "BTC-USD-PERP": { candles: candlesJson(78), missingMinute: (t) => t === firstNow } });
+    expect([...store.scores.values()].filter((scored) => scored.observed).length).toBe(0);
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":MINUTE_MISSING_1");
+  });
+
+  it("stops asking for a missing minute two days after the exit and reports it as unscorable", async () => {
+    const store = new MemoryStore();
+    await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
+    const fetched: number[] = [];
+    const now = firstNow + 4 * H + 49 * H;
+    const source = fakeSource({ "BTC-USD-PERP": { candles: candlesJson(126), missingMinute: () => true } }, () => now);
+    const counting = { ...source, fetchMinuteMarks: async (...args: Parameters<typeof source.fetchMinuteMarks>) => { fetched.push(args[1]); return source.fetchMinuteMarks(...args); } };
+    const report = await runFuturesShadowTick({ source: counting, store, now: () => now, instruments: ["BTC-USD-PERP"] });
+    expect(fetched).not.toContain(firstNow / 1000);
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":MINUTE_UNSCORABLE_1");
   });
 
   it("reports a failed fetch without writing for that instrument", async () => {

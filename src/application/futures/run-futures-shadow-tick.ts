@@ -1,16 +1,21 @@
 import { price } from "@/domain/financial/price";
-import { scorePrediction } from "@/domain/futures/directional-scoring";
+import { observedEntryMinute, observedExitMinute, scoreObservedPrediction, scorePrediction, type MinuteMark } from "@/domain/futures/directional-scoring";
 import { predictDirection } from "@/domain/futures/directional-signal";
 import type { MarkBar } from "@/domain/futures/mark-bars";
 import { BAR_INTERVAL_MS, DIRECTIONAL_SIGNAL_PARAMS, type DirectionalInstrumentId } from "@/domain/futures/policies";
 import type { KrakenPerpSource } from "@/infrastructure/futures/kraken-perp-transport";
-import { KRAKEN_CANDLE_SETTLE_MS, parseKrakenFundingRates, parseKrakenMarkCandles, type StoredMarkBar } from "./kraken-perp-parser";
-import { LIVE_FETCH_WINDOW_MS, type PredictionMode, type ShadowRunOutcome, type ShadowStore } from "./shadow-store";
+import { KRAKEN_CANDLE_SETTLE_MS, parseKrakenFundingRates, parseKrakenMarkCandles, parseKrakenMinuteMark, type StoredMarkBar } from "./kraken-perp-parser";
+import { LIVE_FETCH_WINDOW_MS, type PredictionMode, type ShadowRunOutcome, type ShadowStore, type StoredPrediction } from "./shadow-store";
 
 /** How far back each tick asks Kraken for candles. */
 export const TICK_FETCH_WINDOW_MS = 72 * BAR_INTERVAL_MS;
 /** How far back each tick reads stored bars and funding to predict and score. */
 export const TICK_LOOKBACK_MS = 200 * BAR_INTERVAL_MS;
+/** Bounds the minute-mark requests per instrument per tick (two each) so a backlog cannot exhaust the job's time. */
+export const MAX_OBSERVED_SCORES_PER_TICK = 6;
+/** After this long past its exit minute, a prediction whose minute marks Kraken never published is no longer fetched. */
+export const OBSERVED_MINUTE_GIVE_UP_MS = 48 * BAR_INTERVAL_MS;
+const MINUTE_MS = 60_000;
 
 export interface TickInstrumentReport {
   readonly status: string;
@@ -106,7 +111,7 @@ async function tickInstrument(deps: ShadowTickDeps, instrumentId: DirectionalIns
   if (fundingFetch.status !== "OK") fundingNote = `:FUNDING_FETCH_FAILED_${fundingFetch.reason}`;
   else if (parsedFunding && parsedFunding.status !== "OK") fundingNote = `:FUNDING_${parsedFunding.status}`;
 
-  return deps.store.runExclusive(async (session) => {
+  const phase = await deps.store.runExclusive(async (session) => {
     const barsInserted = await session.insertBars(parsedBars.bars, runId);
     if (parsedFunding?.status === "OK" && fundingFetch.status === "OK") {
       await session.insertFunding(parsedFunding.events, fundingFetch.fetchedAt);
@@ -128,23 +133,84 @@ async function tickInstrument(deps: ShadowTickDeps, instrumentId: DirectionalIns
       const prediction = predictDirection(decisionBars.slice(0, index + 1), bar.closeTime + KRAKEN_CANDLE_SETTLE_MS);
       // LIVE only when the prediction is made close to the bar's close and every bar it uses was
       // already stored when the decision bar arrived; a late-filled gap cannot feed the gate.
-      const live = asOf - bar.closeTime <= LIVE_FETCH_WINDOW_MS
+      // and it is the newest bar: an older bar predicted in the same tick is a stale decision no trader would act on.
+      const live = index === run.length - 1
+        && asOf - bar.closeTime <= LIVE_FETCH_WINDOW_MS
         && bar.availableAt - bar.closeTime <= LIVE_FETCH_WINDOW_MS
         && latestFetchInCut <= bar.availableAt;
       const mode: PredictionMode = live ? "LIVE" : "BACKFILL";
-      await session.insertPrediction(prediction, mode, runId);
+      // Stamped after the prediction exists, so its entry minute can never precede it.
+      await session.insertPrediction(prediction, mode, runId, live ? deps.now() : null);
       predictionsInserted += 1;
     }
 
     const funding = await session.loadFunding(instrumentId, since);
     let scoresInserted = 0;
-    for (const { prediction } of await session.unscoredPredictions(instrumentId)) {
-      const scored = scorePrediction(prediction, decisionBars, funding, asOf);
+    const dueObserved: StoredPrediction[] = [];
+    let unscorable = 0;
+    for (const item of await session.unscoredPredictions(instrumentId)) {
+      if (item.observedAt !== null) {
+        // directional-scoring/v2: scored later from 1-minute marks, once the exit minute has settled.
+        const exitMinute = observedExitMinute(item.prediction, item.observedAt);
+        if (asOf > exitMinute + OBSERVED_MINUTE_GIVE_UP_MS) unscorable += 1; // reported, never silently dropped
+        else if (asOf >= exitMinute + MINUTE_MS) dueObserved.push(item);
+        continue;
+      }
+      // Bar-close replay (directional-scoring/v1): BACKFILL and LIVE rows made before v2.
+      const scored = scorePrediction(item.prediction, decisionBars, funding, asOf);
       if (scored.status !== "SCORED") continue;
       await session.insertScore(scored);
       scoresInserted += 1;
     }
 
-    return { status: `OK${fundingNote}`, barsInserted, predictionsInserted, scoresInserted };
+    return { status: `OK${fundingNote}${unscorable > 0 ? `:MINUTE_UNSCORABLE_${unscorable}` : ""}`, barsInserted, predictionsInserted, scoresInserted, dueObserved: dueObserved
+      // Newest first, so a minute Kraken never publishes cannot starve newer predictions.
+      .sort((a, b) => b.prediction.decisionBarCloseTime! - a.prediction.decisionBarCloseTime!)
+      .slice(0, MAX_OBSERVED_SCORES_PER_TICK) };
   });
+
+  // Minute marks are fetched outside the lock, then the v2 scores are written in their own session.
+  const observedScores: { readonly item: StoredPrediction; readonly entry: MinuteMark; readonly exit: MinuteMark }[] = [];
+  let minuteNote = "";
+  let missing = 0;
+  for (const item of phase.dueObserved) {
+    const entryTime = observedEntryMinute(item.observedAt!);
+    const exitTime = observedExitMinute(item.prediction, item.observedAt!);
+    const entry = await fetchMinuteMark(deps, instrumentId, entryTime);
+    const exit = entry.status === "OK" ? await fetchMinuteMark(deps, instrumentId, exitTime) : entry;
+    if (entry.status !== "OK" || exit.status !== "OK") {
+      if (entry.status === "FAILED" || exit.status === "FAILED") minuteNote = ":MINUTE_FETCH_FAILED";
+      else missing += 1;
+      continue;
+    }
+    observedScores.push({ item, entry: entry.mark, exit: exit.mark });
+  }
+  let observedInserted = 0;
+  if (observedScores.length > 0) {
+    observedInserted = await deps.store.runExclusive(async (session) => {
+      const asOf = deps.now();
+      const funding = await session.loadFunding(instrumentId, asOf - TICK_LOOKBACK_MS);
+      let inserted = 0;
+      for (const { item, entry, exit } of observedScores) {
+        await session.insertScore(scoreObservedPrediction(item.prediction, item.observedAt!, entry, exit, funding));
+        inserted += 1;
+      }
+      return inserted;
+    });
+  }
+  return {
+    status: `${phase.status}${minuteNote}${missing > 0 ? `:MINUTE_MISSING_${missing}` : ""}`,
+    barsInserted: phase.barsInserted,
+    predictionsInserted: phase.predictionsInserted,
+    scoresInserted: phase.scoresInserted + observedInserted,
+  };
+}
+
+async function fetchMinuteMark(deps: ShadowTickDeps, instrumentId: DirectionalInstrumentId, minuteTime: number):
+  Promise<{ status: "OK"; mark: MinuteMark } | { status: "MISSING" | "FAILED" }> {
+  const from = minuteTime / 1000;
+  const result = await deps.source.fetchMinuteMarks(instrumentId, from, from + 60);
+  if (result.status !== "OK") return { status: "FAILED" };
+  const parsed = parseKrakenMinuteMark(result.json, { instrumentId, minuteTime, fetchedAt: result.fetchedAt });
+  return parsed.status === "OK" ? parsed : { status: parsed.status === "MISSING" ? "MISSING" : "FAILED" };
 }

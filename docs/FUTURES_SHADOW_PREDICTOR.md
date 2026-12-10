@@ -28,6 +28,15 @@ The F1 exit criteria are at least 300 scored directional predictions and a
 positive net sum after fees, spread, slippage and funding. `gateCriteriaMet`
 reports whether they hold; Robert decides whether the gate is passed.
 
+## Timing (directional-scoring/v2)
+
+The hourly job runs at about :07, and GitHub may start it later. A LIVE
+prediction records when it was actually made, and it is scored from the 1-minute
+mark price at that moment to the mark exactly 4 hours later. The decision delay
+is shown in the advanced dashboard. The delay does not matter for a 4-hour signal
+on hourly bars, but it would for leveraged positions: F3 needs minute-level mark
+monitoring outside GitHub Actions before any paper position is opened.
+
 ## Local demo
 
 ```sh

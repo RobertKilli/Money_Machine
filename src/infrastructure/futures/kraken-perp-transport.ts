@@ -49,6 +49,14 @@ export type KrakenPerpFetchResult =
 export interface KrakenPerpSource {
   fetchMarkCandles(instrumentId: DirectionalInstrumentId, fromSeconds: number, toSeconds: number): Promise<KrakenPerpFetchResult>;
   fetchFundingRates(instrumentId: DirectionalInstrumentId): Promise<KrakenPerpFetchResult>;
+  /** 1-minute mark candles; time is the minute's open. Used to score from the observed entry minute. */
+  fetchMinuteMarks(instrumentId: DirectionalInstrumentId, fromSeconds: number, toSeconds: number): Promise<KrakenPerpFetchResult>;
+}
+
+function assertWindow(fromSeconds: number, toSeconds: number): void {
+  if (!Number.isSafeInteger(fromSeconds) || !Number.isSafeInteger(toSeconds) || fromSeconds < 0 || toSeconds <= fromSeconds) {
+    throw new Error("WINDOW_INVALID: from must be before to, in whole epoch seconds");
+  }
 }
 
 function symbolFor(instrumentId: DirectionalInstrumentId): string {
@@ -124,13 +132,16 @@ export function createKrakenPerpSource(deps: {
   return {
     async fetchMarkCandles(instrumentId, fromSeconds, toSeconds) {
       const symbol = symbolFor(instrumentId);
-      if (!Number.isSafeInteger(fromSeconds) || !Number.isSafeInteger(toSeconds) || fromSeconds < 0 || toSeconds <= fromSeconds) {
-        throw new Error("WINDOW_INVALID: from must be before to, in whole epoch seconds");
-      }
+      assertWindow(fromSeconds, toSeconds);
       return get(`/api/charts/v1/mark/${symbol}/1h?from=${fromSeconds}&to=${toSeconds}`, KRAKEN_PERP_MAX_BODY_BYTES);
     },
     async fetchFundingRates(instrumentId) {
       return get(`/derivatives/api/v3/historical-funding-rates?symbol=${symbolFor(instrumentId)}`, KRAKEN_PERP_FUNDING_MAX_BODY_BYTES);
+    },
+    async fetchMinuteMarks(instrumentId, fromSeconds, toSeconds) {
+      const symbol = symbolFor(instrumentId);
+      assertWindow(fromSeconds, toSeconds);
+      return get(`/api/charts/v1/mark/${symbol}/1m?from=${fromSeconds}&to=${toSeconds}`, KRAKEN_PERP_MAX_BODY_BYTES);
     },
   };
 }
