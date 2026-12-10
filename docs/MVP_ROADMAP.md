@@ -28,6 +28,10 @@ Add approved versioned historical dataset imports, data validation/quarantine, f
 
 Add an isolated paper FinancialAccount, licensed delayed/live data adapter, explicit fill policy, market-calendar/freshness handling, partial-fill lifecycle, reconciliation, and clear dashboard labelling. Complete an operational and legal review before widening strategy scope.
 
+## Proposed track — Paper perpetual futures (long/short)
+
+PAPER-only futures in phases F0 (policy and data-source qualification), F1 (deterministic shadow predictor and scoreboard), F2 (margin, funding and liquidation simulator with ledger and risk rules) and F3 (owner-activated paper futures policy). See [Paper futures design](superpowers/specs/2026-12-10-paper-futures-long-short-design.md). No real-money derivatives.
+
 ## Milestone 4 — Product hardening
 
 Add export/delete flows, accessibility review, load testing, threat modeling, RLS/authorization tests, restore drills, operational alerting, market-data licence review, and independent methodology review.

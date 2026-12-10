@@ -38,7 +38,7 @@ The M1 fixture replay proves a deterministic decision clock and fill behavior ba
 - Live market APIs, paper trading, crypto-wallet support, social/copy trading, or shared/team accounts.
 - Personalised investment advice, suitability determinations, guaranteed-return claims, or performance forecasts.
 - AI/LLM financial decisions, AI-written strategies, machine learning, or autonomous optimisation.
-- FX conversion, cross-currency portfolios, leverage, shorting, derivatives, or margin.
+- FX conversion, cross-currency portfolios, leverage, shorting, derivatives, or margin **in M1 and in spot accounts**. A separately gated PAPER-only perpetual-futures phase (long/short, capped leverage, isolated margin) is proposed in [Paper futures design](superpowers/specs/2026-12-10-paper-futures-long-short-design.md); it is not active until the owner approves that design and activates a policy. Real-money derivatives remain excluded.
 - Advanced charting, microservices, Python compute services, or unnecessary dependencies.
 
 ## 5. Functional requirements
