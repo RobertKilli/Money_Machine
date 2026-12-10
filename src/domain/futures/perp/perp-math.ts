@@ -65,6 +65,13 @@ export function liquidationPrice(
   return price(entryPrice.currencyCode, atoms > 0n ? atoms : 1n, entryPrice.priceScale);
 }
 
+/** Throws PRICE_UNIT_MISMATCH unless the price is in the instrument's quote currency and price scale. */
+export function assertPriceUnit(value: Price, instrument: PerpInstrument): void {
+  if (value.currencyCode !== instrument.quoteCurrency || value.priceScale !== instrument.priceScale) {
+    throw new Error(`PRICE_UNIT_MISMATCH: expected ${instrument.quoteCurrency} at price scale ${instrument.priceScale} for ${instrument.instrumentId}`);
+  }
+}
+
 export function isLiquidated(position: PerpPosition, mark: Price): boolean {
   return position.side === "LONG"
     ? mark.priceAtoms <= position.liquidationPrice.priceAtoms

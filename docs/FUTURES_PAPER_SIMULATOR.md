@@ -28,11 +28,17 @@ placeholders** until a data source is approved.
 ## Safety properties (tested)
 
 - Every journal balances; cash is never negative after any journal.
-- A position's loss including fees never exceeds its posted margin; a gap
-  through both stop and liquidation price is a liquidation, not a stop.
+- At close or liquidation, a position's realized loss plus its close or
+  liquidation charge never exceeds its posted margin; a gap through both stop and
+  liquidation price is a liquidation, not a stop. The open fee and funding are
+  charged to cash separately.
+- Funding that cash cannot cover fails closed; marks and stops in the wrong
+  price unit are rejected.
 - A rejected proposal has no ledger effect; after the daily-loss halt no new
   position opens for the rest of the UTC day.
 - Posted margin always equals the margin of open positions.
+- The daily-loss baseline is equity before the first bar of each UTC day, so a
+  loss on that bar counts toward the halt.
 
 ## Local demo
 

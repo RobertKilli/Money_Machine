@@ -5,7 +5,7 @@ import { createVirtualDepositTransaction } from "@/domain/ledger/ledger";
 import { predictDirection } from "@/domain/futures/directional-signal";
 import { validateFundingEvents, validateMarkBarSeries, type FundingEvent, type MarkBar } from "@/domain/futures/mark-bars";
 import { BAR_INTERVAL_MS, DIRECTIONAL_SIGNAL_PARAMS } from "@/domain/futures/policies";
-import type { PerpSide } from "@/domain/futures/perp/perp-math";
+import { assertPriceUnit, type PerpSide } from "@/domain/futures/perp/perp-math";
 import { getPerpInstrument, PERP_EXECUTION_PARAMS, PERP_RISK_PARAMS } from "@/domain/futures/perp/perp-policies";
 import { assessPerpProposal, type PerpProposal, type PerpRiskCode } from "@/domain/futures/perp/perp-risk";
 import {
@@ -53,7 +53,7 @@ export interface PerpPaperReplayResult {
 }
 
 const BPS = 10_000n;
-const DAY_MS = 24 * BAR_INTERVAL_MS;
+const DAY_MS = 86_400_000;
 /** Stop 290 bps from the mark keeps the distance from the (worse) entry execution price under 300 bps. */
 const STOP_FROM_MARK_BPS = 290n;
 const MAX_PRICE_AGE_MS = 2 * BAR_INTERVAL_MS;
@@ -84,6 +84,7 @@ export function runPerpPaperReplay(input: PerpPaperReplayInput): PerpPaperReplay
   const bars = validateMarkBarSeries(input.bars);
   const funding = [...validateFundingEvents(input.funding)].sort((a, b) => a.fundingTime - b.fundingTime);
   const instrumentId = bars[0].instrumentId;
+  assertPriceUnit(bars[0].close, getPerpInstrument(instrumentId)); // the series is validated to one price unit
   const horizonMs = DIRECTIONAL_SIGNAL_PARAMS.horizonBars * BAR_INTERVAL_MS;
 
   let state = emptyPerpAccountState(input.financialAccountId);
@@ -106,10 +107,17 @@ export function runPerpPaperReplay(input: PerpPaperReplayInput): PerpPaperReplay
   let maxDrawdown = 0n;
   let currentDay = -1;
   let dayStartEquity = input.startingCashMinor;
+  /** Equity after the previous bar was processed: the baseline for a new UTC day, before this bar's events. */
+  let equityBeforeBar = input.startingCashMinor;
 
   for (const bar of bars) {
     const at = bar.availableAt;
     const mark = bar.close;
+    const day = Math.floor(at / DAY_MS);
+    if (day !== currentDay) {
+      currentDay = day;
+      dayStartEquity = equityBeforeBar;
+    }
 
     while (fundingIndex < funding.length && funding[fundingIndex].fundingTime <= at) {
       const event = funding[fundingIndex];
@@ -122,11 +130,7 @@ export function runPerpPaperReplay(input: PerpPaperReplayInput): PerpPaperReplay
     }
 
     const projection = projectAccount(state, { [instrumentId]: mark });
-    const day = Math.floor(at / DAY_MS);
-    if (day !== currentDay) {
-      currentDay = day;
-      dayStartEquity = projection.equityMinor;
-    }
+    equityBeforeBar = projection.equityMinor;
     if (projection.equityMinor > highWater) highWater = projection.equityMinor;
     if (highWater - projection.equityMinor > maxDrawdown) maxDrawdown = highWater - projection.equityMinor;
 

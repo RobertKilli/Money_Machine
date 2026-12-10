@@ -49,7 +49,8 @@ export function realizedPnlMinor(position: PerpPosition, closeFill: PerpFill, in
 
 /** Signed funding cost to the position (positive = paid, rounded up; negative = received, rounded down in size). */
 export function fundingPaymentMinor(position: PerpPosition, mark: Price, ratePpm: bigint, instrument: PerpInstrument): bigint {
-  const notionalTimesRate = notionalMinor(position.quantityAtoms, mark, instrument, "FLOOR") * ratePpm;
+  const pays = position.side === "LONG" ? ratePpm > 0n : ratePpm < 0n;
+  const notionalTimesRate = notionalMinor(position.quantityAtoms, mark, instrument, pays ? "CEIL" : "FLOOR") * ratePpm;
   const cost = position.side === "LONG" ? notionalTimesRate : -notionalTimesRate;
   return cost >= 0n ? ceilingDivision(cost, PPM) : -floorDivision(-cost, PPM);
 }

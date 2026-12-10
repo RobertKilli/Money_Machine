@@ -48,8 +48,11 @@ describe("runPerpPaperReplay", () => {
     expect(run(crash())).toEqual(run(crash()));
   });
 
-  it("keeps every journal balanced and cash non-negative after every journal", () => {
-    const { state } = run(crash());
+  it("keeps every journal balanced and cash non-negative after every journal, with hourly funding", () => {
+    const bars = crash();
+    const funding = bars.map((bar, index) => ({ instrumentId: "BTC-USD-PERP" as const, fundingTime: bar.closeTime, ratePpm: index % 3 === 0 ? -40n : 60n }));
+    const { state } = runPerpPaperReplay({ financialAccountId: "paper-futures-replay", startingCashMinor: START, bars, funding, leverage: 3n });
+    expect(state.journals.some((journal) => journal.type === "SIMULATED_PERP_FUNDING")).toBe(true);
     let entries: (typeof state.journals)[number]["entries"][number][] = [];
     for (const journal of state.journals) {
       entries = [...entries, ...journal.entries];
@@ -71,6 +74,33 @@ describe("runPerpPaperReplay", () => {
     const halted = rejections.filter((rejection) => rejection.codes.includes("DAILY_LOSS_HALT"));
     expect(halted.length).toBeGreaterThan(0);
     expect(trades.some((trade) => trade.openedAt > liquidation.closedAt && trade.openedAt < dayEnd)).toBe(false);
+  });
+
+  it("halts for the rest of the day when the loss lands on the first bar of a UTC day", () => {
+    // Starting at 11:00 UTC puts the crash bar (60) at 00:01 UTC, the first bar of a new day.
+    const up = closes(60, 1_000_000_000n, 10_005n);
+    const after = closes(21, (up[59] * 6_600n) / 10_000n, 9_995n);
+    const bars = barsFromCloses("BTC-USD-PERP", Date.UTC(2026, 0, 1, 11), [...up, ...after]);
+    const { trades, rejections } = run(bars);
+    const liquidation = trades.find((trade) => trade.reason === "LIQUIDATION")!;
+    expect(new Date(liquidation.closedAt).getUTCHours()).toBe(0);
+    const dayEnd = Math.floor(liquidation.closedAt / 86_400_000) * 86_400_000 + 86_400_000;
+    expect(rejections.some((rejection) => rejection.codes.includes("DAILY_LOSS_HALT"))).toBe(true);
+    expect(trades.some((trade) => trade.openedAt > liquidation.closedAt && trade.openedAt < dayEnd)).toBe(false);
+  });
+
+  it("rejects a bar series priced in another unit than the instrument", () => {
+    const bars = barsFromCloses("BTC-USD-PERP", T0, closes(60, 1_000_000_000n, 10_005n)).map((bar) => ({ ...bar, close: { ...bar.close, priceScale: 3 } }));
+    expect(() => run(bars)).toThrow(/^PRICE_UNIT_MISMATCH/);
+  });
+
+  it("nets a liquidated trade to minus margin, open fee and funding", () => {
+    const { state, trades } = run(crash());
+    const liquidation = trades.find((trade) => trade.reason === "LIQUIDATION")!;
+    const open = state.journals.find((journal) => journal.id === `${liquidation.positionId}:open`)!;
+    const posted = open.entries.filter((entry) => entry.ledgerAccount.code === "PERP_MARGIN_POSTED").reduce((sum, entry) => sum + entry.amountAtoms, 0n);
+    const openFee = open.entries.filter((entry) => entry.ledgerAccount.code === "PERP_FEES").reduce((sum, entry) => sum + entry.amountAtoms, 0n);
+    expect(liquidation.netMinor).toBe(-(posted + openFee));
   });
 
   it("keeps posted margin equal to the margin of open positions", () => {

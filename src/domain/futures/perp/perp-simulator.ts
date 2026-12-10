@@ -3,7 +3,7 @@ import { calculateAccountBalance, type LedgerTransaction } from "@/domain/ledger
 import type { DirectionalInstrumentId } from "../policies";
 import { fillClose, fillOpen, fundingPaymentMinor, realizedPnlMinor } from "./perp-execution";
 import { closeJournal, createPerpLedgerAccounts, fundingJournal, liquidationJournal, openJournal, type PerpLedgerAccounts } from "./perp-ledger";
-import { initialMarginMinor, isLiquidated, liquidationPrice, unrealizedPnlMinor, type PerpPosition } from "./perp-math";
+import { assertPriceUnit, initialMarginMinor, isLiquidated, liquidationPrice, unrealizedPnlMinor, type PerpPosition } from "./perp-math";
 import { getPerpInstrument } from "./perp-policies";
 import type { PerpProposal, PerpRiskDecision } from "./perp-risk";
 
@@ -59,6 +59,8 @@ export function openPosition(state: PerpAccountState, proposal: PerpProposal, ap
   if (state.positions.some((p) => p.positionId === positionId) || state.closed.some((p) => p.positionId === positionId)) return state;
 
   const instrument = getPerpInstrument(proposal.instrumentId);
+  assertPriceUnit(proposal.referenceMark, instrument);
+  assertPriceUnit(proposal.stopPrice, instrument);
   const fill = fillOpen(proposal.side, proposal.quantityAtoms, proposal.referenceMark, instrument);
   const marginMinor = initialMarginMinor(fill.notionalMinor, proposal.leverage);
   const position: PerpOpenPosition = Object.freeze({
@@ -119,6 +121,7 @@ export function closePosition(state: PerpAccountState, positionId: string, mark:
   const position = state.positions.find((p) => p.positionId === positionId);
   if (!position) return state;
   const instrument = getPerpInstrument(position.instrumentId);
+  assertPriceUnit(mark, instrument);
   const fill = fillClose(position, mark, instrument);
   const pnl = realizedPnlMinor(position, fill, instrument);
   if (-pnl + fill.feeMinor > position.marginMinor) return liquidate(state, position, mark, at);
@@ -133,6 +136,7 @@ export function closePosition(state: PerpAccountState, positionId: string, mark:
 }
 
 export function applyMark(state: PerpAccountState, instrumentId: DirectionalInstrumentId, mark: Price, at: number): PerpAccountState {
+  assertPriceUnit(mark, getPerpInstrument(instrumentId));
   let next = state;
   for (const position of state.positions.filter((p) => p.instrumentId === instrumentId)) {
     if (isLiquidated(position, mark)) {
@@ -147,13 +151,17 @@ export function applyMark(state: PerpAccountState, instrumentId: DirectionalInst
   return next;
 }
 
+/** Funding is paid from cash; a payment larger than the available cash fails closed (INSUFFICIENT_CASH_FOR_FUNDING). */
 export function applyFunding(state: PerpAccountState, instrumentId: DirectionalInstrumentId, ratePpm: bigint, mark: Price, at: number): PerpAccountState {
+  assertPriceUnit(mark, getPerpInstrument(instrumentId));
   let next = state;
   for (const position of state.positions.filter((p) => p.instrumentId === instrumentId)) {
     const id = `${position.positionId}:funding:${at}`;
     if (hasJournal(next, id)) continue;
     const amount = fundingPaymentMinor(position, mark, ratePpm, getPerpInstrument(instrumentId));
     if (amount === 0n) continue;
+    const cash = calculateAccountBalance(next.journals.flatMap((journal) => journal.entries), next.accounts.cash);
+    if (amount > cash) throw new Error(`INSUFFICIENT_CASH_FOR_FUNDING: ${position.positionId} owes ${amount} with ${cash} cash`);
     const journal = fundingJournal({ id, accounts: next.accounts, occurredAt: new Date(at), fundingMinor: amount });
     next = withChanges(next, {
       journals: Object.freeze([...next.journals, journal]),

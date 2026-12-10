@@ -35,8 +35,8 @@ export function validateMarkBarSeries(bars: readonly MarkBar[]): readonly MarkBa
     if (index > 0 && bar.openTime !== bars[index - 1].closeTime) {
       throw new Error(`NON_CONTIGUOUS_BARS: bar ${index} does not follow bar ${index - 1}`);
     }
-    if (index > 0 && bar.availableAt < bars[index - 1].availableAt) {
-      throw new Error(`AVAILABILITY_OUT_OF_ORDER: bar ${index - 1} became available after bar ${index}`);
+    if (index > 0 && bar.availableAt <= bars[index - 1].availableAt) {
+      throw new Error(`AVAILABILITY_OUT_OF_ORDER: bar ${index} is not available strictly after bar ${index - 1}`);
     }
   });
   return Object.freeze([...bars]);

@@ -31,6 +31,7 @@ export type PerpRiskCode =
   | "ACCOUNT_NOT_PAPER"
   | "ACCOUNT_NOT_ACTIVE"
   | "UNKNOWN_INSTRUMENT"
+  | "PRICE_UNIT_MISMATCH"
   | "PRICE_STALE"
   | "LOOKAHEAD_PRICE"
   | "INVALID_QUANTITY"
@@ -87,6 +88,12 @@ export function assessPerpProposal(proposal: PerpProposal, context: PerpRiskCont
     add("UNKNOWN_INSTRUMENT", `${proposal.instrumentId} is not in the perp instrument registry`);
     return decide(violations);
   }
+  for (const value of [proposal.referenceMark, proposal.stopPrice]) {
+    if (value.currencyCode !== instrument.quoteCurrency || value.priceScale !== instrument.priceScale) {
+      add("PRICE_UNIT_MISMATCH", "Mark and stop must use the instrument's quote currency and price scale");
+      return decide(violations);
+    }
+  }
 
   if (!context.paperOnly) add("ACCOUNT_NOT_PAPER", "Only PAPER accounts may hold simulated futures positions");
   if (!context.accountActive) add("ACCOUNT_NOT_ACTIVE", "Financial account is not active");
@@ -121,7 +128,7 @@ export function assessPerpProposal(proposal: PerpProposal, context: PerpRiskCont
   const entry = fill.executionPrice.priceAtoms;
   const stop = proposal.stopPrice.priceAtoms;
   const stopOnLosingSide = proposal.side === "LONG" ? stop < entry : stop > entry;
-  if (!stopOnLosingSide || proposal.stopPrice.priceScale !== fill.executionPrice.priceScale) {
+  if (!stopOnLosingSide) {
     add("STOP_MISSING_OR_WRONG_SIDE", "Stop must be on the losing side of the entry price");
   } else {
     if (abs(entry - stop) * BPS > entry * p.maxStopDistanceBps) add("STOP_TOO_WIDE", "Stop is further from entry than allowed");

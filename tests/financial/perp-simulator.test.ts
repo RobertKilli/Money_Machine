@@ -98,6 +98,16 @@ describe("perp simulator", () => {
     expect(applyFunding(paid, "BTC-USD-PERP", 100n, MARK, T + 7_200_000)).toBe(paid);
   });
 
+  it("fails closed when funding would push cash below zero", () => {
+    const open = openPosition(funded(), longProposal, approval, T);
+    expect(() => applyFunding(open, "BTC-USD-PERP", 50_000_000n, MARK, T + 3_600_000)).toThrow(/^INSUFFICIENT_CASH_FOR_FUNDING/);
+  });
+
+  it("rejects a mark in another price unit", () => {
+    const open = openPosition(funded(), longProposal, approval, T);
+    expect(() => applyMark(open, "BTC-USD-PERP", price("USD", 10_000_000_000n, 3), T + 3_600_000)).toThrow(/^PRICE_UNIT_MISMATCH/);
+  });
+
   it("closes on horizon with realized P&L and fees in the trade net", () => {
     const open = openPosition(funded(), longProposal, approval, T);
     const position = open.positions[0];

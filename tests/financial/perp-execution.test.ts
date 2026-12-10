@@ -60,6 +60,14 @@ describe("perp-execution/v1 funding", () => {
     expect(fundingPaymentMinor(openPosition("SHORT"), MARK, -100n, BTC)).toBe(100n);
   });
 
+  it("rounds the notional up when the position pays", () => {
+    const mark = price("USD", 100_005n, 2); // 1 atom of ETH (0.001) → 1.00005 cents notional
+    const long = openPosition("LONG", mark, "ETH-USD-PERP", 1n);
+    const short = openPosition("SHORT", mark, "ETH-USD-PERP", 1n);
+    expect(fundingPaymentMinor(long, mark, 1_000_000n, ETH)).toBe(2n);
+    expect(fundingPaymentMinor(short, mark, 1_000_000n, ETH)).toBe(-1n);
+  });
+
   it("rounds payments up and receipts down", () => {
     const ethMark = price("USD", 3_333_300n, 2); // 33,333 cents per ETH
     const long = openPosition("LONG", ethMark, "ETH-USD-PERP", 1_000n); // 1 ETH, notional 33,333 cents

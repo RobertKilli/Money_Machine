@@ -369,8 +369,13 @@ version before any paper futures policy can be activated (F3).
 
 | Instrument | Quantity scale | Minimum increment | Price scale | Maintenance margin | Liquidation fee | Max leverage |
 | --- | --- | --- | --- | --- | --- | --- |
-| `BTC-USD-PERP` | 4 (0.0001 BTC) | 1 atom | 2 (USD cents) | 50 bps | 50 bps | 3x |
-| `ETH-USD-PERP` | 3 (0.001 ETH) | 1 atom | 2 (USD cents) | 50 bps | 50 bps | 3x |
+| `BTC-USD-PERP` | 4 (0.0001 BTC) | 1 atom | 2 | 50 bps | 50 bps (not applied in v1) | 3x |
+| `ETH-USD-PERP` | 3 (0.001 ETH) | 1 atom | 2 | 50 bps | 50 bps (not applied in v1) | 3x |
+
+Prices follow §2: `priceAtoms / 10^priceScale` is USD cents per whole unit, so
+at price scale 2, `1_000_000_000` atoms is $100,000.00 per BTC. Marks and stops
+in any other currency or price scale are rejected (`PRICE_UNIT_MISMATCH`).
+Bars must become available strictly one after another.
 
 ### `perp-margin/v1`
 
@@ -381,17 +386,24 @@ maintenance rate of notional at the mark, rounded up. The liquidation price is
 the price where margin plus unrealized P&L equals maintenance margin; it is
 rounded up for a long and down for a short, so liquidation never happens later
 than the exact price. A position is liquidated when the mark reaches it
-(equality liquidates). The loss on a position, including its fees, can never
-exceed the margin posted for it.
+(equality liquidates). At close or liquidation, the
+realized loss plus the close or liquidation charge never exceeds the posted
+margin: a close that would exceed it is booked as a liquidation. Liquidation
+consumes the whole posted margin (loss at the liquidation price, the remainder as
+liquidation charge), so the 50 bps registry fee is not applied in v1. The open fee
+and funding are charged to cash separately and are not part of this cap.
 
 ### `perp-execution/v1`
 
 MARKET only, full-or-no-fill, at the latest available mark: buys at
 mark × (1 + 2 bps half spread + 5 bps slippage) rounded up, sells at
 mark × (1 − 7 bps) rounded down. Taker fee 6 bps of notional, rounded up,
-minimum 1 cent. Funding is charged on mark notional: positive rates are paid by
-longs and received by shorts, negative rates the reverse; a payment rounds up
-and a receipt rounds down in size. Stops are checked on each available mark and
+minimum 1 cent. Funding is charged on mark notional (rounded up when the position
+pays, down when it receives): positive rates are paid by longs and received by
+shorts, negative rates the reverse; a payment rounds up and a receipt rounds down
+in size. Funding is paid from cash; a payment larger than the available cash fails
+closed (`INSUFFICIENT_CASH_FOR_FUNDING`). In the offline replay a funding event is
+priced at the first mark available at or after its funding time. Stops are checked on each available mark and
 fill at that mark (not at the stop price).
 
 ### `perp-risk-policy/v1`
@@ -399,7 +411,7 @@ fill at that mark (not at the stop price).
 | Rule | Value | Code |
 | --- | --- | --- |
 | Account is PAPER and active | — | `ACCOUNT_NOT_PAPER`, `ACCOUNT_NOT_ACTIVE` |
-| Instrument in registry; mark available and fresh | — | `UNKNOWN_INSTRUMENT`, `LOOKAHEAD_PRICE`, `PRICE_STALE` |
+| Instrument in registry; mark and stop in its price unit; mark available and fresh | — | `UNKNOWN_INSTRUMENT`, `PRICE_UNIT_MISMATCH`, `LOOKAHEAD_PRICE`, `PRICE_STALE` |
 | Quantity positive and increment-aligned | — | `INVALID_QUANTITY` |
 | Leverage | ≤ 3x | `LEVERAGE_ABOVE_CAP` |
 | Margin per position | ≤ 10 % of equity | `POSITION_MARGIN_LIMIT` |

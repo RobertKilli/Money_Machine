@@ -65,6 +65,12 @@ describe("assessPerpProposal (perp-risk-policy/v1)", () => {
     expect(decision.violations.map((violation) => violation.code)).toContain(code);
   });
 
+  it("rejects a mark or stop in another price unit", () => {
+    expect(codes({ referenceMark: price("USD", 10_000_000_000n, 3) })).toEqual(["PRICE_UNIT_MISMATCH"]);
+    expect(codes({ referenceMark: price("NOK", 1_000_000_000n, 2) })).toEqual(["PRICE_UNIT_MISMATCH"]);
+    expect(codes({ stopPrice: price("USD", 9_710_000_000n, 3) })).toEqual(["PRICE_UNIT_MISMATCH"]);
+  });
+
   it("rejects an unknown instrument", () => {
     expect(codes({ instrumentId: "XRP-USD-PERP" as never })).toEqual(["UNKNOWN_INSTRUMENT"]);
   });
