@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { money } from "@/domain/financial/money";
 import { price } from "@/domain/financial/price";
 import { calculateAccountBalance, createVirtualDepositTransaction } from "@/domain/ledger/ledger";
-import { createPerpLedgerAccounts } from "@/domain/futures/perp/perp-ledger";
 import { assessPerpProposal, type PerpProposal } from "@/domain/futures/perp/perp-risk";
 import {
   applyFunding,
