@@ -2,7 +2,7 @@ import { price } from "@/domain/financial/price";
 import type { MarkBar } from "@/domain/futures/mark-bars";
 import { BAR_INTERVAL_MS, type DirectionalInstrumentId } from "@/domain/futures/policies";
 
-// Synthetic fixture data only. Prices are USD minor units at priceScale 2 (10_000_000 = $100,000.00).
+// Synthetic fixture data only. priceAtoms / 10^2 = USD cents per whole unit (10_000_000 = $1,000.00).
 export const FIXTURE_START_PRICE_ATOMS = 10_000_000n;
 export const FIXTURE_AVAILABILITY_DELAY_MS = 60_000;
 

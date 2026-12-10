@@ -351,3 +351,76 @@ in size. A prediction counts as a hit only when its net result after
 all costs is positive. The F1 exit gate criteria are at least 300 scored
 directional predictions and a positive net sum; the owner decides whether the
 gate is passed.
+
+## 13. PAPER perpetual futures simulator (F2)
+
+Approved design: [Paper futures design](superpowers/specs/2026-12-10-paper-futures-long-short-design.md)
+§7.2–7.7. The simulator is PAPER only: it opens simulated long and short
+positions with isolated margin on a separate USD account, posts balanced ledger
+journals and never routes an order. Results are simulated, not forecasts.
+Code constants: `src/domain/futures/perp/perp-policies.ts`. Changing any value
+creates a new version.
+
+### `perp-instrument-registry/v1` (synthetic placeholders)
+
+These values are **synthetic placeholders**. They must be replaced from the
+approved data source (data-source review, evidence item 5) in a new registry
+version before any paper futures policy can be activated (F3).
+
+| Instrument | Quantity scale | Minimum increment | Price scale | Maintenance margin | Liquidation fee | Max leverage |
+| --- | --- | --- | --- | --- | --- | --- |
+| `BTC-USD-PERP` | 4 (0.0001 BTC) | 1 atom | 2 | 50 bps | 50 bps (not applied in v1) | 3x |
+| `ETH-USD-PERP` | 3 (0.001 ETH) | 1 atom | 2 | 50 bps | 50 bps (not applied in v1) | 3x |
+
+Prices follow §2: `priceAtoms / 10^priceScale` is USD cents per whole unit, so
+at price scale 2, `1_000_000_000` atoms is $100,000.00 per BTC. Marks and stops
+in any other currency or price scale are rejected (`PRICE_UNIT_MISMATCH`).
+Bars must become available strictly one after another.
+
+### `perp-margin/v1`
+
+Notional is `quantity × price` in USD cents. Initial margin is notional divided
+by an integer leverage from 1 to 3, rounded up. Unrealized P&L is the change in
+notional in the position's favour, rounded down. Maintenance margin is the
+maintenance rate of notional at the mark, rounded up. The liquidation price is
+the price where margin plus unrealized P&L equals maintenance margin; it is
+rounded up for a long and down for a short, so liquidation never happens later
+than the exact price. A position is liquidated when the mark reaches it
+(equality liquidates). At close or liquidation, the
+realized loss plus the close or liquidation charge never exceeds the posted
+margin: a close that would exceed it is booked as a liquidation. Liquidation
+consumes the whole posted margin (loss at the liquidation price, the remainder as
+liquidation charge), so the 50 bps registry fee is not applied in v1. The open fee
+and funding are charged to cash separately and are not part of this cap.
+
+### `perp-execution/v1`
+
+MARKET only, full-or-no-fill, at the latest available mark: buys at
+mark × (1 + 2 bps half spread + 5 bps slippage) rounded up, sells at
+mark × (1 − 7 bps) rounded down. Taker fee 6 bps of notional, rounded up,
+minimum 1 cent. Funding is charged on mark notional (rounded up when the position
+pays, down when it receives): positive rates are paid by longs and received by
+shorts, negative rates the reverse; a payment rounds up and a receipt rounds down
+in size. Funding is paid from cash; a payment larger than the available cash fails
+closed (`INSUFFICIENT_CASH_FOR_FUNDING`). In the offline replay a funding event is
+priced at the first mark available at or after its funding time. Stops are checked on each available mark and
+fill at that mark (not at the stop price).
+
+### `perp-risk-policy/v1`
+
+| Rule | Value | Code |
+| --- | --- | --- |
+| Account is PAPER and active | — | `ACCOUNT_NOT_PAPER`, `ACCOUNT_NOT_ACTIVE` |
+| Instrument in registry; mark and stop in its price unit; mark available and fresh | — | `UNKNOWN_INSTRUMENT`, `PRICE_UNIT_MISMATCH`, `LOOKAHEAD_PRICE`, `PRICE_STALE` |
+| Quantity positive and increment-aligned | — | `INVALID_QUANTITY` |
+| Leverage | ≤ 3x | `LEVERAGE_ABOVE_CAP` |
+| Margin per position | ≤ 10 % of equity | `POSITION_MARGIN_LIMIT` |
+| Total margin in use | ≤ 30 % of equity | `TOTAL_MARGIN_LIMIT` |
+| Margin plus fee | ≤ cash | `INSUFFICIENT_CASH` |
+| Stop-loss | required, on the losing side, ≤ 300 bps from entry | `STOP_MISSING_OR_WRONG_SIDE`, `STOP_TOO_WIDE` |
+| Liquidation distance | ≥ 2 × stop distance | `LIQUIDATION_TOO_CLOSE` |
+| One position per instrument | — | `POSITION_ALREADY_OPEN` |
+| Daily loss (UTC day) | halt new positions at ≥ 5 % of start-of-day equity | `DAILY_LOSS_HALT` |
+| Drawdown from high-water equity | pause at ≥ 15 % | `DRAWDOWN_PAUSE` |
+
+Risk veto is absolute: a rejected proposal has no ledger effect.

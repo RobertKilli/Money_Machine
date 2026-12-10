@@ -28,7 +28,15 @@ export interface LedgerTransaction {
   readonly id: string;
   readonly financialAccountId: string;
   readonly idempotencyRecordId?: string;
-  readonly type: "VIRTUAL_DEPOSIT" | "SIMULATED_BUY_SETTLEMENT" | "SIMULATED_SELL_SETTLEMENT" | "REVERSAL";
+  readonly type:
+    | "VIRTUAL_DEPOSIT"
+    | "SIMULATED_BUY_SETTLEMENT"
+    | "SIMULATED_SELL_SETTLEMENT"
+    | "REVERSAL"
+    | "SIMULATED_PERP_OPEN"
+    | "SIMULATED_PERP_CLOSE"
+    | "SIMULATED_PERP_FUNDING"
+    | "SIMULATED_PERP_LIQUIDATION";
   readonly occurredAt: Date;
   readonly narrative: string;
   readonly reversalOfTransactionId?: string;

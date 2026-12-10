@@ -55,6 +55,11 @@ describe("validateMarkBarSeries", () => {
     expect(() => validateMarkBarSeries([bar(0), late, bar(2)])).toThrow(/^AVAILABILITY_OUT_OF_ORDER/);
   });
 
+  it("rejects two bars that become available at the same time", () => {
+    const same = bar(1, { availableAt: bar(2).availableAt });
+    expect(() => validateMarkBarSeries([bar(0), same, bar(2)])).toThrow(/^AVAILABILITY_OUT_OF_ORDER/);
+  });
+
   it("rejects bars available before they close", () => {
     expect(() => validateMarkBarSeries([bar(0, { availableAt: T0 + H - 1 })])).toThrow(/^AVAILABLE_BEFORE_CLOSE/);
   });
