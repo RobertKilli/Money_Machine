@@ -4,6 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runPerpPaperReplay, type PerpPaperReplayInput } from "@/application/futures/run-perp-paper-replay";
 import { calculateAccountBalance, type LedgerTransaction } from "@/domain/ledger/ledger";
 import { PerpPaperRepository } from "@/infrastructure/postgres/perp-paper-repository";
+import { PerpMarketRepository } from "@/infrastructure/postgres/perp-market-repository";
+import { predictDirection } from "@/domain/futures/directional-signal";
+import { scorePrediction } from "@/domain/futures/directional-scoring";
 import { barsFromCloses } from "../fixtures/futures/mark-bar-fixtures";
 
 function closes(count: number, startAtoms: bigint, stepNumerator: bigint): bigint[] {
@@ -381,6 +384,99 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       expect(stored.summary.trades).toBeGreaterThan(50);
       const status = await repo.loadOwnedPerpPaperStatus(actor);
       expect(status.account?.recentCloses).toHaveLength(50);
+    });
+  });
+
+  describe("market data and shadow storage", () => {
+    const stores: PerpMarketRepository[] = [];
+    function store(): PerpMarketRepository {
+      const created = new PerpMarketRepository(testUrl!, { ssl: false });
+      stores.push(created);
+      return created;
+    }
+    afterAll(async () => { await Promise.all(stores.map((item) => item.close())); });
+    const H = 3_600_000;
+    let base = Date.UTC(2027, 0, 1);
+    function storedBars(count: number, step = 10_005n) {
+      base += 1_000 * H; // fresh time range per test
+      const start = base;
+      return closes(count, 1_000_000_000n, step).map((atoms, index) => ({
+        instrumentId: "BTC-USD-PERP" as const, openTime: start + index * H, closeTime: start + (index + 1) * H,
+        closePriceAtoms: atoms, priceScale: 2 as const, closeOriginal: (Number(atoms) / 100).toFixed(2), availableAt: start + (index + 1) * H + 120_000,
+      }));
+    }
+
+    it("stores bars idempotently and refuses a revised close", async () => {
+      const bars = storedBars(5);
+      await store().runExclusive(async (session) => {
+        const runId = await session.startRun(Date.now());
+        expect(await session.insertBars(bars, runId)).toBe(5);
+        expect(await session.insertBars(bars, runId)).toBe(0);
+        const loaded = await session.loadBars("BTC-USD-PERP", bars[0].openTime);
+        expect(loaded.map((bar) => bar.closePriceAtoms)).toEqual(bars.map((bar) => bar.closePriceAtoms));
+        await session.finishRun(runId, "OK", { "BTC-USD-PERP": "OK" }, Date.now());
+      });
+      await expect(store().runExclusive(async (session) => {
+        const runId = await session.startRun(Date.now());
+        await session.insertBars([{ ...bars[2], closePriceAtoms: bars[2].closePriceAtoms + 1n }], runId);
+      })).rejects.toThrow(/MARKET_DATA_REVISION/);
+    });
+
+    it("stores funding idempotently and refuses a revised rate", async () => {
+      const at = storedBars(1)[0].closeTime;
+      const events = [{ instrumentId: "ETH-USD-PERP" as const, fundingTime: at, ratePpm: -12n }];
+      await store().runExclusive(async (session) => {
+        expect(await session.insertFunding(events, at + 1)).toBe(1);
+        expect(await session.insertFunding(events, at + 2)).toBe(0);
+        expect(await session.loadFunding("ETH-USD-PERP", at - 1)).toEqual(events);
+      });
+      await expect(store().runExclusive((session) => session.insertFunding([{ ...events[0], ratePpm: 5n }], at + 3))).rejects.toThrow(/MARKET_DATA_REVISION/);
+    });
+
+    it("stores one prediction per bar, its score, and exposes it in the status", async () => {
+      const bars = storedBars(60);
+      const repo = store();
+      let saved: ReturnType<typeof predictDirection> | undefined;
+      await repo.runExclusive(async (session) => {
+        const runId = await session.startRun(Date.now());
+        await session.insertBars(bars, runId);
+        const series = bars.map((bar) => ({ instrumentId: bar.instrumentId, openTime: bar.openTime, closeTime: bar.closeTime, availableAt: bar.closeTime + 60_000, close: { currencyCode: "USD", priceAtoms: bar.closePriceAtoms, priceScale: 2 } }));
+        const decisionIndex = 50;
+        const prediction = predictDirection(series.slice(0, decisionIndex + 1) as never, series[decisionIndex].availableAt);
+        await session.insertPrediction(prediction, "LIVE", runId);
+        saved = prediction;
+        expect([...(await session.predictedCloseTimes("BTC-USD-PERP", 0))]).toContain(bars[decisionIndex].closeTime);
+        const unscored = await session.unscoredPredictions("BTC-USD-PERP");
+        const mine = unscored.find((item) => item.prediction.decisionBarCloseTime === bars[decisionIndex].closeTime)!;
+        expect(mine.prediction).toEqual(prediction);
+        expect(mine.mode).toBe("LIVE");
+        await session.insertScore(scorePrediction(mine.prediction, series as never, [], series.at(-1)!.availableAt));
+        expect((await session.unscoredPredictions("BTC-USD-PERP")).some((item) => item.prediction.decisionBarCloseTime === bars[decisionIndex].closeTime)).toBe(false);
+        await session.finishRun(runId, "OK", { "BTC-USD-PERP": "OK" }, Date.now());
+      });
+      await expect(repo.runExclusive(async (session) => {
+        const runId = await session.startRun(Date.now());
+        await session.insertPrediction(saved!, "BACKFILL", runId);
+      })).rejects.toThrow(/duplicate key/);
+      const status = await repo.loadShadowStatus(bars.at(-1)!.closeTime + H);
+      const btc = status.instruments.find((item) => item.instrumentId === "BTC-USD-PERP")!;
+      expect(btc.latestMark?.priceAtoms).toBe(bars.at(-1)!.closePriceAtoms.toString());
+      expect(btc.freshness).toBe("FRESH");
+      expect(btc.scoreboardLive.total).toBeGreaterThanOrEqual(1);
+      expect(status.lastRun?.outcome).toBe("OK");
+      expect(() => JSON.stringify(status)).not.toThrow();
+    });
+
+    it("keeps market and shadow tables append-only and closed to client roles", async () => {
+      await expect(sql`update public.perp_market_bars set close_original = 'x'`).rejects.toThrow(/append-only/);
+      for (const table of ["perp_market_bars", "perp_funding_rates", "perp_shadow_runs", "perp_shadow_predictions", "perp_shadow_scores"]) {
+        for (const role of ["anon", "authenticated"]) {
+          await expect(sql.begin(async (tx) => {
+            await tx`set local role ${tx.unsafe(role)}`;
+            return tx`select 1 from ${tx(table)} limit 1`;
+          })).rejects.toThrow(/permission denied/);
+        }
+      }
     });
   });
 });
