@@ -35,8 +35,9 @@ function position(side: "LONG" | "SHORT"): PerpPosition {
 describe("perp-margin/v1 math", () => {
   it("computes notional in USD cents", () => {
     expect(notionalMinor(QTY, ENTRY, BTC, "FLOOR")).toBe(1_000_000n);
-    expect(notionalMinor(1n, price("USD", 1_000_000_001n, 2), BTC, "FLOOR")).toBe(1n);
-    expect(notionalMinor(1n, price("USD", 1_000_000_001n, 2), BTC, "CEIL")).toBe(2n);
+    // 0.0001 BTC at $100,000.00 + 1 atom = 1000.000001 cents
+    expect(notionalMinor(1n, price("USD", 1_000_000_001n, 2), BTC, "FLOOR")).toBe(1_000n);
+    expect(notionalMinor(1n, price("USD", 1_000_000_001n, 2), BTC, "CEIL")).toBe(1_001n);
   });
 
   it("rounds initial margin up", () => {
