@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import postgres, { type Sql } from "postgres";
+import postgres, { type Sql, type TransactionSql } from "postgres";
 import { runPerpPaperReplay, type PerpPaperReplayInput, type PerpPaperSummary } from "@/application/futures/run-perp-paper-replay";
 import { DIRECTIONAL_SIGNAL_VERSION } from "@/domain/futures/policies";
 import {
@@ -14,7 +14,7 @@ import { price, type Price } from "@/domain/financial/price";
 import type { DirectionalInstrumentId } from "@/domain/futures/policies";
 import { createPerpLedgerAccounts, type PerpLedgerAccounts } from "@/domain/futures/perp/perp-ledger";
 import type { PerpAccountState, PerpClosedPosition, PerpOpenPosition } from "@/domain/futures/perp/perp-simulator";
-import { PERP_PAPER_RECENT_CLOSES_LIMIT, type PerpPaperStatusReadModel } from "@/application/futures/perp-paper-status";
+import { PERP_PAPER_RECENT_CLOSES_LIMIT, type PerpPaperStatusReadModel, type PerpPaperSummaryView } from "@/application/futures/perp-paper-status";
 
 export const PERP_PAPER_REPLAY_COMMAND = "PERP_PAPER_REPLAY";
 
@@ -43,15 +43,26 @@ export interface PersistReplayRunResult {
   readonly summary: PerpPaperSummary;
 }
 
+/** Key-sorted JSON with bigints tagged, so key order and number types cannot change the request hash. */
+function normalize(value: unknown): unknown {
+  if (typeof value === "bigint") return { $type: "bigint", value: value.toString() };
+  if (value instanceof Date) return { $type: "date", value: value.toISOString() };
+  if (Array.isArray(value)) return value.map(normalize);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([key, item]) => [key, normalize(item)]));
+  }
+  return value;
+}
+
 function canonical(value: unknown): string {
-  return JSON.stringify(value, (_key, item) => (typeof item === "bigint" ? `${item.toString()}n` : item));
+  return JSON.stringify(normalize(value));
 }
 
 function sha256(value: unknown): string {
   return createHash("sha256").update(canonical(value)).digest("hex");
 }
 
-function encodeSummary(summary: PerpPaperSummary): Record<string, string | number> {
+export function encodeSummary(summary: PerpPaperSummary): PerpPaperSummaryView {
   return {
     trades: summary.trades,
     wins: summary.wins,
@@ -138,7 +149,7 @@ export class PerpPaperRepository {
       if (has_ledger) throw new Error("PERP_ACCOUNT_NOT_EMPTY");
 
       const result = runPerpPaperReplay(replayInput);
-      const summaryJson = encodeSummary(result.summary);
+      const summaryJson = { ...encodeSummary(result.summary) };
       const commandId = randomUUID();
       const runId = randomUUID();
       const bars = input.replay.bars;
@@ -296,28 +307,32 @@ export class PerpPaperRepository {
 
   /** The owner's PAPER futures account: balances, open positions, latest closes and latest run. */
   async loadOwnedPerpPaperStatus(actorId: string): Promise<PerpPaperStatusReadModel> {
-    const [account] = await this.client<{ id: string }[]>`
+    return this.client.begin("isolation level repeatable read read only", (tx) => this.readOwnedStatus(tx, actorId)) as Promise<PerpPaperStatusReadModel>;
+  }
+
+  private async readOwnedStatus(client: TransactionSql, actorId: string): Promise<PerpPaperStatusReadModel> {
+    const [account] = await client<{ id: string }[]>`
       select id from public.financial_accounts where owner_id = ${actorId} and product_kind = 'PERP_FUTURES'`;
     if (!account) return Object.freeze({ mode: "PAPER", account: null });
-    const balances = await this.client<{ code: string; balance: string }[]>`
+    const balances = await client<{ code: string; balance: string }[]>`
       select la.code, coalesce(sum(case when le.direction = la.normal_balance then le.amount_atoms else -le.amount_atoms end), 0)::text as balance
       from public.ledger_accounts la left join public.ledger_entries le on le.ledger_account_id = la.id
       where la.financial_account_id = ${account.id} group by la.code`;
     const balance = (code: keyof PerpLedgerAccounts | string) => balances.find((row) => row.code === code)?.balance ?? "0";
-    const open = await this.client<(PositionRow & { quantity_scale: number })[]>`
+    const open = await client<(PositionRow & { quantity_scale: number })[]>`
       select p.position_id, p.instrument_id, p.side, p.quantity_atoms::text, p.quantity_scale, p.entry_price_atoms::text, p.price_scale, p.leverage,
         p.margin_minor::text, p.open_fee_minor::text, p.stop_price_atoms::text, p.liquidation_price_atoms::text, p.opened_at, p.open_ledger_transaction_id
       from public.perp_paper_positions p
       where p.financial_account_id = ${account.id}
         and not exists (select 1 from public.perp_paper_position_closes c where c.financial_account_id = p.financial_account_id and c.position_id = p.position_id)
       order by p.opened_at`;
-    const closes = await this.client<{ position_id: string; instrument_id: string; side: "LONG" | "SHORT"; reason: "HORIZON" | "STOP" | "LIQUIDATION"; opened_at: Date; closed_at: Date; close_mark_atoms: string; funding_minor: string; net_minor: string }[]>`
+    const closes = await client<{ position_id: string; instrument_id: string; side: "LONG" | "SHORT"; reason: "HORIZON" | "STOP" | "LIQUIDATION"; opened_at: Date; closed_at: Date; close_mark_atoms: string; funding_minor: string; net_minor: string }[]>`
       select c.position_id, p.instrument_id, p.side, c.reason, p.opened_at, c.closed_at, c.close_mark_atoms::text, c.funding_minor::text, c.net_minor::text
       from public.perp_paper_position_closes c
       join public.perp_paper_positions p on p.financial_account_id = c.financial_account_id and p.position_id = c.position_id
       where c.financial_account_id = ${account.id}
       order by c.closed_at desc limit ${PERP_PAPER_RECENT_CLOSES_LIMIT}`;
-    const [run] = await this.client<{ id: string; recorded_at: Date; summary: Record<string, unknown> }[]>`
+    const [run] = await client<{ id: string; recorded_at: Date; summary: Record<string, unknown> }[]>`
       select id, recorded_at, summary from public.perp_paper_runs where financial_account_id = ${account.id} order by recorded_at desc limit 1`;
     return Object.freeze({
       mode: "PAPER",
@@ -341,7 +356,7 @@ export class PerpPaperRepository {
           openedAt: row.opened_at.toISOString(), closedAt: row.closed_at.toISOString(), closeMarkAtoms: row.close_mark_atoms,
           fundingMinor: row.funding_minor, netMinor: row.net_minor,
         })),
-        latestRun: run ? Object.freeze({ runId: run.id, recordedAt: run.recorded_at.toISOString(), summary: decodePerpPaperSummary(run.summary) }) : null,
+        latestRun: run ? Object.freeze({ runId: run.id, recordedAt: run.recorded_at.toISOString(), summary: encodeSummary(decodePerpPaperSummary(run.summary)) }) : null,
       }),
     });
   }

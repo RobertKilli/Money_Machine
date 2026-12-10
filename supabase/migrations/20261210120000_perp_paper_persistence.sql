@@ -89,13 +89,14 @@ create table public.perp_paper_runs (
   last_bar_at timestamptz not null check (last_bar_at >= first_bar_at),
   summary jsonb not null,
   recorded_at timestamptz not null default now(),
-  unique (financial_account_id, idempotency_key)
+  unique (financial_account_id, idempotency_key),
+  unique (id, financial_account_id)
 );
 
 create table public.perp_paper_positions (
   financial_account_id uuid not null references public.financial_accounts (id) on delete restrict,
   position_id text not null check (length(position_id) between 1 and 200),
-  run_id uuid not null references public.perp_paper_runs (id) on delete restrict,
+  run_id uuid not null,
   instrument_id text not null check (instrument_id in ('BTC-USD-PERP', 'ETH-USD-PERP')),
   side text not null check (side in ('LONG', 'SHORT')),
   quantity_atoms numeric(38, 0) not null check (quantity_atoms > 0),
@@ -109,7 +110,8 @@ create table public.perp_paper_positions (
   liquidation_price_atoms numeric(38, 0) not null check (liquidation_price_atoms > 0),
   opened_at timestamptz not null,
   open_ledger_transaction_id uuid not null unique references public.ledger_transactions (id) on delete restrict,
-  primary key (financial_account_id, position_id)
+  primary key (financial_account_id, position_id),
+  foreign key (run_id, financial_account_id) references public.perp_paper_runs (id, financial_account_id) on delete restrict
 );
 
 create table public.perp_paper_position_closes (
@@ -136,13 +138,50 @@ create table public.perp_paper_funding_postings (
 );
 
 create table public.perp_paper_rejections (
-  run_id uuid not null references public.perp_paper_runs (id) on delete restrict,
+  run_id uuid not null,
   financial_account_id uuid not null references public.financial_accounts (id) on delete restrict,
   decided_at timestamptz not null,
   side text not null check (side in ('LONG', 'SHORT')),
   codes text[] not null check (cardinality(codes) > 0),
-  primary key (run_id, decided_at)
+  primary key (run_id, decided_at),
+  foreign key (run_id, financial_account_id) references public.perp_paper_runs (id, financial_account_id) on delete restrict
 );
+
+-- Every linked ledger transaction and idempotency record must belong to the same account
+-- and have the matching type; RLS keys on financial_account_id, so this keeps owner scope sound.
+create function public.guard_perp_paper_links() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+declare
+  link_id uuid;
+  expected text[];
+  linked_account uuid;
+  linked_type text;
+begin
+  if tg_table_name = 'perp_paper_runs' then
+    select ir.financial_account_id into linked_account from public.idempotency_records ir where ir.id = new.idempotency_record_id;
+    if linked_account is distinct from new.financial_account_id then raise exception 'PERP_LINK_ACCOUNT_MISMATCH'; end if;
+    return new;
+  elsif tg_table_name = 'perp_paper_positions' then
+    link_id := new.open_ledger_transaction_id; expected := array['SIMULATED_PERP_OPEN'];
+  elsif tg_table_name = 'perp_paper_position_closes' then
+    link_id := new.close_ledger_transaction_id;
+    expected := case when new.reason = 'LIQUIDATION' then array['SIMULATED_PERP_LIQUIDATION'] else array['SIMULATED_PERP_CLOSE'] end;
+  else
+    link_id := new.ledger_transaction_id; expected := array['SIMULATED_PERP_FUNDING'];
+  end if;
+  select lt.financial_account_id, lt.transaction_type::text into linked_account, linked_type from public.ledger_transactions lt where lt.id = link_id;
+  if linked_account is distinct from new.financial_account_id then raise exception 'PERP_LINK_ACCOUNT_MISMATCH'; end if;
+  if not (linked_type = any (expected)) then raise exception 'PERP_LINK_TYPE_MISMATCH'; end if;
+  return new;
+end; $$;
+create trigger perp_paper_runs_link_guard before insert on public.perp_paper_runs
+for each row execute function public.guard_perp_paper_links();
+create trigger perp_paper_positions_link_guard before insert on public.perp_paper_positions
+for each row execute function public.guard_perp_paper_links();
+create trigger perp_paper_position_closes_link_guard before insert on public.perp_paper_position_closes
+for each row execute function public.guard_perp_paper_links();
+create trigger perp_paper_funding_postings_link_guard before insert on public.perp_paper_funding_postings
+for each row execute function public.guard_perp_paper_links();
 
 create index perp_paper_runs_account_idx on public.perp_paper_runs (financial_account_id, recorded_at desc);
 create index perp_paper_closes_account_idx on public.perp_paper_position_closes (financial_account_id, closed_at desc);

@@ -1,5 +1,3 @@
-import type { PerpPaperSummary } from "./run-perp-paper-replay";
-
 /** Owner-scoped read model for the PAPER futures dashboard. Money and atoms are decimal strings. */
 export interface PerpPaperStatusReadModel {
   readonly mode: "PAPER";
@@ -18,7 +16,7 @@ export interface PerpPaperAccountStatus {
   readonly openPositions: readonly PerpPaperOpenPositionView[];
   /** Latest first, at most 50. */
   readonly recentCloses: readonly PerpPaperCloseView[];
-  readonly latestRun: { readonly runId: string; readonly recordedAt: string; readonly summary: PerpPaperSummary } | null;
+  readonly latestRun: { readonly runId: string; readonly recordedAt: string; readonly summary: PerpPaperSummaryView } | null;
 }
 
 export interface PerpPaperOpenPositionView {
@@ -46,6 +44,17 @@ export interface PerpPaperCloseView {
   readonly closeMarkAtoms: string;
   readonly fundingMinor: string;
   readonly netMinor: string;
+}
+
+/** Run summary with counts as numbers and money as decimal strings (JSON-safe). */
+export interface PerpPaperSummaryView {
+  readonly trades: number;
+  readonly wins: number;
+  readonly liquidations: number;
+  readonly rejectedProposals: number;
+  readonly netMinor: string;
+  readonly maxDrawdownMinor: string;
+  readonly endingEquityMinor: string;
 }
 
 export const PERP_PAPER_RECENT_CLOSES_LIMIT = 50;

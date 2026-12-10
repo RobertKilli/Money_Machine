@@ -120,20 +120,6 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       ]);
     });
 
-    it("grants owner-only reads to authenticated and nothing to anon", async () => {
-      const { financialAccountId } = await perpAccount();
-      const stranger = await owner();
-      const visible = await sql.begin(async (tx) => {
-        await tx`set local role authenticated`;
-        await tx`select set_config('request.jwt.claim.sub', ${stranger}, true)`;
-        return tx<{ id: string }[]>`select id from public.perp_paper_runs where financial_account_id = ${financialAccountId}`;
-      });
-      expect(visible).toEqual([]);
-      await expect(sql.begin(async (tx) => {
-        await tx`set local role anon`;
-        return tx`select 1 from public.perp_paper_positions limit 1`;
-      })).rejects.toThrow(/permission denied/);
-    });
   });
 
   describe("repository write", () => {
@@ -240,6 +226,81 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       expect(stored.summary.trades).toBe(0);
       expect(await count("ledger_transactions", financialAccountId)).toBe(1);
       expect((await sqlBalances(financialAccountId)).CASH).toBe(10_000_000n);
+      const status = await repo.loadOwnedPerpPaperStatus(actor);
+      expect(status.account?.openPositions).toEqual([]);
+      expect(status.account?.recentCloses).toEqual([]);
+      expect(status.account?.latestRun?.summary.trades).toBe(0);
+      const rebuilt = await repo.rebuildPerpAccountState(financialAccountId);
+      expect([rebuilt.journals.length, rebuilt.positions.length, rebuilt.closed.length]).toEqual([1, 0, 0]);
+    });
+
+    it("grants the owner reads of every perp table, a stranger none, and anon nothing", async () => {
+      const actor = await owner();
+      const stranger = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "rls", replay: crashReplay() });
+      const tables = ["perp_paper_runs", "perp_paper_positions", "perp_paper_position_closes", "perp_paper_funding_postings", "perp_paper_rejections"];
+      const visible = async (actorId: string) => sql.begin(async (tx) => {
+        await tx`set local role authenticated`;
+        await tx`select set_config('request.jwt.claim.sub', ${actorId}, true)`;
+        const counts: Record<string, number> = {};
+        for (const table of tables) {
+          const [row] = await tx<{ n: number }[]>`select count(*)::int as n from ${tx(table)} where financial_account_id = ${financialAccountId}`;
+          counts[table] = row.n;
+        }
+        return counts;
+      });
+      const mine = await visible(actor);
+      for (const table of tables) expect(mine[table]).toBeGreaterThan(0);
+      expect(Object.values(await visible(stranger))).toEqual([0, 0, 0, 0, 0]);
+      for (const table of tables) {
+        await expect(sql.begin(async (tx) => {
+          await tx`set local role anon`;
+          return tx`select 1 from ${tx(table)} limit 1`;
+        })).rejects.toThrow(/permission denied/);
+      }
+    });
+
+    it("refuses perp rows that link to another account's run or journal, or to the wrong journal type", async () => {
+      const actorA = await owner();
+      const actorB = await owner();
+      const repo = repository();
+      const a = await repo.createOwnedPerpPaperAccount(actorA);
+      const b = await repo.createOwnedPerpPaperAccount(actorB);
+      await repo.persistReplayRun({ actorId: actorA, financialAccountId: a.financialAccountId, idempotencyKey: "a", replay: crashReplay() });
+      await repo.persistReplayRun({ actorId: actorB, financialAccountId: b.financialAccountId, idempotencyKey: "b", replay: crashReplay() });
+      const [runB] = await sql<{ id: string }[]>`select id from public.perp_paper_runs where financial_account_id = ${b.financialAccountId}`;
+      await expect(sql`insert into public.perp_paper_rejections (run_id, financial_account_id, decided_at, side, codes)
+        values (${runB.id}, ${a.financialAccountId}, now(), 'LONG', ${sql.array(["DAILY_LOSS_HALT"])})`).rejects.toThrow();
+      const [posA] = await sql<{ position_id: string; open_ledger_transaction_id: string }[]>`
+        select position_id, open_ledger_transaction_id from public.perp_paper_positions where financial_account_id = ${a.financialAccountId} limit 1`;
+      const [openB] = await sql<{ id: string }[]>`select id from public.ledger_transactions where financial_account_id = ${b.financialAccountId} and transaction_type = 'SIMULATED_PERP_OPEN' limit 1`;
+      const [runA] = await sql<{ id: string }[]>`select id from public.perp_paper_runs where financial_account_id = ${a.financialAccountId}`;
+      const positionWith = (openTx: string) => sql`insert into public.perp_paper_positions (financial_account_id, position_id, run_id, instrument_id, side, quantity_atoms, quantity_scale,
+          entry_price_atoms, price_scale, leverage, margin_minor, open_fee_minor, stop_price_atoms, liquidation_price_atoms, opened_at, open_ledger_transaction_id)
+        values (${a.financialAccountId}, ${`probe-${randomUUID()}`}, ${runA.id}, 'BTC-USD-PERP', 'LONG', 1, 4, 1, 2, 3, 1, 1, 1, 1, now(), ${openTx})`;
+      await expect(positionWith(openB.id)).rejects.toThrow(/PERP_LINK_ACCOUNT_MISMATCH/);
+      const [depositA] = await sql<{ id: string }[]>`select id from public.ledger_transactions where financial_account_id = ${a.financialAccountId} and transaction_type = 'VIRTUAL_DEPOSIT'`;
+      await expect(positionWith(depositA.id)).rejects.toThrow(/PERP_LINK_TYPE_MISMATCH/);
+      await expect(sql`insert into public.perp_paper_funding_postings (financial_account_id, position_id, funding_at, amount_minor, ledger_transaction_id)
+        values (${a.financialAccountId}, ${posA.position_id}, now(), 1, ${posA.open_ledger_transaction_id})`).rejects.toThrow(/PERP_LINK_TYPE_MISMATCH|duplicate key/);
+    });
+
+    it("treats the same replay with keys in another order as the same request", async () => {
+      const actor = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      const replay = crashReplay();
+      const first = await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "order", replay });
+      const reordered = {
+        leverage: replay.leverage,
+        funding: replay.funding.map((event) => ({ ratePpm: event.ratePpm, fundingTime: event.fundingTime, instrumentId: event.instrumentId })),
+        bars: replay.bars.map((bar) => ({ close: bar.close, availableAt: bar.availableAt, closeTime: bar.closeTime, openTime: bar.openTime, instrumentId: bar.instrumentId })),
+        startingCashMinor: replay.startingCashMinor,
+      };
+      const again = await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "order", replay: reordered });
+      expect(again).toEqual({ ...first, replayed: true });
     });
 
     it("rejects a stored position update after a persisted run", async () => {
@@ -305,6 +366,8 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       expect(closedTimes).toEqual([...closedTimes].sort().reverse());
       expect(status.account?.latestRun?.runId).toBe(stored.runId);
       expect(status.account?.latestRun?.summary.liquidations).toBe(1);
+      expect(status.account?.latestRun?.summary.netMinor).toBe(memory.summary.netMinor.toString());
+      expect(() => JSON.stringify(status)).not.toThrow();
       const stranger = await owner();
       expect((await repo.loadOwnedPerpPaperStatus(stranger)).account).toBeNull();
     });
