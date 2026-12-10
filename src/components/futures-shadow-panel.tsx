@@ -39,9 +39,10 @@ export function newbieSentence(view: FuturesShadowInstrumentView): string {
   const name = assetName(view.instrumentId);
   const prediction = view.latestPrediction;
   if (!prediction) return `Modellen har ingen vurdering av ${name} ennå.`;
+  if (view.freshness !== "FRESH") return `Ingen fersk vurdering av ${name} akkurat nå – dataene er ikke oppdatert.`;
   const hours = prediction.horizonBars;
-  if (prediction.direction === "LONG") return `Modellen tror ${name} går opp de neste ${hours} timene.`;
-  if (prediction.direction === "SHORT") return `Modellen tror ${name} går ned de neste ${hours} timene.`;
+  if (prediction.direction === "LONG") return `Modellen tror ${name} går opp de neste ${hours} timene – men handler ikke, dette er en test.`;
+  if (prediction.direction === "SHORT") return `Modellen tror ${name} går ned de neste ${hours} timene – men handler ikke, dette er en test.`;
   return `Modellen står over ${name} nå – signalet er ikke tydelig nok.`;
 }
 
@@ -63,12 +64,13 @@ function NewbieCard({ view }: { view: FuturesShadowInstrumentView }) {
       ? <p className="mt-2 text-2xl font-semibold">{formatUsdPrice(view.latestMark.priceAtoms, view.latestMark.priceScale)}</p>
       : <p className="mt-2 text-sm text-[var(--muted)]">Ingen markedsdata ennå.</p>}
     <p className="mt-3">{newbieSentence(view)}</p>
+    {view.latestMark && <p className="mt-1 text-xs text-[var(--muted)]">Sist oppdatert {view.latestMark.closeTime.slice(0, 16).replace("T", " ")} UTC · {freshnessWord[view.freshness]}</p>}
     <p className="mt-3 text-sm text-[var(--muted)]">
       {board.scoredDirectional === 0
         ? "Ingen spådommer er avsluttet og sjekket ennå."
         : `Av ${board.scoredDirectional} avsluttede spådommer traff ${board.hits}. Etter kostnader var resultatet ${BigInt(board.sumNetBps) >= 0n ? "i pluss" : "i minus"} i simuleringen.`}
     </p>
-    <p className="mt-2 text-sm text-[var(--muted)]">Modellen må først bevise seg over minst {progress.minimum} sjekkede spådommer før noe annet vurderes: {progress.percent} % ferdig.</p>
+    <p className="mt-2 text-sm text-[var(--muted)]">Modellen må først bevise seg over minst {progress.minimum} sjekkede spådommer og gå i pluss etter kostnader før noe annet vurderes. Antall sjekket så langt: {progress.percent} % av minimum.</p>
   </article>;
 }
 

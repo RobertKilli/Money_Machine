@@ -70,6 +70,14 @@ describe("futures shadow panel", () => {
     expect(() => JSON.stringify(full)).not.toThrow();
   });
 
+  it("does not present a stale prediction as current in the newbie view", () => {
+    const stale = { ...full, instruments: [{ ...btc, freshness: "STALE" as const }, empty.instruments[1]] };
+    const html = renderToStaticMarkup(<FuturesShadowPanelView model={stale} view="NYBEGYNNER" />);
+    expect(html).toContain("Ingen fersk vurdering");
+    expect(html).not.toContain("går opp");
+    expect(html).toContain("Sist oppdatert");
+  });
+
   it("refuses the API without a signed-in user", async () => {
     mocks.getCurrentUser.mockResolvedValueOnce(null);
     const response = await GET();

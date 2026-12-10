@@ -145,6 +145,28 @@ describe("runFuturesShadowTick", () => {
     expect(store.count("ETH-USD-PERP")).toBe(25);
   });
 
+  it("does not count predictions as LIVE when a missing hour arrives late and reconnects the series", async () => {
+    const store = new MemoryStore();
+    await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73, { skip: [60] }) } });
+    expect(store.count("BTC-USD-PERP")).toBe(0);
+    await tick(store, firstNow + H, { "BTC-USD-PERP": { candles: candlesJson(74) } });
+    expect(store.count("BTC-USD-PERP")).toBe(25);
+    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(1); // only the bar that closed just now
+  });
+
+  it("keeps raw store error text out of the run status", async () => {
+    const store = new MemoryStore();
+    const original = store.runExclusive.bind(store);
+    let calls = 0;
+    store.runExclusive = (async (fn: never) => {
+      calls += 1;
+      if (calls === 2) throw new Error("connect ECONNREFUSED db.internal-host user=secret");
+      return original(fn);
+    }) as typeof store.runExclusive;
+    const report = await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
+    expect(report.instruments["BTC-USD-PERP"].status).toBe("STORE_FAILED:UNKNOWN");
+  });
+
   it("reports a failed fetch without writing for that instrument", async () => {
     const store = new MemoryStore();
     const report = await tick(store, firstNow, { "BTC-USD-PERP": { candlesFailed: true } });

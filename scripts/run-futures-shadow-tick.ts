@@ -26,7 +26,8 @@ async function main(): Promise<void> {
       instruments: DIRECTIONAL_INSTRUMENTS,
     });
     console.log(JSON.stringify({ status: report.outcome, instruments: report.instruments }));
-    if (report.outcome === "FAILED") process.exitCode = 1;
+    // PARTIAL fails the job too, so a blocked instrument is visible in Actions instead of a green run.
+    if (report.outcome !== "OK") process.exitCode = 1;
   } catch {
     console.error(JSON.stringify({ status: "FAILED", code: "FUTURES_SHADOW_TICK_FAILED" }));
     process.exitCode = 1;

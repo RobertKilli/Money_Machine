@@ -50,9 +50,10 @@ function toDecisionBar(bar: StoredMarkBar): MarkBar {
   };
 }
 
-function shortReason(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.slice(0, 200);
+/** Only a leading UPPER_CASE code from our own errors; raw database text never reaches logs or the run row. */
+function safeReason(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  return /^([A-Z][A-Z0-9_]{2,79})(?::|$)/.exec(message)?.[1] ?? "UNKNOWN";
 }
 
 class InstrumentFailure extends Error {}
@@ -71,7 +72,7 @@ export async function runFuturesShadowTick(deps: ShadowTickDeps): Promise<TickRe
 
   for (const instrumentId of deps.instruments) {
     reports[instrumentId] = await tickInstrument(deps, instrumentId, runId).catch((error: unknown) => ({
-      status: error instanceof InstrumentFailure ? error.message : `STORE_FAILED:${shortReason(error)}`,
+      status: error instanceof InstrumentFailure ? error.message : `STORE_FAILED:${safeReason(error)}`,
       barsInserted: 0,
       predictionsInserted: 0,
       scoresInserted: 0,
@@ -119,11 +120,18 @@ async function tickInstrument(deps: ShadowTickDeps, instrumentId: DirectionalIns
     const predicted = await session.predictedCloseTimes(instrumentId, since);
 
     let predictionsInserted = 0;
-    for (let index = DIRECTIONAL_SIGNAL_PARAMS.slowWindowBars; index < run.length; index += 1) {
+    let latestFetchInCut = Number.NEGATIVE_INFINITY;
+    for (let index = 0; index < run.length; index += 1) {
       const bar = run[index];
-      if (predicted.has(bar.closeTime)) continue;
+      latestFetchInCut = Math.max(latestFetchInCut, bar.availableAt);
+      if (index < DIRECTIONAL_SIGNAL_PARAMS.slowWindowBars || predicted.has(bar.closeTime)) continue;
       const prediction = predictDirection(decisionBars.slice(0, index + 1), bar.closeTime + KRAKEN_CANDLE_SETTLE_MS);
-      const mode: PredictionMode = bar.availableAt - bar.closeTime <= LIVE_FETCH_WINDOW_MS ? "LIVE" : "BACKFILL";
+      // LIVE only when the prediction is made close to the bar's close and every bar it uses was
+      // already stored when the decision bar arrived; a late-filled gap cannot feed the gate.
+      const live = asOf - bar.closeTime <= LIVE_FETCH_WINDOW_MS
+        && bar.availableAt - bar.closeTime <= LIVE_FETCH_WINDOW_MS
+        && latestFetchInCut <= bar.availableAt;
+      const mode: PredictionMode = live ? "LIVE" : "BACKFILL";
       await session.insertPrediction(prediction, mode, runId);
       predictionsInserted += 1;
     }
