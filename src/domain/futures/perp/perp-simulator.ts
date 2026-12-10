@@ -25,6 +25,8 @@ export interface PerpClosedPosition {
   readonly closeMark: Price;
   /** Realized P&L minus open fee, close or liquidation fee, and net funding. */
   readonly netMinor: bigint;
+  /** The position as it was when it closed (entry, size, margin, stops, open fee, funding). */
+  readonly position: PerpOpenPosition;
 }
 
 export interface PerpAccountState {
@@ -84,7 +86,7 @@ export function openPosition(state: PerpAccountState, proposal: PerpProposal, ap
   });
 }
 
-function finish(state: PerpAccountState, position: PerpOpenPosition, journal: LedgerTransaction, record: Omit<PerpClosedPosition, "positionId" | "instrumentId" | "side" | "openedAt">): PerpAccountState {
+function finish(state: PerpAccountState, position: PerpOpenPosition, journal: LedgerTransaction, record: Omit<PerpClosedPosition, "positionId" | "instrumentId" | "side" | "openedAt" | "position">): PerpAccountState {
   return withChanges(state, {
     journals: Object.freeze([...state.journals, journal]),
     positions: Object.freeze(state.positions.filter((p) => p.positionId !== position.positionId)),
@@ -93,6 +95,7 @@ function finish(state: PerpAccountState, position: PerpOpenPosition, journal: Le
       instrumentId: position.instrumentId,
       side: position.side,
       openedAt: position.openedAt,
+      position,
       ...record,
     })]),
   });
