@@ -200,6 +200,11 @@ try {
     "rebuilds the same journals, open positions and closed records as the in-memory replay",
     "shows the owner their balances, positions and latest run, and nothing to another owner",
     "caps recent closes at 50",
+    "stores bars idempotently and refuses a revised close",
+    "stores funding idempotently and refuses a revised rate",
+    "stores one prediction per bar, its score, and exposes it in the status",
+    "runs a tick end to end, keeping one instrument's revision out of the other's writes",
+    "keeps market and shadow tables append-only and closed to client roles",
   ];
   const preCycleCases = [
     "keeps v1 status reads and worker rounds working without the cycle-v2 schema",

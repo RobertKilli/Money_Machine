@@ -1,0 +1,43 @@
+name: Scheduled futures SHADOW tick
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: futures-shadow-tick
+  cancel-in-progress: false
+
+jobs:
+  run-one-tick:
+    # SHADOW only: reads public Kraken market data and stores predictions. No orders, no money.
+    # Both variables must be explicitly enabled after review. The default is safely skipped.
+    if: >-
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      github.ref == 'refs/heads/main' &&
+      vars.MM_FUTURES_SHADOW_ENABLED == 'true' && vars.MM_FUTURES_SHADOW_APPROVED == 'true'
+    environment: Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run one futures SHADOW tick
+        env:
+          DATABASE_URL: ${{ secrets.MM_PAPER_DATABASE_URL }}
+          FUTURES_SHADOW_RUNTIME: AUTHORIZED
+        run: npm run futures:shadow-tick

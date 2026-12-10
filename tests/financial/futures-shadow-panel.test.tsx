@@ -1,0 +1,96 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { FuturesShadowInstrumentView, FuturesShadowScoreboardView, FuturesShadowStatusReadModel } from "@/application/futures/futures-shadow-status";
+import { FuturesShadowPanelView, gateProgress, newbieSentence } from "@/components/futures-shadow-panel";
+
+const mocks = vi.hoisted(() => ({ getCurrentUser: vi.fn(), getPerpMarketRepository: vi.fn() }));
+vi.mock("@/lib/auth/current-user", () => ({ getCurrentUser: mocks.getCurrentUser }));
+vi.mock("@/infrastructure/postgres/perp-market-repository", () => ({ getPerpMarketRepository: mocks.getPerpMarketRepository }));
+import { GET } from "@/app/api/dashboard/futures-shadow/route";
+
+const emptyBoard: FuturesShadowScoreboardView = {
+  total: 0, pending: 0, scoredDirectional: 0, hits: 0, hitRateBps: null, sumNetBps: "0", netExpectancyBps: null, maxDrawdownBps: "0", gateMinimum: 300, gateCriteriaMet: false,
+};
+
+const empty: FuturesShadowStatusReadModel = {
+  mode: "SHADOW", generatedAt: "2026-12-10T12:00:00.000Z", lastRun: null,
+  instruments: ["BTC-USD-PERP", "ETH-USD-PERP"].map((instrumentId) => ({
+    instrumentId, latestMark: null, freshness: "NONE", latestPrediction: null, recent: [], scoreboardLive: emptyBoard, scoreboardAll: emptyBoard,
+  })),
+};
+
+const prediction = {
+  decisionBarCloseTime: "2026-12-10T11:00:00.000Z", direction: "LONG" as const, reasonCode: "TREND_UP_CONFIRMED", mode: "LIVE" as const, horizonBars: 4,
+  trendBps: "35", momentumBps: "80", meanAbsReturnBps: "12", inputHash: "abc123",
+  score: { grossBps: "40", costBps: "26", fundingBps: "1", netBps: "13", hit: true },
+};
+const btc: FuturesShadowInstrumentView = {
+  instrumentId: "BTC-USD-PERP",
+  latestMark: { priceAtoms: "9876543", priceScale: 2, openTime: "2026-12-10T10:00:00.000Z", closeTime: "2026-12-10T11:00:00.000Z", fetchedAt: "2026-12-10T11:07:00.000Z" },
+  freshness: "FRESH", latestPrediction: prediction, recent: [prediction],
+  scoreboardLive: { ...emptyBoard, total: 40, scoredDirectional: 12, hits: 7, hitRateBps: "5833", sumNetBps: "120", netExpectancyBps: "10", maxDrawdownBps: "45" },
+  scoreboardAll: { ...emptyBoard, total: 140, scoredDirectional: 60, hits: 31, hitRateBps: "5166", sumNetBps: "200", netExpectancyBps: "3", maxDrawdownBps: "90" },
+};
+const full: FuturesShadowStatusReadModel = {
+  ...empty,
+  lastRun: { startedAt: "2026-12-10T11:07:00.000Z", finishedAt: "2026-12-10T11:07:05.000Z", outcome: "OK" },
+  instruments: [btc, empty.instruments[1]],
+};
+
+describe("futures shadow panel", () => {
+  it("renders the empty state in both views", () => {
+    for (const view of ["NYBEGYNNER", "AVANSERT"] as const) {
+      const html = renderToStaticMarkup(<FuturesShadowPanelView model={empty} view={view} />);
+      expect(html).toContain("Ingen markedsdata ennå");
+    }
+  });
+
+  it("explains the newbie view in plain words, says it is a simulation and that futures can lose fast, without bps", () => {
+    const html = renderToStaticMarkup(<FuturesShadowPanelView model={full} view="NYBEGYNNER" />);
+    expect(html).toContain("simulering");
+    expect(html).toContain("Futures med giring kan tape penger svært raskt");
+    expect(html).toContain("opp");
+    expect(html).not.toContain("bps");
+    expect(html).not.toContain("TREND_UP_CONFIRMED");
+    expect(html).toContain("$98,765.43");
+  });
+
+  it("shows reason codes, bps and gate progress in the advanced view", () => {
+    const html = renderToStaticMarkup(<FuturesShadowPanelView model={full} view="AVANSERT" />);
+    expect(html).toContain("TREND_UP_CONFIRMED");
+    expect(html).toContain("bps");
+    expect(html).toContain("12 / 300");
+    expect(html).toContain("simulering");
+  });
+
+  it("keeps the helpers honest", () => {
+    expect(gateProgress(btc.scoreboardLive)).toEqual({ scored: 12, minimum: 300, percent: 4 });
+    expect(newbieSentence(btc)).toMatch(/opp/);
+    expect(newbieSentence(empty.instruments[0])).toMatch(/ingen/i);
+    expect(() => JSON.stringify(full)).not.toThrow();
+  });
+
+  it("does not present a stale prediction as current in the newbie view", () => {
+    const stale = { ...full, instruments: [{ ...btc, freshness: "STALE" as const }, empty.instruments[1]] };
+    const html = renderToStaticMarkup(<FuturesShadowPanelView model={stale} view="NYBEGYNNER" />);
+    expect(html).toContain("Ingen fersk vurdering");
+    expect(html).not.toContain("går opp");
+    expect(html).toContain("Sist oppdatert");
+  });
+
+  it("refuses the API without a signed-in user", async () => {
+    mocks.getCurrentUser.mockResolvedValueOnce(null);
+    const response = await GET();
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(mocks.getPerpMarketRepository).not.toHaveBeenCalled();
+  });
+
+  it("returns the status model to a signed-in user", async () => {
+    mocks.getCurrentUser.mockResolvedValueOnce({ id: "u1" });
+    mocks.getPerpMarketRepository.mockReturnValueOnce({ loadShadowStatus: async () => full });
+    const response = await GET();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(full);
+  });
+});

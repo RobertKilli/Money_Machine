@@ -17,6 +17,7 @@
     "paper:demo": "tsx --tsconfig scripts/tsconfig.json scripts/run-paper-policy-demo.ts",
     "futures:paper-demo": "tsx --tsconfig scripts/tsconfig.json scripts/run-futures-paper-demo.ts",
     "futures:shadow-demo": "tsx --tsconfig scripts/tsconfig.json scripts/run-futures-shadow-demo.ts",
+    "futures:shadow-tick": "node --conditions=react-server ./node_modules/tsx/dist/cli.mjs --tsconfig scripts/tsconfig.json scripts/run-futures-shadow-tick.ts",
     "paper:kraken:offline-acceptance": "tsx --tsconfig scripts/tsconfig.json scripts/kraken-post-trade-offline-acceptance.ts",
     "paper:kraken:pre-trade:offline-acceptance": "node --import tsx scripts/kraken-pre-trade-offline-acceptance.ts",
     "paper:worker": "node scripts/run-standing-paper-worker.mjs",

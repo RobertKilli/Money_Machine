@@ -1,0 +1,50 @@
+import type { PredictionMode, ShadowRunOutcome } from "./shadow-store";
+
+/** Dashboard read model for the futures shadow predictor. Atoms and bps are decimal strings (JSON-safe). */
+export interface FuturesShadowStatusReadModel {
+  readonly mode: "SHADOW";
+  readonly generatedAt: string;
+  readonly lastRun: null | { readonly startedAt: string; readonly finishedAt: string | null; readonly outcome: ShadowRunOutcome | "RUNNING" };
+  readonly instruments: readonly FuturesShadowInstrumentView[];
+}
+
+export interface FuturesShadowInstrumentView {
+  readonly instrumentId: string;
+  readonly latestMark: null | { readonly priceAtoms: string; readonly priceScale: number; readonly openTime: string; readonly closeTime: string; readonly fetchedAt: string };
+  readonly freshness: "FRESH" | "STALE" | "NONE";
+  readonly latestPrediction: FuturesShadowPredictionView | null;
+  /** Latest first, at most 24. */
+  readonly recent: readonly FuturesShadowPredictionView[];
+  readonly scoreboardLive: FuturesShadowScoreboardView;
+  readonly scoreboardAll: FuturesShadowScoreboardView;
+}
+
+export interface FuturesShadowPredictionView {
+  readonly decisionBarCloseTime: string;
+  readonly direction: "LONG" | "SHORT" | "FLAT";
+  readonly reasonCode: string;
+  readonly mode: PredictionMode;
+  readonly horizonBars: number;
+  readonly trendBps: string | null;
+  readonly momentumBps: string | null;
+  readonly meanAbsReturnBps: string | null;
+  readonly inputHash: string;
+  readonly score: null | { readonly grossBps: string; readonly costBps: string; readonly fundingBps: string; readonly netBps: string; readonly hit: boolean | null };
+}
+
+export interface FuturesShadowScoreboardView {
+  readonly total: number;
+  readonly pending: number;
+  readonly scoredDirectional: number;
+  readonly hits: number;
+  readonly hitRateBps: string | null;
+  readonly sumNetBps: string;
+  readonly netExpectancyBps: string | null;
+  readonly maxDrawdownBps: string;
+  readonly gateMinimum: number;
+  readonly gateCriteriaMet: boolean;
+}
+
+export const FUTURES_SHADOW_RECENT_LIMIT = 24;
+/** A mark is FRESH when its bar closed within this time. */
+export const FUTURES_SHADOW_FRESH_MS = 3 * 3_600_000;
