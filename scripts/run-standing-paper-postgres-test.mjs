@@ -119,7 +119,7 @@ try {
   let suiteError;
   ensureWorkNotInterrupted();
   if (probeMode === "interrupt-tests") setTimeout(() => onSignal("SIGINT"), 250).unref();
-  const testArgs = [resolve(root, "node_modules", "vitest", "vitest.mjs"), "run", "--config", "vitest.integration.config.ts", "tests/integration/standing-paper-policy.test.ts"];
+  const testArgs = [resolve(root, "node_modules", "vitest", "vitest.mjs"), "run", "--config", "vitest.integration.config.ts", "tests/integration/standing-paper-policy.test.ts", ...(probeMode ? [] : ["tests/integration/perp-paper.test.ts"])];
   if (probeMode === "pre-profit-v1") testArgs.push("--testNamePattern=keeps legacy rounds working without profit schema and rejects opted in drafts before writes");
   if (probeMode === "pre-cycle-v1") testArgs.push("--testNamePattern=keeps v1 status reads and worker rounds working without the cycle-v2 schema|rejects cycle-v2 before heartbeat or writes when its migration is absent|uses the snapshotted cycle version for a run waiting on the policy lock|rejects stored cycle v2 before heartbeat when its schema is absent");
   testArgs.push("--reporter=json", `--outputFile=${report}`);
@@ -177,6 +177,15 @@ try {
     "bounds history independently for each policy and accepts distinct runner timestamps",
     "grants authenticated status reads through migrations while preserving owner RLS",
     "keeps v1 status reads and worker rounds working without the cycle-v2 schema",
+    "creates the seven USD ledger accounts for a PERP_FUTURES account",
+    "keeps SPOT accounts at two ledger accounts and SPOT as the default product",
+    "rejects PERP_FUTURES accounts that are not PAPER and USD",
+    "refuses to change product_kind after creation",
+    "allows one PERP_FUTURES account per owner",
+    "refuses a standing paper policy on a PERP_FUTURES account",
+    "refuses perp journals on SPOT accounts and spot settlements on PERP accounts",
+    "installs append-only triggers on every perp paper table",
+    "grants owner-only reads to authenticated and nothing to anon",
   ];
   const preCycleCases = [
     "keeps v1 status reads and worker rounds working without the cycle-v2 schema",
