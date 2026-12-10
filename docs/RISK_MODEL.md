@@ -20,11 +20,15 @@ Platform halt → FinancialAccount/portfolio kill switch → data validity → e
 | Cash reserve | frozen 1000-bps decision-NAV reserve after trade | resize or reject |
 | Per-asset concentration | deterministic post-trade valuation | resize or reject |
 | Strategy allocation cap | assignment/profile cap | resize or reject |
-| No leverage/shorting | post-trade cash and quantity | reject |
+| No leverage/shorting (spot) | post-trade cash and quantity | reject |
 | Minimum order/dust | one asset-registry quantity increment plus explicit fee/reserve affordability | reject |
 | Kill switch | platform/account/portfolio state | reject |
 
 Each published rule has a stable ID/version, priority, explicit inputs, comparison, scale/rounding, outcome, and human explanation. `m1-risk-policy/v1` additionally locks strategy-version/asset-registry validation, idempotency, non-negative cash/quantity, exact fixture allocation limits, and the no-side-effect veto behavior. Defaults are product examples, not personal suitability advice. Composite opportunity/risk scores, volatility targeting, drawdown throttles, correlation models, VaR/expected shortfall, and optimisation are not M1 controls; they need validated data/methodology before being considered.
+
+### Proposed: PAPER perpetual futures
+
+A futures-specific rule set, `perp-risk-policy/v1` (leverage cap, isolated margin limits, mandatory stop-loss, liquidation distance, daily-loss halt, drawdown pause), is proposed in [Paper futures design](superpowers/specs/2026-12-10-paper-futures-long-short-design.md). It applies only to a separate PAPER futures FinancialAccount, does not relax the spot rule above, and is not in force until that design is approved and implemented.
 
 ## 3. Execution and monetary safety
 
