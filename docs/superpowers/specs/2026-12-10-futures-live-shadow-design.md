@@ -1,6 +1,6 @@
 # Futures live shadow (F1 live) and futures dashboard — design
 
-Status: **proposed, awaiting owner approval.** Linear: ROB-203 (live part), ROB-204.
+Status: **approved by the owner on 2026-12-10.** Linear: ROB-203 (live part), ROB-204.
 Parent design: [Paper futures design](2026-12-10-paper-futures-long-short-design.md).
 
 ## 1. Intent and why
