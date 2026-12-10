@@ -290,3 +290,59 @@ buying power and fee-inclusive debit. Absent or inconsistent stored history
 fails reconciliation. Reconciliation after settlement must reproduce the reserve
 projection used by the runner, or the transaction rolls back. The reserve is
 a restriction on simulated spending and remains in the ledger cash balance.
+
+## 12. PAPER futures shadow predictor (F1)
+
+Approved design: [Paper futures design](superpowers/specs/2026-12-10-paper-futures-long-short-design.md).
+These policies apply only to the F1 shadow predictor. It records and scores
+`LONG`, `SHORT` or `FLAT` predictions for `BTC-USD-PERP` and `ETH-USD-PERP`
+(quote currency USD). It opens no positions and has no ledger effect. Results
+are simulated observations, not forecasts or advice. Changing any value below
+creates a new version (`v2`); values are never edited in place. Code constants:
+`src/domain/futures/policies.ts`.
+
+### `directional-signal/v1`
+
+Input is closed 1-hour mark-price bars (`3,600,000` ms) whose `availableAt` is
+at or before the decision timestamp.
+
+| Parameter | Value |
+| --- | --- |
+| `fastWindowBars` | 12 |
+| `slowWindowBars` | 48 |
+| `momentumWindowBars` | 24 |
+| `minTrendBps` | 20 |
+| `volatilityWindowBars` | 24 |
+| `maxMeanAbsReturnBps` | 150 |
+| `horizonBars` | 4 |
+
+Rules, in order: fewer than 49 available bars gives `FLAT / INSUFFICIENT_HISTORY`;
+a latest close older than one interval gives `FLAT / STALE_DATA`; mean absolute
+1-bar return over 24 bars above 150 bps gives `FLAT / VOLATILITY_TOO_HIGH`;
+trend (fast vs slow floor-mean close, truncated toward zero) below 20 bps in
+absolute value gives `FLAT / WEAK_TREND`; 24-bar momentum of opposite sign or
+zero gives `FLAT / MOMENTUM_DISAGREES`; otherwise `LONG` or `SHORT` in the trend
+direction.
+
+### `directional-cost/v1`
+
+Scenario assumptions pending the F0 data-source review
+(`FUTURES_PERP_DATA_SOURCE_QUALIFICATION.md`):
+
+| Parameter | Value |
+| --- | --- |
+| `takerFeeBpsPerSide` | 6 |
+| `halfSpreadBpsPerSide` | 2 |
+| `slippageBpsPerSide` | 5 |
+| `fallbackFundingPpmPer8h` | 100 |
+
+Round-trip cost is 26 bps. Gross move uses FLOOR (toward negative infinity).
+Funding events strictly after the entry close and at or before the exit close
+are charged by sign: positive rates are paid by LONG and received by SHORT,
+negative rates the reverse. Paid funding rounds up and received funding rounds
+down when converted from ppm to bps. When no funding event falls in a window of
+8 hours or more, `fallbackFundingPpmPer8h` is charged as a cost per full 8 hours
+in either direction. A prediction counts as a hit only when its net result after
+all costs is positive. The F1 exit gate criteria are at least 300 scored
+directional predictions and a positive net sum; the owner decides whether the
+gate is passed.
