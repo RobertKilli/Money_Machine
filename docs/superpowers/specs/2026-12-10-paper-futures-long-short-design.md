@@ -1,6 +1,6 @@
 # Paper futures (long/short) — design
 
-Status: **proposed design, awaiting owner approval.** Nothing in this document
+Status: **approved by the owner on 2026-12-10.** Nothing in this document
 is implemented or enabled. Mode stays `PAPER_ONLY`.
 
 ## 1. Intent and why
