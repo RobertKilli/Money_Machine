@@ -29,6 +29,10 @@ export interface FuturesShadowPredictionView {
   readonly momentumBps: string | null;
   readonly meanAbsReturnBps: string | null;
   readonly inputHash: string;
+  /** OBSERVED_MINUTE: LIVE, scored from the mark when the prediction was made (v2). BAR_CLOSE: replay from the bar close (v1). */
+  readonly scoringBasis: "OBSERVED_MINUTE" | "BAR_CLOSE";
+  /** Time from the decision bar's close to when the prediction was made, in ms; null for BAR_CLOSE rows. */
+  readonly decisionDelayMs: string | null;
   readonly score: null | { readonly grossBps: string; readonly costBps: string; readonly fundingBps: string; readonly netBps: string; readonly hit: boolean | null };
 }
 

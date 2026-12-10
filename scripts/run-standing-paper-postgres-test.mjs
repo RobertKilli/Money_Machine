@@ -204,6 +204,7 @@ try {
     "stores funding idempotently and refuses a revised rate",
     "stores one prediction per bar, its score, and exposes it in the status",
     "runs a tick end to end, keeping one instrument's revision out of the other's writes",
+    "stores a LIVE prediction's observed time and its v2 score, and counts only those in the gate",
     "keeps market and shadow tables append-only and closed to client roles",
   ];
   const preCycleCases = [

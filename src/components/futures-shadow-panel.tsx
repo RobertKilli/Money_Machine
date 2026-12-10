@@ -22,6 +22,12 @@ export function formatUsdPrice(priceAtoms: string, priceScale: number): string {
   return `${negative ? "-" : ""}$${whole}${fraction}`;
 }
 
+/** "492345" ms → "8.2 min" (one decimal, truncated). */
+function formatDelay(ms: string): string {
+  const tenths = BigInt(ms) / 6_000n;
+  return `${tenths / 10n}.${tenths % 10n} min`;
+}
+
 /** Basis points as a percent with two decimals, exact: "5833" → "58.33 %". */
 function bpsAsPercent(bps: string): string {
   const value = BigInt(bps);
@@ -70,6 +76,7 @@ function NewbieCard({ view }: { view: FuturesShadowInstrumentView }) {
         ? "Ingen spådommer er avsluttet og sjekket ennå."
         : `Av ${board.scoredDirectional} avsluttede spådommer traff ${board.hits}. Etter kostnader var resultatet ${BigInt(board.sumNetBps) >= 0n ? "i pluss" : "i minus"} i simuleringen.`}
     </p>
+    <p className="mt-2 text-sm text-[var(--muted)]">Hver spådom sjekkes fra prisen da spådommen faktisk ble laget, ikke fra da timen stengte.</p>
     <p className="mt-2 text-sm text-[var(--muted)]">Modellen må først bevise seg over minst {progress.minimum} sjekkede spådommer og gå i pluss etter kostnader før noe annet vurderes. Antall sjekket så langt: {progress.percent} % av minimum.</p>
   </article>;
 }
@@ -99,14 +106,14 @@ function AdvancedCard({ view }: { view: FuturesShadowInstrumentView }) {
       ? <p className="mt-2 text-sm">Mark close {formatUsdPrice(view.latestMark.priceAtoms, view.latestMark.priceScale)} · bar {view.latestMark.openTime} → {view.latestMark.closeTime} · fetched {view.latestMark.fetchedAt}</p>
       : <p className="mt-2 text-sm text-[var(--muted)]">Ingen markedsdata ennå.</p>}
     <div className="mt-4 grid gap-6 sm:grid-cols-2">
-      <Board title="LIVE (gate)" board={view.scoreboardLive} />
+      <Board title="LIVE, observed entry (gate)" board={view.scoreboardLive} />
       <Board title="LIVE + BACKFILL" board={view.scoreboardAll} />
     </div>
     {view.recent.length > 0 && <div className="mt-4 overflow-x-auto">
       <table className="w-full text-left text-xs">
-        <thead><tr><th>Decision bar close</th><th>Dir</th><th>Reason</th><th>Mode</th><th>Trend bps</th><th>Mom. bps</th><th>Vol bps</th><th>Net bps</th><th>Hit</th></tr></thead>
+        <thead><tr><th>Decision bar close</th><th>Dir</th><th>Reason</th><th>Mode</th><th>Basis</th><th>Delay</th><th>Trend bps</th><th>Mom. bps</th><th>Vol bps</th><th>Net bps</th><th>Hit</th></tr></thead>
         <tbody>{view.recent.map((item) => <tr key={item.decisionBarCloseTime}>
-          <td>{item.decisionBarCloseTime}</td><td>{item.direction}</td><td>{item.reasonCode}</td><td>{item.mode}</td>
+          <td>{item.decisionBarCloseTime}</td><td>{item.direction}</td><td>{item.reasonCode}</td><td>{item.mode}</td><td>{item.scoringBasis === "OBSERVED_MINUTE" ? "observed" : "bar close"}</td><td>{item.decisionDelayMs === null ? "—" : formatDelay(item.decisionDelayMs)}</td>
           <td>{item.trendBps ?? "—"}</td><td>{item.momentumBps ?? "—"}</td><td>{item.meanAbsReturnBps ?? "—"}</td>
           <td>{item.score ? item.score.netBps : "pending"}</td><td>{item.score?.hit === null || item.score === null ? "—" : item.score.hit ? "yes" : "no"}</td>
         </tr>)}</tbody>

@@ -352,6 +352,27 @@ all costs is positive. The F1 exit gate criteria are at least 300 scored
 directional predictions and a positive net sum; the owner decides whether the
 gate is passed.
 
+### `directional-scoring/v2`
+
+Adopted 2026-12-11. `directional-scoring/v1` scored every prediction as if it
+entered at its decision bar's close. A LIVE prediction is only made when the
+hourly job runs, usually several minutes after that close, so v1 credited it
+with a price it could not have had. v2 applies to LIVE predictions made from
+2026-12-11 on:
+
+- `decision_observed_at` is the job's clock when the prediction was stored.
+- Entry is the open of the first 1-minute mark candle at or after that time
+  (`ceil` to the minute); exit is the open of the 1-minute mark candle exactly
+  `horizonBars` hours after entry. Prices are floored to cents.
+- Costs and funding are unchanged (`directional-cost/v2`), with the hourly
+  funding slots counted from the entry minute.
+- A score is written only after the exit minute has started plus one minute.
+  A minute Kraken does not publish leaves the prediction pending (fail closed).
+
+BACKFILL predictions, and LIVE predictions stored before v2 without an observed
+time, keep the v1 bar-close replay. They are shown but **do not count toward
+the F1 gate**: the gate counts only LIVE predictions scored under v2.
+
 ## 13. PAPER perpetual futures simulator (F2)
 
 Approved design: [Paper futures design](superpowers/specs/2026-12-10-paper-futures-long-short-design.md)

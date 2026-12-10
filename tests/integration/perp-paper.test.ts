@@ -5,9 +5,9 @@ import { runPerpPaperReplay, type PerpPaperReplayInput } from "@/application/fut
 import { calculateAccountBalance, type LedgerTransaction } from "@/domain/ledger/ledger";
 import { PerpPaperRepository } from "@/infrastructure/postgres/perp-paper-repository";
 import { runFuturesShadowTick } from "@/application/futures/run-futures-shadow-tick";
+import { observedEntryMinute, scoreObservedPrediction, scorePrediction } from "@/domain/futures/directional-scoring";
 import { PerpMarketRepository } from "@/infrastructure/postgres/perp-market-repository";
 import { predictDirection } from "@/domain/futures/directional-signal";
-import { scorePrediction } from "@/domain/futures/directional-scoring";
 import { barsFromCloses } from "../fixtures/futures/mark-bar-fixtures";
 
 function closes(count: number, startAtoms: bigint, stepNumerator: bigint): bigint[] {
@@ -444,7 +444,7 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
         const series = bars.map((bar) => ({ instrumentId: bar.instrumentId, openTime: bar.openTime, closeTime: bar.closeTime, availableAt: bar.closeTime + 60_000, close: { currencyCode: "USD", priceAtoms: bar.closePriceAtoms, priceScale: 2 } }));
         const decisionIndex = 50;
         const prediction = predictDirection(series.slice(0, decisionIndex + 1) as never, series[decisionIndex].availableAt);
-        await session.insertPrediction(prediction, "LIVE", runId);
+        await session.insertPrediction(prediction, "LIVE", runId, null);
         saved = prediction;
         expect([...(await session.predictedCloseTimes("BTC-USD-PERP", 0))]).toContain(bars[decisionIndex].closeTime);
         const unscored = await session.unscoredPredictions("BTC-USD-PERP");
@@ -457,13 +457,13 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       });
       await expect(repo.runExclusive(async (session) => {
         const runId = await session.startRun(Date.now());
-        await session.insertPrediction(saved!, "BACKFILL", runId);
+        await session.insertPrediction(saved!, "BACKFILL", runId, null);
       })).rejects.toThrow(/duplicate key/);
       const status = await repo.loadShadowStatus(bars.at(-1)!.closeTime + H);
       const btc = status.instruments.find((item) => item.instrumentId === "BTC-USD-PERP")!;
       expect(btc.latestMark?.priceAtoms).toBe(bars.at(-1)!.closePriceAtoms.toString());
       expect(btc.freshness).toBe("FRESH");
-      expect(btc.scoreboardLive.total).toBeGreaterThanOrEqual(1);
+      expect(btc.scoreboardAll.total).toBeGreaterThanOrEqual(1); // a LIVE row without an observed time is not in the v2 gate
       expect(status.lastRun?.outcome).toBe("OK");
       expect(() => JSON.stringify(status)).not.toThrow();
     });
@@ -477,6 +477,7 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       const source = (btc: unknown, eth: unknown) => ({
         fetchMarkCandles: async (id: string) => ({ status: "OK" as const, json: id === "BTC-USD-PERP" ? btc : eth, fetchedAt: now }),
         fetchFundingRates: async () => ({ status: "FAILED" as const, reason: "HTTP_STATUS" as const }),
+        fetchMinuteMarks: async () => ({ status: "FAILED" as const, reason: "HTTP_STATUS" as const }),
       });
       let now = start + 72 * H + 30 * 60_000;
       const repo = store();
@@ -495,6 +496,37 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       });
       const status = await repo.loadShadowStatus(now);
       expect(status.lastRun?.outcome).toBe("PARTIAL");
+    });
+
+    it("stores a LIVE prediction's observed time and its v2 score, and counts only those in the gate", async () => {
+      base = Date.UTC(2035, 0, 1); // the most recent rows, so they appear in the status's recent list
+      const bars = storedBars(60);
+      const repo = store();
+      const series = bars.map((bar) => ({ instrumentId: bar.instrumentId, openTime: bar.openTime, closeTime: bar.closeTime, availableAt: bar.closeTime + 60_000, close: { currencyCode: "USD", priceAtoms: bar.closePriceAtoms, priceScale: 2 } }));
+      const index = 55;
+      const prediction = predictDirection(series.slice(0, index + 1) as never, series[index].availableAt);
+      const observedAt = bars[index].closeTime + 7 * 60_000 + 30_000;
+      const entryTime = observedEntryMinute(observedAt);
+      await repo.runExclusive(async (session) => {
+        const runId = await session.startRun(Date.now());
+        await session.insertBars(bars, runId);
+        await session.insertPrediction(prediction, "LIVE", runId, observedAt);
+        const mine = (await session.unscoredPredictions("BTC-USD-PERP")).find((item) => item.prediction.decisionBarCloseTime === bars[index].closeTime)!;
+        expect(mine.observedAt).toBe(observedAt);
+        await session.insertScore(scoreObservedPrediction(prediction, observedAt,
+          { time: entryTime, priceAtoms: 1_000_000_000n, priceScale: 2 }, { time: entryTime + 4 * H, priceAtoms: 1_001_000_000n, priceScale: 2 }, []));
+        await session.finishRun(runId, "OK", { "BTC-USD-PERP": "OK" }, Date.now());
+      });
+      await expect(repo.runExclusive(async (session) => {
+        const runId = await session.startRun(Date.now());
+        await session.insertPrediction({ ...prediction, decisionBarCloseTime: bars[index - 1].closeTime }, "BACKFILL", runId, observedAt);
+      })).rejects.toThrow(/perp_shadow_predictions_observed_live_only/);
+      const status = await repo.loadShadowStatus(bars.at(-1)!.closeTime + H);
+      const btc = status.instruments.find((item) => item.instrumentId === "BTC-USD-PERP")!;
+      const view = btc.recent.find((item) => item.decisionBarCloseTime === new Date(bars[index].closeTime).toISOString())!;
+      expect(view).toMatchObject({ scoringBasis: "OBSERVED_MINUTE", decisionDelayMs: "450000" });
+      expect(btc.scoreboardLive.total).toBeGreaterThanOrEqual(1);
+      expect(btc.scoreboardLive.total).toBeLessThan(btc.scoreboardAll.total); // the earlier v1 LIVE rows stay out of the gate
     });
 
     it("keeps market and shadow tables append-only and closed to client roles", async () => {

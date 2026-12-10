@@ -15,6 +15,25 @@ export interface ScoredPrediction {
   readonly fundingBps: bigint | null;
   readonly netBps: bigint | null;
   readonly hit: boolean | null;
+  /** Present only for directional-scoring/v2: entry and exit at observed 1-minute marks. */
+  readonly observed?: ObservedEntryExit;
+}
+
+export interface ObservedEntryExit {
+  /** When the prediction was actually made (the tick's clock), not when its bar closed. */
+  readonly observedAt: number;
+  readonly decisionDelayMs: number;
+  readonly entryTime: number;
+  readonly entryPriceAtoms: bigint;
+  readonly exitTime: number;
+  readonly exitPriceAtoms: bigint;
+}
+
+/** A 1-minute mark price: the open of the minute starting at `time` (USD, scale 2). */
+export interface MinuteMark {
+  readonly time: number;
+  readonly priceAtoms: bigint;
+  readonly priceScale: 2;
 }
 
 const BPS = 10_000n;
@@ -95,5 +114,55 @@ export function scorePrediction(
   const move = exit.close.priceAtoms - entryAtoms;
   const grossBps = floorDivision((prediction.direction === "LONG" ? move : -move) * BPS, entryAtoms);
   const fundingBps = fundingCostBps(prediction.direction, funding, prediction.instrumentId, entry.closeTime, exit.closeTime);
+  return scored(grossBps, ROUND_TRIP_COST_BPS, fundingBps, true);
+}
+
+const MINUTE_MS = 60_000;
+
+/** The first full minute at or after the decision: the earliest price a real order could have had. */
+export function observedEntryMinute(observedAt: number): number {
+  return Math.ceil(observedAt / MINUTE_MS) * MINUTE_MS;
+}
+
+export function observedExitMinute(prediction: DirectionalPrediction, observedAt: number): number {
+  return observedEntryMinute(observedAt) + prediction.horizonBars * BAR_INTERVAL_MS;
+}
+
+/**
+ * directional-scoring/v2: a LIVE prediction is scored from the mark price when it was actually
+ * made (first full minute after `observedAt`) to the mark exactly `horizonBars` hours later.
+ * Same costs and funding rules as v1 (directional-cost/v2).
+ */
+export function scoreObservedPrediction(
+  prediction: DirectionalPrediction,
+  observedAt: number,
+  entry: MinuteMark,
+  exit: MinuteMark,
+  funding: readonly FundingEvent[],
+): ScoredPrediction {
+  if (prediction.decisionBarCloseTime === null || observedAt < prediction.decisionBarCloseTime) {
+    throw new Error("OBSERVED_BEFORE_BAR_CLOSE: a prediction cannot be observed before its bar closed");
+  }
+  const entryTime = observedEntryMinute(observedAt);
+  const exitTime = entryTime + prediction.horizonBars * BAR_INTERVAL_MS;
+  if (entry.time !== entryTime) throw new Error(`OBSERVED_ENTRY_TIME_MISMATCH: expected ${entryTime}, got ${entry.time}`);
+  if (exit.time !== exitTime) throw new Error(`OBSERVED_EXIT_TIME_MISMATCH: expected ${exitTime}, got ${exit.time}`);
+  if (entry.priceAtoms <= 0n || exit.priceAtoms <= 0n) throw new Error("OBSERVED_PRICE_INVALID: marks must be positive");
+
+  const observed: ObservedEntryExit = Object.freeze({
+    observedAt, decisionDelayMs: observedAt - prediction.decisionBarCloseTime,
+    entryTime, entryPriceAtoms: entry.priceAtoms, exitTime, exitPriceAtoms: exit.priceAtoms,
+  });
+  const scored = (grossBps: bigint, costBps: bigint, fundingBps: bigint, directional: boolean): ScoredPrediction => {
+    const netBps = grossBps - costBps - fundingBps;
+    return Object.freeze({
+      prediction, status: "SCORED", entryCloseTime: entryTime, exitCloseTime: exitTime,
+      grossBps, costBps, fundingBps, netBps, hit: directional ? netBps > 0n : null, observed,
+    });
+  };
+  if (prediction.direction === "FLAT") return scored(0n, 0n, 0n, false);
+  const move = exit.priceAtoms - entry.priceAtoms;
+  const grossBps = floorDivision((prediction.direction === "LONG" ? move : -move) * BPS, entry.priceAtoms);
+  const fundingBps = fundingCostBps(prediction.direction, funding, prediction.instrumentId, entryTime, exitTime);
   return scored(grossBps, ROUND_TRIP_COST_BPS, fundingBps, true);
 }

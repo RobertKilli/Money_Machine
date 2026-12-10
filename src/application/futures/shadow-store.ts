@@ -13,6 +13,8 @@ export const LIVE_FETCH_WINDOW_MS = 2 * 3_600_000;
 export interface StoredPrediction {
   readonly prediction: DirectionalPrediction;
   readonly mode: PredictionMode;
+  /** When the prediction was actually made (LIVE only); null for BACKFILL and for rows before directional-scoring/v2. */
+  readonly observedAt: number | null;
 }
 
 /** One exclusive tick session; every write in it commits together or not at all. */
@@ -26,8 +28,9 @@ export interface ShadowStoreSession {
   loadBars(instrumentId: DirectionalInstrumentId, sinceOpenTime: number): Promise<readonly StoredMarkBar[]>;
   loadFunding(instrumentId: DirectionalInstrumentId, sinceTime: number): Promise<readonly FundingEvent[]>;
   predictedCloseTimes(instrumentId: DirectionalInstrumentId, sinceCloseTime: number): Promise<ReadonlySet<number>>;
-  insertPrediction(prediction: DirectionalPrediction, mode: PredictionMode, runId: string): Promise<void>;
+  insertPrediction(prediction: DirectionalPrediction, mode: PredictionMode, runId: string, observedAt: number | null): Promise<void>;
   unscoredPredictions(instrumentId: DirectionalInstrumentId): Promise<readonly StoredPrediction[]>;
+  /** Stores a final score; one with `observed` is directional-scoring/v2, otherwise the bar-close v1 replay. */
   insertScore(scored: ScoredPrediction): Promise<void>;
 }
 
