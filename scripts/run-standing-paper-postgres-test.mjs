@@ -195,6 +195,9 @@ try {
     "leaves no rows after a failure injected after POSITIONS",
     "stores a run with no trades as just the starting deposit",
     "rejects a stored position update after a persisted run",
+    "rebuilds the same journals, open positions and closed records as the in-memory replay",
+    "shows the owner their balances, positions and latest run, and nothing to another owner",
+    "caps recent closes at 50",
   ];
   const preCycleCases = [
     "keeps v1 status reads and worker rounds working without the cycle-v2 schema",

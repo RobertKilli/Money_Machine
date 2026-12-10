@@ -2,11 +2,10 @@ import { randomUUID } from "node:crypto";
 import postgres, { type Sql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runPerpPaperReplay, type PerpPaperReplayInput } from "@/application/futures/run-perp-paper-replay";
-import { calculateAccountBalance } from "@/domain/ledger/ledger";
+import { calculateAccountBalance, type LedgerTransaction } from "@/domain/ledger/ledger";
 import { PerpPaperRepository } from "@/infrastructure/postgres/perp-paper-repository";
 import { barsFromCloses } from "../fixtures/futures/mark-bar-fixtures";
 
-const H = 3_600_000;
 function closes(count: number, startAtoms: bigint, stepNumerator: bigint): bigint[] {
   const out: bigint[] = [];
   let atoms = startAtoms;
@@ -249,6 +248,76 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
       await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "imm", replay: crashReplay() });
       await expect(sql`update public.perp_paper_positions set leverage = 2 where financial_account_id = ${financialAccountId}`).rejects.toThrow(/append-only/);
+    });
+  });
+
+  describe("rebuild and owner status", () => {
+    const repositories: PerpPaperRepository[] = [];
+    function repository(): PerpPaperRepository {
+      const created = new PerpPaperRepository(testUrl!, { ssl: false });
+      repositories.push(created);
+      return created;
+    }
+    afterAll(async () => { await Promise.all(repositories.map((item) => item.close())); });
+
+    function normalized(journals: readonly LedgerTransaction[]) {
+      return journals.map((journal) => ({
+        id: journal.id,
+        type: journal.type,
+        occurredAt: journal.occurredAt.toISOString(),
+        entries: journal.entries
+          .map((entry) => `${entry.ledgerAccount.id}|${entry.direction}|${entry.amountAtoms}`)
+          .sort(),
+      }));
+    }
+
+    it("rebuilds the same journals, open positions and closed records as the in-memory replay", async () => {
+      const actor = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      const replay = crashReplay();
+      await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "rebuild", replay });
+      const memory = runPerpPaperReplay({ ...replay, financialAccountId });
+      const rebuilt = await repo.rebuildPerpAccountState(financialAccountId);
+      expect(rebuilt.accounts).toEqual(memory.state.accounts);
+      expect(normalized(rebuilt.journals)).toEqual(normalized(memory.state.journals));
+      expect(rebuilt.positions).toEqual(memory.state.positions);
+      expect(rebuilt.closed).toEqual(memory.state.closed);
+    });
+
+    it("shows the owner their balances, positions and latest run, and nothing to another owner", async () => {
+      const actor = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      const replay = crashReplay();
+      const stored = await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "status", replay });
+      const memory = runPerpPaperReplay({ ...replay, financialAccountId });
+      const entries = memory.state.journals.flatMap((journal) => journal.entries);
+      const status = await repo.loadOwnedPerpPaperStatus(actor);
+      expect(status.mode).toBe("PAPER");
+      expect(status.account?.financialAccountId).toBe(financialAccountId);
+      expect(status.account?.cashMinor).toBe(calculateAccountBalance(entries, memory.state.accounts.cash).toString());
+      expect(status.account?.marginPostedMinor).toBe(calculateAccountBalance(entries, memory.state.accounts.marginPosted).toString());
+      expect(status.account?.realizedPnlMinor).toBe(calculateAccountBalance(entries, memory.state.accounts.realizedPnl).toString());
+      expect(status.account?.openPositions).toHaveLength(memory.state.positions.length);
+      expect(status.account?.recentCloses).toHaveLength(memory.state.closed.length);
+      const closedTimes = (status.account?.recentCloses ?? []).map((close) => close.closedAt);
+      expect(closedTimes).toEqual([...closedTimes].sort().reverse());
+      expect(status.account?.latestRun?.runId).toBe(stored.runId);
+      expect(status.account?.latestRun?.summary.liquidations).toBe(1);
+      const stranger = await owner();
+      expect((await repo.loadOwnedPerpPaperStatus(stranger)).account).toBeNull();
+    });
+
+    it("caps recent closes at 50", async () => {
+      const actor = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      const bars = barsFromCloses("BTC-USD-PERP", Date.UTC(2026, 0, 1), closes(300, 1_000_000_000n, 10_005n));
+      const stored = await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "many", replay: { startingCashMinor: 10_000_000n, bars, funding: [], leverage: 3n } });
+      expect(stored.summary.trades).toBeGreaterThan(50);
+      const status = await repo.loadOwnedPerpPaperStatus(actor);
+      expect(status.account?.recentCloses).toHaveLength(50);
     });
   });
 });

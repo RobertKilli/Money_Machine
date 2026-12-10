@@ -51,9 +51,40 @@ prints trades, liquidations, rejected proposals, net result, max drawdown and
 ending equity. The synthetic series has trends built in, so its numbers say
 nothing about real markets. No network, database or scheduler call.
 
-## Not in F2a
+## Persistence (F2b-1)
 
-Persistence (PERP_FUTURES account kind, ledger enum values, repository), a
-hosted worker, the dashboard section, and real instrument values from the
-approved source. These come before F3, which stays off until Robert activates a
-policy.
+Migration `supabase/migrations/20261210120000_perp_paper_persistence.sql` adds:
+
+- `financial_accounts.product_kind` (`SPOT` default, `PERP_FUTURES`). A
+  `PERP_FUTURES` account must be PAPER and USD, cannot change product, and each
+  owner has at most one. It gets seven ledger accounts: `CASH`,
+  `VIRTUAL_CONTRIBUTED_CAPITAL`, `PERP_MARGIN_POSTED`, `PERP_REALIZED_PNL`,
+  `PERP_FEES`, `PERP_FUNDING`, `PERP_LIQUIDATION_FEES`.
+- Journal types `SIMULATED_PERP_OPEN`, `_CLOSE`, `_FUNDING`, `_LIQUIDATION`,
+  allowed only on `PERP_FUTURES` accounts; spot settlements only on `SPOT`.
+- Append-only, owner-readable tables `perp_paper_runs`, `perp_paper_positions`,
+  `perp_paper_position_closes`, `perp_paper_funding_postings`,
+  `perp_paper_rejections`.
+
+`src/infrastructure/postgres/perp-paper-repository.ts`:
+
+- `createOwnedPerpPaperAccount(actorId)`: one account per owner, safe under
+  concurrent requests.
+- `persistReplayRun(...)`: runs the offline replay itself and stores every
+  journal and record in one transaction with the account row locked. Same key and
+  input returns the stored run; a different input is `IDEMPOTENCY_CONFLICT`; a
+  second run on a non-empty account is `PERP_ACCOUNT_NOT_EMPTY`.
+- `rebuildPerpAccountState(accountId)`: reproduces the in-memory simulator
+  state from the database (tested equal).
+- `loadOwnedPerpPaperStatus(actorId)`: owner-only balances, open positions, the
+  latest 50 closes and the latest run, labelled PAPER.
+
+The migration is **not applied to the hosted project**. That needs Robert's
+explicit go-ahead. Tests run against a task-owned local PostgreSQL via
+`npm run test:standing-paper:postgres`.
+
+## Not yet built
+
+The dashboard section (F2b-2), any worker or schedule (F3, needs an approved
+data source), and real instrument values from the approved source. F3 stays off
+until Robert activates a policy.
