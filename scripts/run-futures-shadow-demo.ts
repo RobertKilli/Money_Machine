@@ -32,6 +32,6 @@ const lines = [
   `Net sum:               ${scoreboard.sumNetBps} bps`,
   `Net per prediction:    ${scoreboard.netExpectancyBps === null ? "n/a" : `${scoreboard.netExpectancyBps} bps`}`,
   `Max drawdown:          ${scoreboard.maxDrawdownBps} bps`,
-  `F1 gate criteria met:  ${scoreboard.gateCriteriaMet ? "yes" : "no"} (owner decides)`,
+  "F1 gate criteria met:  n/a (synthetic data; the gate is judged only on real data)",
 ];
 console.log(lines.join("\n"));

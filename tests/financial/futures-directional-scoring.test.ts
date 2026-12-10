@@ -31,13 +31,18 @@ function bars(exitAtoms: bigint, entryAtoms = 10_000n) {
 const entryClose = T0 + H;
 const asOfAll = T0 + 10 * H;
 
-function funding(ratePpm: bigint, at = entryClose + 2 * H): FundingEvent[] {
-  return [{ instrumentId: "BTC-USD-PERP", fundingTime: at, ratePpm }];
+/** One event in each of the 4 hourly slots; `ratePpm` in slot `slot` (1-4), zero elsewhere. */
+function funding(ratePpm: bigint, slot = 2): FundingEvent[] {
+  return [1, 2, 3, 4].map((k) => ({
+    instrumentId: "BTC-USD-PERP" as const,
+    fundingTime: entryClose + k * H,
+    ratePpm: k === slot ? ratePpm : 0n,
+  }));
 }
 
-describe("scorePrediction (directional-cost/v1)", () => {
+describe("scorePrediction (directional-cost/v2)", () => {
   it("scores a LONG on a +1.00% move net of 26 bps cost", () => {
-    const s = scorePrediction(prediction("LONG", entryClose), bars(10_100n), [], asOfAll);
+    const s = scorePrediction(prediction("LONG", entryClose), bars(10_100n), funding(0n), asOfAll);
     expect(s.status).toBe("SCORED");
     expect(s.grossBps).toBe(100n);
     expect(s.costBps).toBe(26n);
@@ -49,7 +54,7 @@ describe("scorePrediction (directional-cost/v1)", () => {
   });
 
   it("scores a SHORT on the same move as a loss", () => {
-    const s = scorePrediction(prediction("SHORT", entryClose), bars(10_100n), [], asOfAll);
+    const s = scorePrediction(prediction("SHORT", entryClose), bars(10_100n), funding(0n), asOfAll);
     expect(s.grossBps).toBe(-100n);
     expect(s.netBps).toBe(-126n);
     expect(s.hit).toBe(false);
@@ -98,22 +103,47 @@ describe("scorePrediction (directional-cost/v1)", () => {
   });
 
   it("ignores funding at the entry close and includes funding at the exit close", () => {
-    const atEntry = scorePrediction(prediction("LONG", entryClose), bars(10_100n), funding(100n, entryClose), asOfAll);
-    const atExit = scorePrediction(prediction("LONG", entryClose), bars(10_100n), funding(100n, entryClose + 4 * H), asOfAll);
+    const extraAtEntry = [...funding(0n), { instrumentId: "BTC-USD-PERP" as const, fundingTime: entryClose, ratePpm: 100n }];
+    const atEntry = scorePrediction(prediction("LONG", entryClose), bars(10_100n), extraAtEntry, asOfAll);
+    const atExit = scorePrediction(prediction("LONG", entryClose), bars(10_100n), funding(100n, 4), asOfAll);
     expect(atEntry.fundingBps).toBe(0n);
     expect(atExit.fundingBps).toBe(1n);
   });
 
   it("rounds the gross move toward negative infinity", () => {
-    const s = scorePrediction(prediction("LONG", entryClose), bars(29_900n, 30_000n), [], asOfAll);
+    const s = scorePrediction(prediction("LONG", entryClose), bars(29_900n, 30_000n), funding(0n), asOfAll);
     expect(s.grossBps).toBe(-34n);
   });
 
-  it("charges the fallback funding when an 8-hour window has no funding event", () => {
+  it("charges the hourly fallback as a cost when there is no funding data", () => {
+    const long = scorePrediction(prediction("LONG", entryClose), bars(10_100n), [], asOfAll);
+    const short = scorePrediction(prediction("SHORT", entryClose), bars(10_100n), [], asOfAll);
+    // 4 hours x 13 ppm = 52 ppm, paid, rounded up to 1 bps for either direction
+    expect(long.fundingBps).toBe(1n);
+    expect(long.netBps).toBe(73n);
+    expect(short.fundingBps).toBe(1n);
+    expect(short.netBps).toBe(-127n);
+  });
+
+  it("charges the fallback only for hours that have no funding event", () => {
+    const onlyFirstHour = funding(0n).slice(0, 1);
+    const twoMissing = funding(0n).slice(0, 2);
+    // 3 x 13 = 39 ppm -> 1 bps; 2 x 13 = 26 ppm -> 1 bps
+    expect(scorePrediction(prediction("SHORT", entryClose), bars(10_100n), onlyFirstHour, asOfAll).fundingBps).toBe(1n);
+    expect(scorePrediction(prediction("SHORT", entryClose), bars(10_100n), twoMissing, asOfAll).fundingBps).toBe(1n);
+  });
+
+  it("charges the fallback per hour over a longer window", () => {
     const series = barsFromCloses("BTC-USD-PERP", T0, Array<bigint>(9).fill(10_000n));
     const eightHour = { ...prediction("SHORT", entryClose), horizonBars: 8 };
     const s = scorePrediction(eightHour, series, [], asOfAll);
-    expect(s.fundingBps).toBe(1n);
-    expect(s.netBps).toBe(-27n);
+    // 8 x 13 = 104 ppm -> rounded up to 2 bps
+    expect(s.fundingBps).toBe(2n);
+    expect(s.netBps).toBe(-28n);
+  });
+
+  it("does not let funding from another instrument cover a missing hour", () => {
+    const other = funding(0n).map((event) => ({ ...event, instrumentId: "ETH-USD-PERP" as const }));
+    expect(scorePrediction(prediction("LONG", entryClose), bars(10_100n), other, asOfAll).fundingBps).toBe(1n);
   });
 });

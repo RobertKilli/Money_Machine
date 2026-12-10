@@ -37,6 +37,17 @@ describe("runShadowReplay", () => {
     expect(() => runShadowReplay({ bars: gapped, funding, asOf })).toThrow(/^NON_CONTIGUOUS_BARS/);
   });
 
+  it("rejects a series where a bar is published after a later bar", () => {
+    const { bars, funding, asOf } = demoInput();
+    const delayed = bars.map((bar, index) => (index === 55 ? { ...bar, availableAt: bar.closeTime + 3 * H } : bar));
+    expect(() => runShadowReplay({ bars: delayed, funding, asOf })).toThrow(/^AVAILABILITY_OUT_OF_ORDER/);
+  });
+
+  it("rejects duplicate funding events", () => {
+    const { bars, funding, asOf } = demoInput();
+    expect(() => runShadowReplay({ bars, funding: [...funding, funding[0]], asOf })).toThrow(/^DUPLICATE_FUNDING_EVENT/);
+  });
+
   it("decides each bar only from data available at that bar", () => {
     const { predictions } = runShadowReplay(demoInput());
     for (const item of predictions) {

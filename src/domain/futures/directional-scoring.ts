@@ -19,12 +19,15 @@ export interface ScoredPrediction {
 
 const BPS = 10_000n;
 const PPM_PER_BPS = 100n;
-const FALLBACK_FUNDING_WINDOW_MS = 8 * BAR_INTERVAL_MS;
 
 export const ROUND_TRIP_COST_BPS =
   2n * (DIRECTIONAL_COST_PARAMS.takerFeeBpsPerSide + DIRECTIONAL_COST_PARAMS.halfSpreadBpsPerSide + DIRECTIONAL_COST_PARAMS.slippageBpsPerSide);
 
-/** Funding cost in bps for the position: positive is paid (rounded up), negative is received (rounded down in size). */
+/**
+ * Funding cost in bps for the position: positive is paid (rounded up), negative is received
+ * (rounded down in size). The window is split into hourly slots (entry, entry + 1h], ...;
+ * a slot with no funding event for this instrument is charged the fallback as a cost.
+ */
 function fundingCostBps(
   direction: "LONG" | "SHORT",
   funding: readonly FundingEvent[],
@@ -32,16 +35,17 @@ function fundingCostBps(
   entryCloseTime: number,
   exitCloseTime: number,
 ): bigint {
-  const inWindow = funding.filter(
-    (event) => event.instrumentId === instrumentId && event.fundingTime > entryCloseTime && event.fundingTime <= exitCloseTime,
-  );
-  let costPpm: bigint;
-  if (inWindow.length > 0) {
-    const ratePpm = inWindow.reduce((sum, event) => sum + event.ratePpm, 0n);
-    costPpm = direction === "LONG" ? ratePpm : -ratePpm;
-  } else {
-    const fullWindows = BigInt(Math.floor((exitCloseTime - entryCloseTime) / FALLBACK_FUNDING_WINDOW_MS));
-    costPpm = fullWindows * DIRECTIONAL_COST_PARAMS.fallbackFundingPpmPer8h;
+  const relevant = funding.filter((event) => event.instrumentId === instrumentId);
+  let costPpm = 0n;
+  for (let slotStart = entryCloseTime; slotStart < exitCloseTime; slotStart += BAR_INTERVAL_MS) {
+    const slotEnd = slotStart + BAR_INTERVAL_MS;
+    const inSlot = relevant.filter((event) => event.fundingTime > slotStart && event.fundingTime <= slotEnd);
+    if (inSlot.length === 0) {
+      costPpm += DIRECTIONAL_COST_PARAMS.fallbackFundingPpmPerHour;
+    } else {
+      const ratePpm = inSlot.reduce((sum, event) => sum + event.ratePpm, 0n);
+      costPpm += direction === "LONG" ? ratePpm : -ratePpm;
+    }
   }
   return costPpm >= 0n ? ceilingDivision(costPpm, PPM_PER_BPS) : -floorDivision(-costPpm, PPM_PER_BPS);
 }

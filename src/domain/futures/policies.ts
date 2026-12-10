@@ -2,7 +2,8 @@
 // Changing any value creates a new version; never edit these in place.
 
 export const DIRECTIONAL_SIGNAL_VERSION = "directional-signal/v1" as const;
-export const DIRECTIONAL_COST_VERSION = "directional-cost/v1" as const;
+// directional-cost/v1 (8-hour fallback) was superseded before any use: it charged missing funding as zero.
+export const DIRECTIONAL_COST_VERSION = "directional-cost/v2" as const;
 
 export const DIRECTIONAL_INSTRUMENTS = Object.freeze(["BTC-USD-PERP", "ETH-USD-PERP"] as const);
 export type DirectionalInstrumentId = (typeof DIRECTIONAL_INSTRUMENTS)[number];
@@ -23,5 +24,5 @@ export const DIRECTIONAL_COST_PARAMS = Object.freeze({
   takerFeeBpsPerSide: 6n,
   halfSpreadBpsPerSide: 2n,
   slippageBpsPerSide: 5n,
-  fallbackFundingPpmPer8h: 100n,
+  fallbackFundingPpmPerHour: 13n,
 });

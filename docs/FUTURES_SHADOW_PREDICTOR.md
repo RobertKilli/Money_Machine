@@ -3,7 +3,7 @@
 Linear: ROB-203. Design:
 [Paper futures design](superpowers/specs/2026-12-10-paper-futures-long-short-design.md).
 Policies: [Financial Policies §12](FINANCIAL_POLICIES.md)
-(`directional-signal/v1`, `directional-cost/v1`).
+(`directional-signal/v1`, `directional-cost/v2`).
 
 The shadow predictor says `LONG`, `SHORT` or `FLAT` for `BTC-USD-PERP` and
 `ETH-USD-PERP` once per closed hourly mark-price bar, and later scores each
@@ -16,9 +16,9 @@ basis points; every rounding is named.
 | Module | Responsibility |
 | --- | --- |
 | `src/domain/futures/policies.ts` | Versions, instruments, interval and parameter constants. |
-| `src/domain/futures/mark-bars.ts` | `MarkBar`, `FundingEvent`; series validation (`EMPTY_SERIES`, `MIXED_INSTRUMENT`, `MIXED_PRICE_UNIT`, `INVALID_BAR_INTERVAL`, `NON_CONTIGUOUS_BARS`, `AVAILABLE_BEFORE_CLOSE`); availability filter. |
+| `src/domain/futures/mark-bars.ts` | `MarkBar`, `FundingEvent`; series validation (`EMPTY_SERIES`, `MIXED_INSTRUMENT`, `MIXED_PRICE_UNIT`, `INVALID_BAR_INTERVAL`, `NON_CONTIGUOUS_BARS`, `AVAILABLE_BEFORE_CLOSE`, `AVAILABILITY_OUT_OF_ORDER`); availability filter. |
 | `src/domain/futures/directional-signal.ts` | `predictDirection(bars, decisionTimestamp)`: uses only bars with `availableAt <= decisionTimestamp`, returns direction, reason code, metrics and an input hash. |
-| `src/domain/futures/directional-scoring.ts` | `scorePrediction(...)`: gross move (FLOOR), 26 bps round-trip cost, signed funding, net result; `PENDING` until the exit bar is available. |
+| `src/domain/futures/directional-scoring.ts` | `scorePrediction(...)`: gross move (FLOOR), 26 bps round-trip cost, signed funding with an hourly fallback cost for missing funding data, net result; `PENDING` until the exit bar is available. |
 | `src/domain/futures/directional-scoreboard.ts` | Hit rate, net sum, net per prediction, max drawdown, F1 gate criteria. |
 | `src/application/futures/run-shadow-replay.ts` | Offline replay: validate, decide at each bar's `availableAt`, score as of `asOf`. |
 

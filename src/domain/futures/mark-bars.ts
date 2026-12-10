@@ -35,10 +35,23 @@ export function validateMarkBarSeries(bars: readonly MarkBar[]): readonly MarkBa
     if (index > 0 && bar.openTime !== bars[index - 1].closeTime) {
       throw new Error(`NON_CONTIGUOUS_BARS: bar ${index} does not follow bar ${index - 1}`);
     }
+    if (index > 0 && bar.availableAt < bars[index - 1].availableAt) {
+      throw new Error(`AVAILABILITY_OUT_OF_ORDER: bar ${index - 1} became available after bar ${index}`);
+    }
   });
   return Object.freeze([...bars]);
 }
 
 export function barsAvailableAt(bars: readonly MarkBar[], decisionTimestamp: number): readonly MarkBar[] {
   return bars.filter((bar) => bar.availableAt <= decisionTimestamp);
+}
+
+export function validateFundingEvents(events: readonly FundingEvent[]): readonly FundingEvent[] {
+  const seen = new Set<string>();
+  events.forEach((event, index) => {
+    const key = `${event.instrumentId}@${event.fundingTime}`;
+    if (seen.has(key)) throw new Error(`DUPLICATE_FUNDING_EVENT: event ${index} repeats ${key}`);
+    seen.add(key);
+  });
+  return Object.freeze([...events]);
 }

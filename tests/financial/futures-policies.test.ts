@@ -11,7 +11,7 @@ import {
 describe("futures shadow predictor policies", () => {
   it("pins versions, instruments and interval", () => {
     expect(DIRECTIONAL_SIGNAL_VERSION).toBe("directional-signal/v1");
-    expect(DIRECTIONAL_COST_VERSION).toBe("directional-cost/v1");
+    expect(DIRECTIONAL_COST_VERSION).toBe("directional-cost/v2");
     expect(DIRECTIONAL_INSTRUMENTS).toEqual(["BTC-USD-PERP", "ETH-USD-PERP"]);
     expect(BAR_INTERVAL_MS).toBe(3_600_000);
   });
@@ -28,12 +28,12 @@ describe("futures shadow predictor policies", () => {
     });
   });
 
-  it("pins directional-cost/v1 parameters", () => {
+  it("pins directional-cost/v2 parameters", () => {
     expect(DIRECTIONAL_COST_PARAMS).toEqual({
       takerFeeBpsPerSide: 6n,
       halfSpreadBpsPerSide: 2n,
       slippageBpsPerSide: 5n,
-      fallbackFundingPpmPer8h: 100n,
+      fallbackFundingPpmPerHour: 13n,
     });
   });
 

@@ -1,7 +1,7 @@
 import { buildScoreboard, type DirectionalScoreboard } from "@/domain/futures/directional-scoreboard";
 import { scorePrediction, type ScoredPrediction } from "@/domain/futures/directional-scoring";
 import { predictDirection } from "@/domain/futures/directional-signal";
-import { validateMarkBarSeries, type FundingEvent, type MarkBar } from "@/domain/futures/mark-bars";
+import { validateFundingEvents, validateMarkBarSeries, type FundingEvent, type MarkBar } from "@/domain/futures/mark-bars";
 
 export interface ShadowReplayInput {
   readonly bars: readonly MarkBar[];
@@ -20,8 +20,9 @@ export interface ShadowReplayResult {
  */
 export function runShadowReplay(input: ShadowReplayInput): ShadowReplayResult {
   const bars = validateMarkBarSeries(input.bars);
+  const funding = validateFundingEvents(input.funding);
   const predictions = Object.freeze(
-    bars.map((bar) => scorePrediction(predictDirection(bars, bar.availableAt), bars, input.funding, input.asOf)),
+    bars.map((bar) => scorePrediction(predictDirection(bars, bar.availableAt), bars, funding, input.asOf)),
   );
   return Object.freeze({ predictions, scoreboard: buildScoreboard(predictions) });
 }

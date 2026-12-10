@@ -324,7 +324,11 @@ absolute value gives `FLAT / WEAK_TREND`; 24-bar momentum of opposite sign or
 zero gives `FLAT / MOMENTUM_DISAGREES`; otherwise `LONG` or `SHORT` in the trend
 direction.
 
-### `directional-cost/v1`
+### `directional-cost/v2`
+
+`directional-cost/v1` (8-hour fallback) was superseded on 2026-12-10 before any
+use: with a 4-hour horizon its fallback never applied, so missing funding data
+was charged as zero. v2 replaces it.
 
 Scenario assumptions pending the F0 data-source review
 (`FUTURES_PERP_DATA_SOURCE_QUALIFICATION.md`):
@@ -334,15 +338,16 @@ Scenario assumptions pending the F0 data-source review
 | `takerFeeBpsPerSide` | 6 |
 | `halfSpreadBpsPerSide` | 2 |
 | `slippageBpsPerSide` | 5 |
-| `fallbackFundingPpmPer8h` | 100 |
+| `fallbackFundingPpmPerHour` | 13 |
 
 Round-trip cost is 26 bps. Gross move uses FLOOR (toward negative infinity).
-Funding events strictly after the entry close and at or before the exit close
-are charged by sign: positive rates are paid by LONG and received by SHORT,
-negative rates the reverse. Paid funding rounds up and received funding rounds
-down when converted from ppm to bps. When no funding event falls in a window of
-8 hours or more, `fallbackFundingPpmPer8h` is charged as a cost per full 8 hours
-in either direction. A prediction counts as a hit only when its net result after
+The scoring window is split into hourly slots `(entry + (k-1)h, entry + kh]`.
+In a slot that has funding events for the instrument, the rates are charged by
+sign: positive rates are paid by LONG and received by SHORT, negative rates the
+reverse. A slot with no funding event is charged `fallbackFundingPpmPerHour` as
+a cost in either direction (fail closed). The window's funding is summed in ppm
+and converted to bps once: a net payment rounds up, a net receipt rounds down
+in size. A prediction counts as a hit only when its net result after
 all costs is positive. The F1 exit gate criteria are at least 300 scored
 directional predictions and a positive net sum; the owner decides whether the
 gate is passed.
