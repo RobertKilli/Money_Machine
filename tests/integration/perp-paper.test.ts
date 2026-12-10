@@ -1,6 +1,28 @@
 import { randomUUID } from "node:crypto";
 import postgres, { type Sql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { runPerpPaperReplay, type PerpPaperReplayInput } from "@/application/futures/run-perp-paper-replay";
+import { calculateAccountBalance } from "@/domain/ledger/ledger";
+import { PerpPaperRepository } from "@/infrastructure/postgres/perp-paper-repository";
+import { barsFromCloses } from "../fixtures/futures/mark-bar-fixtures";
+
+const H = 3_600_000;
+function closes(count: number, startAtoms: bigint, stepNumerator: bigint): bigint[] {
+  const out: bigint[] = [];
+  let atoms = startAtoms;
+  for (let i = 0; i < count; i += 1) { out.push(atoms); atoms = (atoms * stepNumerator) / 10_000n; }
+  return out;
+}
+/** 60 bars rising 5 bps, a 34% one-bar crash, 20 bars falling 5 bps; hourly funding. */
+function crashReplay(): Omit<PerpPaperReplayInput, "financialAccountId"> {
+  const up = closes(60, 1_000_000_000n, 10_005n);
+  const bars = barsFromCloses("BTC-USD-PERP", Date.UTC(2026, 0, 1, 12), [...up, ...closes(21, (up[59] * 6_600n) / 10_000n, 9_995n)]);
+  const funding = bars.map((bar, index) => ({ instrumentId: "BTC-USD-PERP" as const, fundingTime: bar.closeTime, ratePpm: index % 3 === 0 ? -40n : 60n }));
+  return { startingCashMinor: 10_000_000n, bars, funding, leverage: 3n };
+}
+function flatReplay(): Omit<PerpPaperReplayInput, "financialAccountId"> {
+  return { startingCashMinor: 10_000_000n, bars: barsFromCloses("BTC-USD-PERP", Date.UTC(2026, 0, 1), Array<bigint>(60).fill(1_000_000_000n)), funding: [], leverage: 3n };
+}
 
 const enabled = process.env.MONEY_MACHINE_INTEGRATION_TEST === "1";
 const testUrl = process.env.MM_STANDING_PAPER_TEST_DATABASE_URL;
@@ -112,6 +134,121 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
         await tx`set local role anon`;
         return tx`select 1 from public.perp_paper_positions limit 1`;
       })).rejects.toThrow(/permission denied/);
+    });
+  });
+
+  describe("repository write", () => {
+    const repositories: PerpPaperRepository[] = [];
+    function repository(): PerpPaperRepository {
+      const created = new PerpPaperRepository(testUrl!, { ssl: false });
+      repositories.push(created);
+      return created;
+    }
+    afterAll(async () => { await Promise.all(repositories.map((item) => item.close())); });
+
+    async function sqlBalances(financialAccountId: string): Promise<Record<string, bigint>> {
+      const rows = await sql<{ code: string; balance: string }[]>`
+        select la.code, coalesce(sum(case when le.direction = la.normal_balance then le.amount_atoms else -le.amount_atoms end), 0)::text as balance
+        from public.ledger_accounts la left join public.ledger_entries le on le.ledger_account_id = la.id
+        where la.financial_account_id = ${financialAccountId} group by la.code`;
+      return Object.fromEntries(rows.map((row) => [row.code, BigInt(row.balance)]));
+    }
+    async function count(table: string, financialAccountId: string): Promise<number> {
+      const [row] = await sql<{ n: number }[]>`select count(*)::int as n from ${sql(table)} where financial_account_id = ${financialAccountId}`;
+      return row.n;
+    }
+
+    it("creates one owned PERP_FUTURES account under concurrent requests", async () => {
+      const actor = await owner();
+      const repo = repository();
+      const results = await Promise.all([repo.createOwnedPerpPaperAccount(actor), repo.createOwnedPerpPaperAccount(actor), repo.createOwnedPerpPaperAccount(actor)]);
+      expect(new Set(results.map((result) => result.financialAccountId)).size).toBe(1);
+      expect(results.filter((result) => result.created)).toHaveLength(1);
+      const [row] = await sql<{ mode: string; base_currency_code: string; product_kind: string }[]>`select mode, base_currency_code, product_kind from public.financial_accounts where id = ${results[0].financialAccountId}`;
+      expect(row).toEqual({ mode: "PAPER", base_currency_code: "USD", product_kind: "PERP_FUTURES" });
+    });
+
+    it("persists a replay whose ledger balances equal the in-memory simulation", async () => {
+      const actor = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      const replay = crashReplay();
+      const stored = await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "run-1", replay });
+      expect(stored.replayed).toBe(false);
+      const memory = runPerpPaperReplay({ ...replay, financialAccountId });
+      expect(stored.summary).toEqual(memory.summary);
+      const entries = memory.state.journals.flatMap((journal) => journal.entries);
+      const balances = await sqlBalances(financialAccountId);
+      for (const account of Object.values(memory.state.accounts)) {
+        expect(balances[account.code]).toBe(calculateAccountBalance(entries, account));
+      }
+      expect(await count("perp_paper_positions", financialAccountId)).toBe(memory.state.closed.length + memory.state.positions.length);
+      expect(await count("perp_paper_position_closes", financialAccountId)).toBe(memory.state.closed.length);
+      expect(await count("perp_paper_rejections", financialAccountId)).toBe(memory.rejections.length);
+      const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from public.audit_events where financial_account_id = ${financialAccountId}`;
+      expect(n).toBe(1);
+    });
+
+    it("returns the stored run for the same key and input, and conflicts on a different input", async () => {
+      const actor = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      const first = await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "same", replay: crashReplay() });
+      const again = await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "same", replay: crashReplay() });
+      expect(again).toEqual({ ...first, replayed: true });
+      await expect(repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "same", replay: { ...crashReplay(), leverage: 2n } }))
+        .rejects.toThrow(/IDEMPOTENCY_CONFLICT/);
+      await expect(repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "other", replay: crashReplay() }))
+        .rejects.toThrow(/PERP_ACCOUNT_NOT_EMPTY/);
+      expect(await count("perp_paper_runs", financialAccountId)).toBe(1);
+    });
+
+    it("refuses another owner's account and SPOT accounts", async () => {
+      const actor = await owner();
+      const stranger = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      await expect(repo.persistReplayRun({ actorId: stranger, financialAccountId, idempotencyKey: "x", replay: flatReplay() })).rejects.toThrow(/PERP_ACCOUNT_NOT_ELIGIBLE/);
+      const [spot] = await sql<{ id: string }[]>`insert into public.financial_accounts (owner_id, mode, base_currency_code) values (${actor}, 'PAPER', 'USD') returning id`;
+      await expect(repo.persistReplayRun({ actorId: actor, financialAccountId: spot.id, idempotencyKey: "x", replay: flatReplay() })).rejects.toThrow(/PERP_ACCOUNT_NOT_ELIGIBLE/);
+    });
+
+    it("stores exactly one run under concurrent persists of the same request", async () => {
+      const actor = await owner();
+      const { financialAccountId } = await repository().createOwnedPerpPaperAccount(actor);
+      const results = await Promise.all([repository(), repository()].map((repo) =>
+        repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "race", replay: crashReplay() })));
+      expect(results.filter((result) => !result.replayed)).toHaveLength(1);
+      expect(results[0].runId).toBe(results[1].runId);
+      expect(await count("perp_paper_runs", financialAccountId)).toBe(1);
+    });
+
+    it.each(["JOURNALS", "POSITIONS"] as const)("leaves no rows after a failure injected after %s", async (failAfter) => {
+      const actor = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      await expect(repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "boom", replay: crashReplay(), failAfter })).rejects.toThrow(/INJECTED_FAILURE/);
+      for (const table of ["ledger_transactions", "idempotency_records", "audit_events", "perp_paper_runs", "perp_paper_positions", "perp_paper_position_closes", "perp_paper_funding_postings", "perp_paper_rejections"]) {
+        expect(await count(table, financialAccountId)).toBe(0);
+      }
+    });
+
+    it("stores a run with no trades as just the starting deposit", async () => {
+      const actor = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      const stored = await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "flat", replay: flatReplay() });
+      expect(stored.summary.trades).toBe(0);
+      expect(await count("ledger_transactions", financialAccountId)).toBe(1);
+      expect((await sqlBalances(financialAccountId)).CASH).toBe(10_000_000n);
+    });
+
+    it("rejects a stored position update after a persisted run", async () => {
+      const actor = await owner();
+      const repo = repository();
+      const { financialAccountId } = await repo.createOwnedPerpPaperAccount(actor);
+      await repo.persistReplayRun({ actorId: actor, financialAccountId, idempotencyKey: "imm", replay: crashReplay() });
+      await expect(sql`update public.perp_paper_positions set leverage = 2 where financial_account_id = ${financialAccountId}`).rejects.toThrow(/append-only/);
     });
   });
 });

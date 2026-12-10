@@ -186,6 +186,15 @@ try {
     "refuses perp journals on SPOT accounts and spot settlements on PERP accounts",
     "installs append-only triggers on every perp paper table",
     "grants owner-only reads to authenticated and nothing to anon",
+    "creates one owned PERP_FUTURES account under concurrent requests",
+    "persists a replay whose ledger balances equal the in-memory simulation",
+    "returns the stored run for the same key and input, and conflicts on a different input",
+    "refuses another owner's account and SPOT accounts",
+    "stores exactly one run under concurrent persists of the same request",
+    "leaves no rows after a failure injected after JOURNALS",
+    "leaves no rows after a failure injected after POSITIONS",
+    "stores a run with no trades as just the starting deposit",
+    "rejects a stored position update after a persisted run",
   ];
   const preCycleCases = [
     "keeps v1 status reads and worker rounds working without the cycle-v2 schema",
