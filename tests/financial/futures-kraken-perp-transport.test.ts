@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createKrakenPerpSource,
   KRAKEN_PERP_MAX_BODY_BYTES,
+  KRAKEN_PERP_FUNDING_MAX_BODY_BYTES,
+  parseKrakenJsonText,
   type KrakenPerpHttpRequest,
   type KrakenPerpHttpResponse,
 } from "@/infrastructure/futures/kraken-perp-transport";
@@ -43,8 +45,20 @@ describe("Kraken perp transport", () => {
     expect(await s.fetchFundingRates("BTC-USD-PERP")).toEqual({ status: "FAILED", reason: "HTTP_STATUS" });
   });
 
+  it("allows a year of funding history (about 1 MiB) but keeps the candle cap", async () => {
+    const big = { statusCode: 200, contentType: "application/json", body: new TextEncoder().encode(`{"result":"success","rates":[],"pad":"${"x".repeat(1_100_000)}"}`) };
+    const { requests, source: s } = source(big);
+    expect((await s.fetchFundingRates("BTC-USD-PERP")).status).toBe("OK");
+    expect(requests[0].maxResponseBytes).toBe(KRAKEN_PERP_FUNDING_MAX_BODY_BYTES);
+    expect((await s.fetchMarkCandles("BTC-USD-PERP", 1, 2))).toEqual({ status: "FAILED", reason: "RESPONSE_TOO_LARGE" });
+  });
+
+  it("keeps decimal JSON numbers as their exact source text and integers as numbers", () => {
+    expect(parseKrakenJsonText('{"time":1796940000000,"rate":0.000016418604166667,"neg":-1.5e-7}')).toEqual({ time: 1796940000000, rate: "0.000016418604166667", neg: "-1.5e-7" });
+  });
+
   it("fails on a body over the cap", async () => {
-    const { source: s } = source({ statusCode: 200, contentType: "application/json", body: new Uint8Array(KRAKEN_PERP_MAX_BODY_BYTES + 1) });
+    const { source: s } = source({ statusCode: 200, contentType: "application/json", body: new Uint8Array(KRAKEN_PERP_FUNDING_MAX_BODY_BYTES + 1) });
     expect(await s.fetchFundingRates("BTC-USD-PERP")).toEqual({ status: "FAILED", reason: "RESPONSE_TOO_LARGE" });
   });
 

@@ -8,6 +8,18 @@ import type { DirectionalInstrumentId } from "@/domain/futures/policies";
 export const KRAKEN_PERP_TRANSPORT_VERSION = "kraken-perp-transport/v1" as const;
 export const KRAKEN_PERP_HOST = "futures.kraken.com" as const;
 export const KRAKEN_PERP_MAX_BODY_BYTES = 256 * 1024;
+/** Kraken returns a year of hourly funding (about 1 MiB) with no range parameter. */
+export const KRAKEN_PERP_FUNDING_MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+/**
+ * JSON.parse that keeps every number written with a fraction or exponent as its exact source text, so decimals such as
+ * funding rates never pass through binary floating point. Plain integers (timestamps) stay numbers.
+ */
+export function parseKrakenJsonText(text: string): unknown {
+  const reviver = (_key: string, value: unknown, context?: { source?: string }) =>
+    typeof value === "number" && typeof context?.source === "string" && /[.eE]/.test(context.source) ? context.source : value;
+  return JSON.parse(text, reviver as (key: string, value: unknown) => unknown) as unknown;
+}
 export const KRAKEN_PERP_CONNECT_TIMEOUT_MS = 2_000;
 export const KRAKEN_PERP_TOTAL_TIMEOUT_MS = 5_000;
 export const KRAKEN_PERP_MIN_INTERVAL_MS = 1_000;
@@ -81,7 +93,7 @@ export function createKrakenPerpSource(deps: {
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   let lastCallAt = Number.NEGATIVE_INFINITY;
 
-  async function get(path: string): Promise<KrakenPerpFetchResult> {
+  async function get(path: string, maxResponseBytes: number): Promise<KrakenPerpFetchResult> {
     const waitMs = lastCallAt + KRAKEN_PERP_MIN_INTERVAL_MS - now();
     if (waitMs > 0) await sleep(waitMs);
     lastCallAt = now();
@@ -89,7 +101,7 @@ export function createKrakenPerpSource(deps: {
     try {
       response = await requester({
         method: "GET", hostname: KRAKEN_PERP_HOST, path,
-        connectTimeoutMs: KRAKEN_PERP_CONNECT_TIMEOUT_MS, totalTimeoutMs: KRAKEN_PERP_TOTAL_TIMEOUT_MS, maxResponseBytes: KRAKEN_PERP_MAX_BODY_BYTES,
+        connectTimeoutMs: KRAKEN_PERP_CONNECT_TIMEOUT_MS, totalTimeoutMs: KRAKEN_PERP_TOTAL_TIMEOUT_MS, maxResponseBytes,
       });
     } catch (error) {
       const code = (error as { code?: string }).code;
@@ -99,11 +111,11 @@ export function createKrakenPerpSource(deps: {
     }
     const fetchedAt = now();
     if (response.statusCode !== 200) return { status: "FAILED", reason: "HTTP_STATUS" };
-    if (response.body.byteLength > KRAKEN_PERP_MAX_BODY_BYTES) return { status: "FAILED", reason: "RESPONSE_TOO_LARGE" };
+    if (response.body.byteLength > maxResponseBytes) return { status: "FAILED", reason: "RESPONSE_TOO_LARGE" };
     if (!response.contentType || !JSON_CONTENT_TYPE.test(response.contentType)) return { status: "FAILED", reason: "CONTENT_TYPE_INVALID" };
     try {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(response.body);
-      return { status: "OK", json: JSON.parse(text) as unknown, fetchedAt };
+      return { status: "OK", json: parseKrakenJsonText(text), fetchedAt };
     } catch {
       return { status: "FAILED", reason: "JSON_INVALID" };
     }
@@ -115,10 +127,10 @@ export function createKrakenPerpSource(deps: {
       if (!Number.isSafeInteger(fromSeconds) || !Number.isSafeInteger(toSeconds) || fromSeconds < 0 || toSeconds <= fromSeconds) {
         throw new Error("WINDOW_INVALID: from must be before to, in whole epoch seconds");
       }
-      return get(`/api/charts/v1/mark/${symbol}/1h?from=${fromSeconds}&to=${toSeconds}`);
+      return get(`/api/charts/v1/mark/${symbol}/1h?from=${fromSeconds}&to=${toSeconds}`, KRAKEN_PERP_MAX_BODY_BYTES);
     },
     async fetchFundingRates(instrumentId) {
-      return get(`/derivatives/api/v3/historical-funding-rates?symbol=${symbolFor(instrumentId)}`);
+      return get(`/derivatives/api/v3/historical-funding-rates?symbol=${symbolFor(instrumentId)}`, KRAKEN_PERP_FUNDING_MAX_BODY_BYTES);
     },
   };
 }

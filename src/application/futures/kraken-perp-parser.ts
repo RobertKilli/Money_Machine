@@ -14,6 +14,9 @@ export const KRAKEN_PERP_SYMBOLS: Readonly<Record<DirectionalInstrumentId, "PF_X
 export const KRAKEN_CANDLE_SETTLE_MS = 60_000;
 const PRICE_SCALE = 2;
 const MAX_DECIMAL_SCALE = 18;
+const MAX_EXPONENT = 30;
+/** Funding older than this is not re-read each tick; scoring never looks further back. */
+export const KRAKEN_FUNDING_LOOKBACK_MS = 200 * 3_600_000;
 
 export interface StoredMarkBar {
   readonly instrumentId: DirectionalInstrumentId;
@@ -32,14 +35,32 @@ export interface SignedDecimal {
   readonly original: string;
 }
 
+/** Exact plain decimal string, as Kraken sends candle prices. */
 export function parseSignedDecimal(value: unknown): SignedDecimal | null {
-  if (typeof value !== "string") return null;
-  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
+  if (typeof value !== "string" || /[eE]/.test(value)) return null;
+  return parseExactDecimal(value);
+}
+
+/**
+ * Exact decimal for funding rates, which Kraken sends as JSON numbers: the exact source text
+ * (plain or exponent form, from parseKrakenJsonText) or a safe integer. Never via floating point.
+ */
+export function parseFundingDecimal(value: unknown): SignedDecimal | null {
+  if (typeof value === "number" && Number.isSafeInteger(value)) return parseExactDecimal(String(value));
+  return typeof value === "string" ? parseExactDecimal(value) : null;
+}
+
+function parseExactDecimal(value: string): SignedDecimal | null {
+  const match = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d{1,3}))?$/.exec(value);
   if (!match) return null;
   const fraction = match[3] ?? "";
-  if (fraction.length > MAX_DECIMAL_SCALE) return null;
-  const magnitude = BigInt(`${match[2]}${fraction}`);
-  return Object.freeze({ coefficient: match[1] === "-" ? -magnitude : magnitude, scale: fraction.length, original: value });
+  const exponent = match[4] === undefined ? 0 : Number(match[4]);
+  if (Math.abs(exponent) > MAX_EXPONENT) return null;
+  let magnitude = BigInt(`${match[2]}${fraction}`);
+  let scale = fraction.length - exponent;
+  if (scale < 0) { magnitude *= 10n ** BigInt(-scale); scale = 0; }
+  if (scale > MAX_DECIMAL_SCALE) return null;
+  return Object.freeze({ coefficient: match[1] === "-" ? -magnitude : magnitude, scale, original: value });
 }
 
 /** Re-scales toward negative infinity for positives (FLOOR); callers only pass positive prices. */
@@ -93,7 +114,8 @@ export type FundingParseResult =
 function parseIsoTimestamp(value: unknown): number | null {
   if (typeof value !== "string") return null;
   const parsed = Date.parse(value);
-  if (!Number.isFinite(parsed) || new Date(parsed).toISOString() !== value) return null;
+  // Kraken writes "2026-12-10T22:00:00Z" (no milliseconds); accept that and the full ISO form, nothing looser.
+  if (!Number.isFinite(parsed) || new Date(parsed).toISOString().replace(".000Z", "Z") !== value.replace(".000Z", "Z")) return null;
   return parsed;
 }
 
@@ -105,7 +127,7 @@ export function parseKrakenFundingRates(json: unknown, input: { readonly instrum
     if (!isRecord(rate)) return invalid("FUNDING_RATE_INVALID");
     const start = parseIsoTimestamp(rate.timestamp);
     if (start === null) return invalid("FUNDING_TIMESTAMP_INVALID");
-    const relative = parseSignedDecimal(rate.relativeFundingRate);
+    const relative = parseFundingDecimal(rate.relativeFundingRate);
     if (!relative) return invalid("FUNDING_RATE_INVALID");
     // ppm = relative × 10^6, truncated toward zero (BigInt division).
     const ratePpm = relative.scale <= 6
@@ -114,13 +136,17 @@ export function parseKrakenFundingRates(json: unknown, input: { readonly instrum
     parsed.push({ start, ratePpm });
   }
   parsed.sort((a, b) => a.start - b.start);
-  if (parsed.length < 2) return Object.freeze({ status: "UNAVAILABLE", reason: "FUNDING_SPACING_UNKNOWN" });
-  const spacing = parsed[1].start - parsed[0].start;
-  if (spacing <= 0 || spacing % BAR_INTERVAL_MS !== 0 || parsed.some((item, index) => index > 0 && item.start - parsed[index - 1].start !== spacing)) {
+  // Only the recent window matters; a year of history would otherwise be re-checked every hour.
+  const recent = parsed.filter((item) => item.start >= input.fetchedAt - KRAKEN_FUNDING_LOOKBACK_MS - 24 * BAR_INTERVAL_MS);
+  if (recent.length < 2) return Object.freeze({ status: "UNAVAILABLE", reason: "FUNDING_SPACING_UNKNOWN" });
+  const gaps = recent.slice(1).map((item, index) => item.start - recent[index].start);
+  const spacing = Math.min(...gaps);
+  // Kraken sometimes skips an hour; a skipped period is simply missing (scoring charges the fallback).
+  if (spacing <= 0 || spacing % BAR_INTERVAL_MS !== 0 || gaps.some((gap) => gap % spacing !== 0)) {
     return Object.freeze({ status: "UNAVAILABLE", reason: "FUNDING_SPACING_NOT_CONSTANT" });
   }
-  const events = parsed
+  const events = recent
     .map((item) => Object.freeze({ instrumentId: input.instrumentId, fundingTime: item.start + spacing, ratePpm: item.ratePpm }))
-    .filter((event) => event.fundingTime <= input.fetchedAt);
+    .filter((event) => event.fundingTime <= input.fetchedAt && event.fundingTime >= input.fetchedAt - KRAKEN_FUNDING_LOOKBACK_MS);
   return Object.freeze({ status: "OK", events: Object.freeze(events) });
 }
