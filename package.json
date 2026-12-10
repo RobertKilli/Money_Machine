@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "paper:demo": "tsx --tsconfig scripts/tsconfig.json scripts/run-paper-policy-demo.ts",
+    "futures:shadow-demo": "tsx --tsconfig scripts/tsconfig.json scripts/run-futures-shadow-demo.ts",
     "paper:kraken:offline-acceptance": "tsx --tsconfig scripts/tsconfig.json scripts/kraken-post-trade-offline-acceptance.ts",
     "paper:kraken:pre-trade:offline-acceptance": "node --import tsx scripts/kraken-pre-trade-offline-acceptance.ts",
     "paper:worker": "node scripts/run-standing-paper-worker.mjs",
