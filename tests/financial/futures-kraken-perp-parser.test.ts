@@ -164,5 +164,6 @@ describe("parseKrakenMinuteMark", () => {
     expect(parse({ nope: [] }).status).toBe("INVALID");
     expect(parse({ candles: [candle(M, "1e3")] }).status).toBe("INVALID");
     expect(parse({ candles: [candle(M, "0")] }).status).toBe("INVALID");
+    expect(parse({ candles: [candle(M, "1.00"), candle(M, "2.00")] }).status).toBe("INVALID");
   });
 });

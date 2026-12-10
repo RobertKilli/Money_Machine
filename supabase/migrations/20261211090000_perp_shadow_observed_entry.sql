@@ -22,3 +22,21 @@ alter table public.perp_shadow_scores
     or (scoring_version = 'directional-scoring/v2'
       and entry_time is not null and entry_price_atoms is not null and exit_price_atoms is not null and decision_delay_ms is not null
       and exit_close_time = entry_time + interval '4 hours'));
+
+-- A score's basis must match its prediction: v2 only for a LIVE prediction with an observed
+-- time, v1 only without one. Stops an older deployment (e.g. a re-run job) from bar-close
+-- scoring a v2 prediction into the gate.
+create function public.guard_perp_shadow_score_basis() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+declare
+  observed timestamptz;
+begin
+  select p.decision_observed_at into observed from public.perp_shadow_predictions p
+  where p.instrument_id = new.instrument_id and p.decision_bar_close_time = new.decision_bar_close_time;
+  if (observed is null) <> (new.scoring_version = 'directional-scoring/v1') then
+    raise exception 'perp_shadow_scores basis does not match its prediction (scoring_version %, observed %)', new.scoring_version, observed is not null;
+  end if;
+  return new;
+end; $$;
+create trigger perp_shadow_scores_basis before insert on public.perp_shadow_scores
+for each row execute function public.guard_perp_shadow_score_basis();

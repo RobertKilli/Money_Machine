@@ -360,6 +360,9 @@ hourly job runs, usually several minutes after that close, so v1 credited it
 with a price it could not have had. v2 applies to LIVE predictions made from
 2026-12-11 on:
 
+- Only the newest bar a tick predicts can be LIVE; older bars predicted in the
+  same tick (after a skipped run) are BACKFILL, since nobody would act on a
+  decision made from stale data.
 - `decision_observed_at` is the job's clock when the prediction was stored.
 - Entry is the open of the first 1-minute mark candle at or after that time
   (`ceil` to the minute); exit is the open of the 1-minute mark candle exactly
@@ -367,7 +370,11 @@ with a price it could not have had. v2 applies to LIVE predictions made from
 - Costs and funding are unchanged (`directional-cost/v2`), with the hourly
   funding slots counted from the entry minute.
 - A score is written only after the exit minute has started plus one minute.
-  A minute Kraken does not publish leaves the prediction pending (fail closed).
+  A minute Kraken does not publish leaves the prediction pending (fail closed)
+  and is reported in the run status (`MINUTE_MISSING_n`); 48 hours past its
+  exit it is no longer fetched and is reported as `MINUTE_UNSCORABLE_n`.
+- The database only accepts a v2 score for a prediction with an observed time,
+  and a v1 score only for one without.
 
 BACKFILL predictions, and LIVE predictions stored before v2 without an observed
 time, keep the v1 bar-close replay. They are shown but **do not count toward

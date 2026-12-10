@@ -521,6 +521,20 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
         const runId = await session.startRun(Date.now());
         await session.insertPrediction({ ...prediction, decisionBarCloseTime: bars[index - 1].closeTime }, "BACKFILL", runId, observedAt);
       })).rejects.toThrow(/perp_shadow_predictions_observed_live_only/);
+      // An older deployment must not bar-close score an observed prediction, and v2 needs an observed prediction.
+      const other = predictDirection(series.slice(0, index) as never, series[index - 1].availableAt);
+      await expect(repo.runExclusive(async (session) => {
+        const runId = await session.startRun(Date.now());
+        await session.insertPrediction(other, "LIVE", runId, observedAt - H);
+        await session.insertScore(scorePrediction(other, series as never, [], series.at(-1)!.availableAt));
+      })).rejects.toThrow(/basis does not match/);
+      await expect(repo.runExclusive(async (session) => {
+        const runId = await session.startRun(Date.now());
+        await session.insertPrediction(other, "LIVE", runId, null);
+        const entry = observedEntryMinute(observedAt - H);
+        await session.insertScore(scoreObservedPrediction(other, observedAt - H,
+          { time: entry, priceAtoms: 1_000_000_000n, priceScale: 2 }, { time: entry + 4 * H, priceAtoms: 1_000_000_000n, priceScale: 2 }, []));
+      })).rejects.toThrow(/basis does not match/);
       const status = await repo.loadShadowStatus(bars.at(-1)!.closeTime + H);
       const btc = status.instruments.find((item) => item.instrumentId === "BTC-USD-PERP")!;
       const view = btc.recent.find((item) => item.decisionBarCloseTime === new Date(bars[index].closeTime).toISOString())!;

@@ -164,7 +164,9 @@ export function parseKrakenMinuteMark(
 ): MinuteMarkParseResult {
   if (!isRecord(json) || !Array.isArray(json.candles)) return Object.freeze({ status: "INVALID", reason: "MINUTE_RESPONSE_INVALID" });
   if (input.minuteTime > input.fetchedAt) return Object.freeze({ status: "MISSING" });
-  const candle = json.candles.find((item) => isRecord(item) && item.time === input.minuteTime);
+  const matches = json.candles.filter((item) => isRecord(item) && item.time === input.minuteTime);
+  if (matches.length > 1) return Object.freeze({ status: "INVALID", reason: "MINUTE_DUPLICATE" });
+  const candle = matches[0];
   if (!isRecord(candle)) return Object.freeze({ status: "MISSING" });
   const open = parseSignedDecimal(candle.open);
   if (!open || open.coefficient <= 0n) return Object.freeze({ status: "INVALID", reason: "MINUTE_PRICE_INVALID" });

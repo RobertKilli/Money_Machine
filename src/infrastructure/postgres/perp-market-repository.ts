@@ -151,6 +151,7 @@ interface PredictionRow {
   prediction: PredictionJson;
   decision_observed_at: Date | null;
   gross_bps: string | null; cost_bps: string | null; funding_bps: string | null; net_bps: string | null; hit: boolean | null;
+  scoring_version: string | null;
 }
 
 /** PostgreSQL store for public perp market data and the F1 shadow predictor. */
@@ -184,7 +185,7 @@ export class PerpMarketRepository implements ShadowStore {
           where instrument_id = ${instrumentId} order by open_time desc limit 1`;
         const rows = await tx<PredictionRow[]>`
           select p.decision_bar_close_time, p.direction, p.reason_code, p.mode, p.prediction, p.decision_observed_at,
-            s.gross_bps::text, s.cost_bps::text, s.funding_bps::text, s.net_bps::text, s.hit
+            s.gross_bps::text, s.cost_bps::text, s.funding_bps::text, s.net_bps::text, s.hit, s.scoring_version
           from public.perp_shadow_predictions p
           left join public.perp_shadow_scores s on s.instrument_id = p.instrument_id and s.decision_bar_close_time = p.decision_bar_close_time
           where p.instrument_id = ${instrumentId} order by p.decision_bar_close_time`;
@@ -212,7 +213,9 @@ export class PerpMarketRepository implements ShadowStore {
           latestPrediction: recent[0] ?? null,
           recent: Object.freeze(recent),
           // The gate counts only LIVE predictions scored from the observed entry (directional-scoring/v2).
-          scoreboardLive: scoreboardView(buildScoreboard(rows.filter((row) => row.mode === "LIVE" && row.decision_observed_at !== null).map(asScored))),
+          // A scored row counts only if its score is v2; a pending one only if it will be (it has an observed time).
+          scoreboardLive: scoreboardView(buildScoreboard(rows.filter((row) => row.mode === "LIVE" && row.decision_observed_at !== null
+            && (row.scoring_version === null || row.scoring_version === DIRECTIONAL_SCORING_VERSIONS.observed)).map(asScored))),
           scoreboardAll: scoreboardView(buildScoreboard(rows.map(asScored))),
         }));
       }

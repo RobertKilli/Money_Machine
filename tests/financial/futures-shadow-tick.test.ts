@@ -119,7 +119,7 @@ describe("runFuturesShadowTick", () => {
     expect(report.outcome).toBe("OK");
     expect(store.bars.size).toBe(72);
     expect(store.count("BTC-USD-PERP")).toBe(24); // bars 48..71
-    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(2); // closed within 2 hours of the fetch
+    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(1); // only the newest bar is a live decision
     expect(store.scores.size).toBe(20); // exits available for bars 48..67
   });
 
@@ -128,7 +128,7 @@ describe("runFuturesShadowTick", () => {
     await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
     await tick(store, firstNow + H, { "BTC-USD-PERP": { candles: candlesJson(74) } });
     expect(store.count("BTC-USD-PERP")).toBe(25);
-    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(3);
+    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(2);
     const before = { bars: store.bars.size, predictions: store.predictions.size, scores: store.scores.size };
     await tick(store, firstNow + H, { "BTC-USD-PERP": { candles: candlesJson(74) } });
     expect({ bars: store.bars.size, predictions: store.predictions.size, scores: store.scores.size }).toEqual(before);
@@ -194,7 +194,7 @@ describe("runFuturesShadowTick", () => {
     expect([...store.scores.values()].filter((scored) => scored.observed).length).toBe(0);
     await tick(store, later, { "BTC-USD-PERP": { candles: candlesJson(77) } });
     const observed = [...store.scores.values()].filter((scored) => scored.observed);
-    expect(observed.length).toBe(2);
+    expect(observed.length).toBe(1);
     for (const scored of observed) {
       expect(scored.observed).toMatchObject({ observedAt: firstNow, entryTime: firstNow, entryPriceAtoms: minuteOpenAtoms(firstNow), exitTime: firstNow + 4 * H, exitPriceAtoms: minuteOpenAtoms(firstNow + 4 * H) });
     }
@@ -203,8 +203,21 @@ describe("runFuturesShadowTick", () => {
   it("leaves a LIVE prediction pending when Kraken has no candle for its minute", async () => {
     const store = new MemoryStore();
     await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
-    await tick(store, firstNow + 5 * H, { "BTC-USD-PERP": { candles: candlesJson(78), missingMinute: (t) => t === firstNow } });
+    const report = await tick(store, firstNow + 5 * H, { "BTC-USD-PERP": { candles: candlesJson(78), missingMinute: (t) => t === firstNow } });
     expect([...store.scores.values()].filter((scored) => scored.observed).length).toBe(0);
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":MINUTE_MISSING_1");
+  });
+
+  it("stops asking for a missing minute two days after the exit and reports it as unscorable", async () => {
+    const store = new MemoryStore();
+    await tick(store, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
+    const fetched: number[] = [];
+    const now = firstNow + 4 * H + 49 * H;
+    const source = fakeSource({ "BTC-USD-PERP": { candles: candlesJson(126), missingMinute: () => true } }, () => now);
+    const counting = { ...source, fetchMinuteMarks: async (...args: Parameters<typeof source.fetchMinuteMarks>) => { fetched.push(args[1]); return source.fetchMinuteMarks(...args); } };
+    const report = await runFuturesShadowTick({ source: counting, store, now: () => now, instruments: ["BTC-USD-PERP"] });
+    expect(fetched).not.toContain(firstNow / 1000);
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":MINUTE_UNSCORABLE_1");
   });
 
   it("reports a failed fetch without writing for that instrument", async () => {
