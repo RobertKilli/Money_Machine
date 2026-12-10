@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runPerpPaperReplay, type PerpPaperReplayInput } from "@/application/futures/run-perp-paper-replay";
 import { calculateAccountBalance, type LedgerTransaction } from "@/domain/ledger/ledger";
 import { PerpPaperRepository } from "@/infrastructure/postgres/perp-paper-repository";
+import { runFuturesShadowTick } from "@/application/futures/run-futures-shadow-tick";
 import { PerpMarketRepository } from "@/infrastructure/postgres/perp-market-repository";
 import { predictDirection } from "@/domain/futures/directional-signal";
 import { scorePrediction } from "@/domain/futures/directional-scoring";
@@ -465,6 +466,35 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       expect(btc.scoreboardLive.total).toBeGreaterThanOrEqual(1);
       expect(status.lastRun?.outcome).toBe("OK");
       expect(() => JSON.stringify(status)).not.toThrow();
+    });
+
+    it("runs a tick end to end, keeping one instrument's revision out of the other's writes", async () => {
+      const start = Date.UTC(2029, 0, 1);
+      const candleJson = (hours: number, override?: Record<number, string>) => ({
+        candles: Array.from({ length: hours }, (_, i) => ({ time: start + i * H, open: "0", high: "0", low: "0", close: override?.[i] ?? (100_000 + i * 10).toFixed(2), volume: 1 })),
+        more_candles: false,
+      });
+      const source = (btc: unknown, eth: unknown) => ({
+        fetchMarkCandles: async (id: string) => ({ status: "OK" as const, json: id === "BTC-USD-PERP" ? btc : eth, fetchedAt: now }),
+        fetchFundingRates: async () => ({ status: "FAILED" as const, reason: "HTTP_STATUS" as const }),
+      });
+      let now = start + 72 * H + 30 * 60_000;
+      const repo = store();
+      const both = ["BTC-USD-PERP", "ETH-USD-PERP"] as const;
+      const first = await runFuturesShadowTick({ source: source(candleJson(73), candleJson(73)), store: repo, now: () => now, instruments: both });
+      expect(first.outcome).toBe("OK");
+      expect(first.instruments["ETH-USD-PERP"]).toMatchObject({ barsInserted: 72, predictionsInserted: 24, scoresInserted: 20 });
+      now += H;
+      const second = await runFuturesShadowTick({ source: source(candleJson(74, { 3: "1.00" }), candleJson(74)), store: repo, now: () => now, instruments: both });
+      expect(second.outcome).toBe("PARTIAL");
+      expect(second.instruments["BTC-USD-PERP"].status).toMatch(/MARKET_DATA_REVISION/);
+      expect(second.instruments["ETH-USD-PERP"]).toMatchObject({ barsInserted: 1, predictionsInserted: 1 });
+      await repo.runExclusive(async (session) => {
+        expect((await session.loadBars("BTC-USD-PERP", start)).length).toBe(72);
+        expect((await session.loadBars("ETH-USD-PERP", start)).length).toBe(73);
+      });
+      const status = await repo.loadShadowStatus(now);
+      expect(status.lastRun?.outcome).toBe("PARTIAL");
     });
 
     it("keeps market and shadow tables append-only and closed to client roles", async () => {
