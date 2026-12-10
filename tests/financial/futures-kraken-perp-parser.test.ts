@@ -1,7 +1,10 @@
+import { parseKrakenJsonText } from "@/infrastructure/futures/kraken-perp-transport";
+import { RECORDED_CANDLES_BODY, RECORDED_CANDLES_FETCHED_AT, RECORDED_FUNDING_BODY, RECORDED_FUNDING_FETCHED_AT } from "../fixtures/futures/kraken-recorded-responses";
 import { describe, expect, it } from "vitest";
 import {
   KRAKEN_PERP_SYMBOLS,
   parseKrakenFundingRates,
+  KRAKEN_FUNDING_LOOKBACK_MS,
   parseKrakenMarkCandles,
   parseSignedDecimal,
 } from "@/application/futures/kraken-perp-parser";
@@ -87,9 +90,45 @@ describe("parseKrakenFundingRates", () => {
     expect(result.status === "OK" && result.events.map((event) => event.fundingTime)).toEqual([T0 + 9 * H, T0 + 10 * H]);
   });
 
-  it("reports funding unavailable when the spacing is not constant", () => {
+  it("keeps funding when Kraken skipped an hour; the missing slot falls back in scoring", () => {
     const json = { result: "success", rates: [rate(T0, "0"), rate(T0 + H, "0"), rate(T0 + 4 * H, "0")] };
+    const result = parseKrakenFundingRates(json, { instrumentId: "BTC-USD-PERP", fetchedAt });
+    expect(result.status === "OK" && result.events.map((event) => event.fundingTime)).toEqual([T0 + H, T0 + 2 * H, T0 + 5 * H]);
+  });
+
+  it("reports funding unavailable when the gaps are not whole multiples of the spacing", () => {
+    const json = { result: "success", rates: [rate(T0, "0"), rate(T0 + 2 * H, "0"), rate(T0 + 5 * H, "0")] };
     expect(parseKrakenFundingRates(json, { instrumentId: "BTC-USD-PERP", fetchedAt }).status).toBe("UNAVAILABLE");
+  });
+
+  it("reads exponent and integer rates exactly", () => {
+    const json = { result: "success", rates: [rate(T0, "1.64e-5"), rate(T0 + H, 0), rate(T0 + 2 * H, "-2E-6")] };
+    const result = parseKrakenFundingRates(json, { instrumentId: "BTC-USD-PERP", fetchedAt });
+    expect(result.status === "OK" && result.events.map((event) => event.ratePpm)).toEqual([16n, 0n, -2n]);
+  });
+
+  it("keeps only the recent window of a year-long history", () => {
+    const late = T0 + 500 * H;
+    const rates = Array.from({ length: 500 }, (_, i) => rate(T0 + i * H, "0.000001"));
+    const result = parseKrakenFundingRates({ result: "success", rates }, { instrumentId: "BTC-USD-PERP", fetchedAt: late });
+    expect(result.status).toBe("OK");
+    const events = result.status === "OK" ? result.events : [];
+    expect(events.length).toBe(KRAKEN_FUNDING_LOOKBACK_MS / H + 1);
+    expect(events[0].fundingTime).toBe(late - KRAKEN_FUNDING_LOOKBACK_MS);
+  });
+
+  it("parses a recorded real Kraken funding response read through the transport's decoder", () => {
+    const json = parseKrakenJsonText(RECORDED_FUNDING_BODY);
+    const result = parseKrakenFundingRates(json, { instrumentId: "BTC-USD-PERP", fetchedAt: RECORDED_FUNDING_FETCHED_AT });
+    expect(result.status).toBe("OK");
+    const events = result.status === "OK" ? result.events : [];
+    expect(events.length).toBe(29); // the 22:00 period had not ended at 22:37
+    expect(events.at(-1)).toEqual({ instrumentId: "BTC-USD-PERP", fundingTime: Date.parse("2026-12-10T22:00:00Z"), ratePpm: 14n });
+  });
+
+  it("parses a recorded real Kraken candle response and drops the open candle", () => {
+    const result = parseKrakenMarkCandles(parseKrakenJsonText(RECORDED_CANDLES_BODY), { instrumentId: "BTC-USD-PERP", fetchedAt: RECORDED_CANDLES_FETCHED_AT });
+    expect(result.status === "OK" && [result.bars.length, result.droppedUnclosed, result.bars.at(-1)!.closePriceAtoms]).toEqual([5, 1, 4733049n]);
   });
 
   it("reports funding unavailable with fewer than two rates", () => {
@@ -98,7 +137,7 @@ describe("parseKrakenFundingRates", () => {
 
   it.each([
     ["a failed result", { result: "error", rates: [] }],
-    ["an exponent rate", { result: "success", rates: [rate(T0, "1e-5"), rate(T0 + H, "0")] }],
+    ["a fractional JSON number that bypassed the exact decoder", { result: "success", rates: [rate(T0, 1.5e-5), rate(T0 + H, "0")] }],
     ["a bad timestamp", { result: "success", rates: [{ timestamp: "yesterday", relativeFundingRate: "0" }, rate(T0 + H, "0")] }],
   ])("rejects %s", (_label, json) => {
     expect(parseKrakenFundingRates(json, { instrumentId: "BTC-USD-PERP", fetchedAt }).status).toBe("INVALID");
