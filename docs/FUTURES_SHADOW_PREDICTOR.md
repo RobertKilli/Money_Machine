@@ -37,6 +37,28 @@ is shown in the advanced dashboard. The delay does not matter for a 4-hour signa
 on hourly bars, but it would for leveraged positions: F3 needs minute-level mark
 monitoring outside GitHub Actions before any paper position is opened.
 
+## Scheduling
+
+GitHub's `schedule` trigger is best effort: it skipped this job for hours on its
+first night, and the paper worker's 5-minute schedule fires about twice a day. The
+reliable clock is Supabase `pg_cron`. The job `futures-shadow-dispatch` runs at :01
+every hour and calls GitHub's `workflow_dispatch` API for
+`futures-shadow-schedule.yml` through `pg_net`. A dispatched run starts within
+about a minute. The GitHub `schedule` trigger is kept as a harmless fallback: a
+second run in the same hour adds nothing new.
+
+- **Token:** a fine-grained GitHub token limited to this repository, with
+  Actions read and write only, stored by the owner in Supabase Vault as
+  `github_actions_dispatch_token`. It is never in the repo. Without it, the
+  clock does nothing.
+- **Kill switch:** set `MM_FUTURES_SHADOW_ENABLED` to anything but `true`.
+  Dispatched runs are then skipped.
+- **Stop the clock:** `select cron.unschedule('futures-shadow-dispatch');`
+- **Check the clock:**
+  `select * from cron.job_run_details order by start_time desc limit 5;`
+  and `select status_code, created from net._http_response order by created desc limit 5;`
+  (204 = dispatched).
+
 ## Local demo
 
 ```sh
