@@ -543,6 +543,13 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       expect(btc.scoreboardLive.total).toBeLessThan(btc.scoreboardAll.total); // the earlier v1 LIVE rows stay out of the gate
     });
 
+    it("creates the shadow dispatch clock function, closed to client roles", async () => {
+      const [row] = await sql<{ anon: boolean; authenticated: boolean }[]>`
+        select has_function_privilege('anon', 'public.dispatch_futures_shadow_tick()', 'execute') as anon,
+               has_function_privilege('authenticated', 'public.dispatch_futures_shadow_tick()', 'execute') as authenticated`;
+      expect(row).toEqual({ anon: false, authenticated: false });
+    });
+
     it("keeps market and shadow tables append-only and closed to client roles", async () => {
       await expect(sql`update public.perp_market_bars set close_original = 'x'`).rejects.toThrow(/append-only/);
       for (const table of ["perp_market_bars", "perp_funding_rates", "perp_shadow_runs", "perp_shadow_predictions", "perp_shadow_scores"]) {

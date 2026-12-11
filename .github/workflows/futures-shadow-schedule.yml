@@ -1,6 +1,8 @@
 name: Scheduled futures SHADOW tick
 
 on:
+  # Best effort only. The reliable clock is Supabase pg_cron dispatching this workflow at :01
+  # (see docs/FUTURES_SHADOW_PREDICTOR.md, "Scheduling").
   schedule:
     - cron: "7 * * * *"
   workflow_dispatch:
