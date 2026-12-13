@@ -9,7 +9,6 @@ import {
   countMissingMinutes,
 } from "@/domain/futures/mark-monitor";
 
-const MIN = 60_000;
 const at = (h: number, m: number, s = 0, ms = 0) => Date.UTC(2026, 11, 13, h, m, s, ms);
 
 describe("mark monitor rules", () => {

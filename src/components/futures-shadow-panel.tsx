@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { FuturesShadowInstrumentView, FuturesShadowScoreboardView, FuturesShadowStatusReadModel } from "@/application/futures/futures-shadow-status";
+import type { FuturesMarkMonitorView, FuturesShadowInstrumentView, FuturesShadowScoreboardView, FuturesShadowStatusReadModel } from "@/application/futures/futures-shadow-status";
 
 export type FuturesView = "NYBEGYNNER" | "AVANSERT";
 export const FUTURES_VIEW_STORAGE_KEY = "mm.futures.view";
@@ -128,6 +128,16 @@ function ViewSwitch({ view, onChange }: { view: FuturesView; onChange?: (view: F
   return <div role="group" aria-label="Visning" className="flex gap-2">{button("NYBEGYNNER", "Nybegynner")}{button("AVANSERT", "Avansert")}</div>;
 }
 
+function markMonitorText(row: FuturesMarkMonitorView): string {
+  if (row.status === "NO_DATA" || row.ageSeconds === null) return "Ingen minuttpris ennå";
+  return `Minuttpris: ${row.status}, ${row.ageSeconds} s gammel, ${row.missingMinutesLastHour} minutter mangler siste time`;
+}
+
+function MarkMonitorLines({ rows }: { rows: readonly FuturesMarkMonitorView[] }) {
+  if (rows.length === 0) return null;
+  return <ul className="space-y-1 text-xs text-[var(--muted)]">{rows.map((row) => <li key={row.instrumentId}>{row.instrumentId} · {markMonitorText(row)}</li>)}</ul>;
+}
+
 export function FuturesShadowPanelView({ model, view, onViewChange }: { model: FuturesShadowStatusReadModel; view: FuturesView; onViewChange?: (view: FuturesView) => void }) {
   return <div className="space-y-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -136,6 +146,7 @@ export function FuturesShadowPanelView({ model, view, onViewChange }: { model: F
     </div>
     <SimulationNotice />
     {view === "AVANSERT" && <p className="text-xs text-[var(--muted)]">Last run: {model.lastRun ? `${model.lastRun.outcome} · ${model.lastRun.startedAt}` : "none"} · generated {model.generatedAt}</p>}
+    {view === "AVANSERT" && <MarkMonitorLines rows={model.markMonitor} />}
     <div className="grid gap-6 lg:grid-cols-2">
       {model.instruments.map((instrument) => view === "NYBEGYNNER"
         ? <NewbieCard key={instrument.instrumentId} view={instrument} />

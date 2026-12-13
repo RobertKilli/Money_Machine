@@ -6,6 +6,15 @@ export interface FuturesShadowStatusReadModel {
   readonly generatedAt: string;
   readonly lastRun: null | { readonly startedAt: string; readonly finishedAt: string | null; readonly outcome: ShadowRunOutcome | "RUNNING" };
   readonly instruments: readonly FuturesShadowInstrumentView[];
+  /** Per-minute mark-price health (perp-mark-monitor/v1). Shown in the advanced view only. */
+  readonly markMonitor: readonly FuturesMarkMonitorView[];
+}
+
+export interface FuturesMarkMonitorView {
+  readonly instrumentId: string;
+  readonly status: "FRESH" | "STALE" | "NO_DATA";
+  readonly ageSeconds: number | null;
+  readonly missingMinutesLastHour: number;
 }
 
 export interface FuturesShadowInstrumentView {
