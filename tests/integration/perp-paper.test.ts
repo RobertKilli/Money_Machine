@@ -551,6 +551,21 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
       expect(row).toEqual({ anon: false, authenticated: false });
     });
 
+    it("creates the mark monitor dispatch function, closed to client roles", async () => {
+      const [row] = await sql<{ anon: boolean; authenticated: boolean }[]>`
+        select has_function_privilege('anon', 'public.dispatch_perp_mark_monitor()', 'execute') as anon,
+               has_function_privilege('authenticated', 'public.dispatch_perp_mark_monitor()', 'execute') as authenticated`;
+      expect(row).toEqual({ anon: false, authenticated: false });
+      // Without the Vault secret the function does nothing. The local database has no Vault, so a rolled-back stub stands in.
+      const outcome = await sql.begin(async (tx) => {
+        await tx.unsafe("create schema vault");
+        await tx.unsafe("create view vault.decrypted_secrets as select null::text as name, null::text as decrypted_secret where false");
+        const [called] = await tx<{ id: string | null }[]>`select public.dispatch_perp_mark_monitor()::text as id`;
+        throw Object.assign(new Error("rollback"), { id: called.id });
+      }).catch((error: Error & { id?: string | null }) => error);
+      expect((outcome as { id?: string | null }).id).toBeNull();
+    });
+
     it("creates perp_mark_ticks closed to client roles", async () => {
       const [table] = await sql<{ rls: boolean }[]>`select relrowsecurity as rls from pg_class where oid = 'public.perp_mark_ticks'::regclass`;
       expect(table.rls).toBe(true);
