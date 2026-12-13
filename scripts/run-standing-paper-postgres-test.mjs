@@ -206,6 +206,12 @@ try {
     "runs a tick end to end, keeping one instrument's revision out of the other's writes",
     "stores a LIVE prediction's observed time and its v2 score, and counts only those in the gate",
     "creates the shadow dispatch clock function, closed to client roles",
+    "creates the mark monitor dispatch function, closed to client roles",
+    "creates perp_mark_ticks closed to client roles",
+    "perp_mark_ticks is append only",
+    "rejects a non-positive price or a wrong instrument",
+    "insert is idempotent",
+    "loadMarkHealth reports FRESH, STALE and NO_DATA",
     "keeps market and shadow tables append-only and closed to client roles",
   ];
   const preCycleCases = [

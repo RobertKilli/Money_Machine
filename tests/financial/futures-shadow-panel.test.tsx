@@ -13,7 +13,7 @@ const emptyBoard: FuturesShadowScoreboardView = {
 };
 
 const empty: FuturesShadowStatusReadModel = {
-  mode: "SHADOW", generatedAt: "2026-12-10T12:00:00.000Z", lastRun: null,
+  mode: "SHADOW", generatedAt: "2026-12-10T12:00:00.000Z", lastRun: null, markMonitor: [],
   instruments: ["BTC-USD-PERP", "ETH-USD-PERP"].map((instrumentId) => ({
     instrumentId, latestMark: null, freshness: "NONE", latestPrediction: null, recent: [], scoreboardLive: emptyBoard, scoreboardAll: emptyBoard,
   })),
@@ -96,5 +96,32 @@ describe("futures shadow panel", () => {
     const response = await GET();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(full);
+  });
+});
+
+describe("mark monitor health line", () => {
+  const withHealth = (markMonitor: FuturesShadowStatusReadModel["markMonitor"]): FuturesShadowStatusReadModel => ({ ...full, markMonitor });
+
+  it("shows a FRESH instrument with its age and missing minutes in the advanced view", () => {
+    const html = renderToStaticMarkup(<FuturesShadowPanelView model={withHealth([{ instrumentId: "BTC-USD-PERP", status: "FRESH", ageSeconds: 74, missingMinutesLastHour: 0 }])} view="AVANSERT" />);
+    expect(html).toContain("BTC-USD-PERP");
+    expect(html).toContain("Minuttpris: FRESH, 74 s gammel, 0 minutter mangler siste time");
+  });
+
+  it("shows STALE plainly", () => {
+    const html = renderToStaticMarkup(<FuturesShadowPanelView model={withHealth([{ instrumentId: "ETH-USD-PERP", status: "STALE", ageSeconds: 312, missingMinutesLastHour: 5 }])} view="AVANSERT" />);
+    expect(html).toContain("Minuttpris: STALE, 312 s gammel, 5 minutter mangler siste time");
+  });
+
+  it("says there is no minute price yet, never FRESH, when there is no data", () => {
+    const html = renderToStaticMarkup(<FuturesShadowPanelView model={withHealth([{ instrumentId: "BTC-USD-PERP", status: "NO_DATA", ageSeconds: null, missingMinutesLastHour: 60 }])} view="AVANSERT" />);
+    expect(html).toContain("Ingen minuttpris ennå");
+    expect(html).not.toContain("Minuttpris: FRESH");
+  });
+
+  it("does not show the line in the newbie view", () => {
+    const html = renderToStaticMarkup(<FuturesShadowPanelView model={withHealth([{ instrumentId: "BTC-USD-PERP", status: "FRESH", ageSeconds: 10, missingMinutesLastHour: 0 }])} view="NYBEGYNNER" />);
+    expect(html).not.toContain("Minuttpris");
+    expect(html).not.toContain("Ingen minuttpris");
   });
 });

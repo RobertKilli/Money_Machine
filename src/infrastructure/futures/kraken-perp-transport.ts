@@ -1,5 +1,6 @@
 import "server-only";
 import { request as httpsRequest } from "node:https";
+import { parseKrakenJsonText } from "@/application/futures/kraken-json";
 import { KRAKEN_PERP_SYMBOLS } from "@/application/futures/kraken-perp-parser";
 import type { DirectionalInstrumentId } from "@/domain/futures/policies";
 
@@ -11,15 +12,7 @@ export const KRAKEN_PERP_MAX_BODY_BYTES = 256 * 1024;
 /** Kraken returns a year of hourly funding (about 1 MiB) with no range parameter. */
 export const KRAKEN_PERP_FUNDING_MAX_BODY_BYTES = 2 * 1024 * 1024;
 
-/**
- * JSON.parse that keeps every number written with a fraction or exponent as its exact source text, so decimals such as
- * funding rates never pass through binary floating point. Plain integers (timestamps) stay numbers.
- */
-export function parseKrakenJsonText(text: string): unknown {
-  const reviver = (_key: string, value: unknown, context?: { source?: string }) =>
-    typeof value === "number" && typeof context?.source === "string" && /[.eE]/.test(context.source) ? context.source : value;
-  return JSON.parse(text, reviver as (key: string, value: unknown) => unknown) as unknown;
-}
+export { parseKrakenJsonText };
 export const KRAKEN_PERP_CONNECT_TIMEOUT_MS = 2_000;
 export const KRAKEN_PERP_TOTAL_TIMEOUT_MS = 5_000;
 export const KRAKEN_PERP_MIN_INTERVAL_MS = 1_000;

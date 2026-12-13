@@ -7,6 +7,7 @@ import { PerpPaperRepository } from "@/infrastructure/postgres/perp-paper-reposi
 import { runFuturesShadowTick } from "@/application/futures/run-futures-shadow-tick";
 import { observedEntryMinute, scoreObservedPrediction, scorePrediction } from "@/domain/futures/directional-scoring";
 import { PerpMarketRepository } from "@/infrastructure/postgres/perp-market-repository";
+import { insertMarkTicks, loadMarkHealth } from "@/infrastructure/postgres/perp-mark-tick-repository";
 import { predictDirection } from "@/domain/futures/directional-signal";
 import { barsFromCloses } from "../fixtures/futures/mark-bar-fixtures";
 
@@ -548,6 +549,68 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
         select has_function_privilege('anon', 'public.dispatch_futures_shadow_tick()', 'execute') as anon,
                has_function_privilege('authenticated', 'public.dispatch_futures_shadow_tick()', 'execute') as authenticated`;
       expect(row).toEqual({ anon: false, authenticated: false });
+    });
+
+    it("creates the mark monitor dispatch function, closed to client roles", async () => {
+      const [row] = await sql<{ anon: boolean; authenticated: boolean }[]>`
+        select has_function_privilege('anon', 'public.dispatch_perp_mark_monitor()', 'execute') as anon,
+               has_function_privilege('authenticated', 'public.dispatch_perp_mark_monitor()', 'execute') as authenticated`;
+      expect(row).toEqual({ anon: false, authenticated: false });
+      // Without the Vault secret the function does nothing. The local database has no Vault, so a rolled-back stub stands in.
+      const outcome = await sql.begin(async (tx) => {
+        await tx.unsafe("create schema vault");
+        await tx.unsafe("create view vault.decrypted_secrets as select null::text as name, null::text as decrypted_secret where false");
+        const [called] = await tx<{ id: string | null }[]>`select public.dispatch_perp_mark_monitor()::text as id`;
+        throw Object.assign(new Error("rollback"), { id: called.id });
+      }).catch((error: Error & { id?: string | null }) => error);
+      expect((outcome as { id?: string | null }).id).toBeNull();
+    });
+
+    it("creates perp_mark_ticks closed to client roles", async () => {
+      const [table] = await sql<{ rls: boolean }[]>`select relrowsecurity as rls from pg_class where oid = 'public.perp_mark_ticks'::regclass`;
+      expect(table.rls).toBe(true);
+      for (const role of ["anon", "authenticated"]) {
+        await expect(sql.begin(async (tx) => {
+          await tx`set local role ${tx.unsafe(role)}`;
+          return tx`select 1 from public.perp_mark_ticks limit 1`;
+        })).rejects.toThrow(/permission denied/);
+      }
+    });
+
+    it("perp_mark_ticks is append only", async () => {
+      const minute = new Date(Date.UTC(2026, 11, 13, 12, 0));
+      await sql`insert into public.perp_mark_ticks (instrument_id, minute_open_time, mark_price_atoms, price_scale) values ('BTC-USD-PERP', ${minute}, 4754716, 2) on conflict do nothing`;
+      await expect(sql`update public.perp_mark_ticks set mark_price_atoms = 1`).rejects.toThrow(/append-only/);
+      await expect(sql`delete from public.perp_mark_ticks`).rejects.toThrow(/append-only/);
+    });
+
+    it("rejects a non-positive price or a wrong instrument", async () => {
+      const minute = new Date(Date.UTC(2026, 11, 13, 12, 1));
+      await expect(sql`insert into public.perp_mark_ticks (instrument_id, minute_open_time, mark_price_atoms, price_scale) values ('BTC-USD-PERP', ${minute}, 0, 2)`).rejects.toThrow();
+      await expect(sql`insert into public.perp_mark_ticks (instrument_id, minute_open_time, mark_price_atoms, price_scale) values ('DOGE-USD-PERP', ${minute}, 1, 2)`).rejects.toThrow();
+      await expect(sql`insert into public.perp_mark_ticks (instrument_id, minute_open_time, mark_price_atoms, price_scale) values ('BTC-USD-PERP', ${minute}, 1, 3)`).rejects.toThrow();
+    });
+
+    it("insert is idempotent", async () => {
+      const tick = { instrumentId: "ETH-USD-PERP" as const, minuteOpenTime: Date.UTC(2026, 11, 13, 13, 0), priceAtoms: 310_012n, priceScale: 2 };
+      expect(await insertMarkTicks(sql, [tick])).toBe(1);
+      expect(await insertMarkTicks(sql, [tick])).toBe(0);
+      expect(await insertMarkTicks(sql, [])).toBe(0);
+    });
+
+    it("loadMarkHealth reports FRESH, STALE and NO_DATA", async () => {
+      const base = Date.UTC(2026, 11, 14, 8, 0);
+      const ticks = [0, 1, 2, 4].map((i) => ({ instrumentId: "BTC-USD-PERP" as const, minuteOpenTime: base + i * 60_000, priceAtoms: 4_754_716n + BigInt(i), priceScale: 2 }));
+      await insertMarkTicks(sql, ticks);
+      // newest BTC minute opens 08:04 and closes 08:05; ETH has no ticks on this day-window, but may on others, so look at BTC only.
+      const fresh = (await loadMarkHealth(sql, base + 5 * 60_000 + 60_000)).find((row) => row.instrumentId === "BTC-USD-PERP")!;
+      expect(fresh).toMatchObject({ status: "FRESH", ageMs: 60_000, latestPriceAtoms: "4754720", priceScale: 2 });
+      const stale = (await loadMarkHealth(sql, base + 5 * 60_000 + 180_001)).find((row) => row.instrumentId === "BTC-USD-PERP")!;
+      expect(stale.status).toBe("STALE");
+      expect(fresh.missingMinutesLastHour).toBeGreaterThan(0);
+      const none = await loadMarkHealth(sql, Date.UTC(2020, 0, 1));
+      expect(none.map((row) => row.status)).toEqual(["NO_DATA", "NO_DATA"]);
+      expect(none.every((row) => row.latestPriceAtoms === null && row.ageMs === null)).toBe(true);
     });
 
     it("keeps market and shadow tables append-only and closed to client roles", async () => {

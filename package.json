@@ -35,7 +35,8 @@
     "m5:coinbase:smoke": "tsx --tsconfig scripts/tsconfig.json scripts/m5-coinbase-smoke.ts",
     "sec:edgar:8k:dry-run": "tsx --tsconfig scripts/tsconfig.json scripts/sec-edgar-8k-smoke-dry-run.ts",
     "sec:edgar:8k:local-smoke": "tsx --tsconfig scripts/tsconfig.json scripts/sec-edgar-8k-local-smoke.ts",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "edge:build:mark-monitor": "node scripts/build-perp-mark-monitor.mjs"
   },
   "repository": {
     "type": "git",
@@ -64,14 +65,15 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.3.4",
+    "fast-glob": "file:vendor/next-root-glob",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.3.3",
     "tsx": "4.19.4",
     "typescript": "^5.9.3",
-    "vitest": "^5.0.0",
-    "fast-glob": "file:vendor/next-root-glob"
+    "vitest": "^5.0.0"
   },
   "overrides": {
     "@next/eslint-plugin-next": {

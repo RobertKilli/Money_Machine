@@ -2,6 +2,7 @@ import postgres, { type Sql, type TransactionSql } from "postgres";
 import { FUTURES_SHADOW_FRESH_MS, FUTURES_SHADOW_RECENT_LIMIT, type FuturesShadowPredictionView, type FuturesShadowScoreboardView, type FuturesShadowStatusReadModel } from "@/application/futures/futures-shadow-status";
 import { KRAKEN_PERP_PARSER_VERSION, type StoredMarkBar } from "@/application/futures/kraken-perp-parser";
 import type { PredictionMode, ShadowRunOutcome, ShadowStore, ShadowStoreSession, StoredPrediction } from "@/application/futures/shadow-store";
+import { loadMarkHealth } from "@/infrastructure/postgres/perp-mark-tick-repository";
 import { buildScoreboard, F1_GATE_MIN_SCORED_DIRECTIONAL, type DirectionalScoreboard } from "@/domain/futures/directional-scoreboard";
 import type { ScoredPrediction } from "@/domain/futures/directional-scoring";
 import type { DirectionalPrediction } from "@/domain/futures/directional-signal";
@@ -224,6 +225,10 @@ export class PerpMarketRepository implements ShadowStore {
         generatedAt: new Date(now).toISOString(),
         lastRun: run ? Object.freeze({ startedAt: run.started_at.toISOString(), finishedAt: run.finished_at?.toISOString() ?? null, outcome: run.outcome ?? "RUNNING" as const }) : null,
         instruments: Object.freeze(instruments),
+        markMonitor: Object.freeze((await loadMarkHealth(tx, now)).map((row) => Object.freeze({
+          instrumentId: row.instrumentId, status: row.status,
+          ageSeconds: row.ageMs === null ? null : Math.floor(row.ageMs / 1000), missingMinutesLastHour: row.missingMinutesLastHour,
+        }))),
       });
     }) as Promise<FuturesShadowStatusReadModel>;
   }

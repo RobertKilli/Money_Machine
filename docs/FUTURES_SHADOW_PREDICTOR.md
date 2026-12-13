@@ -75,3 +75,48 @@ A live data adapter (pending approval of the source in
 [the data-source review](FUTURES_PERP_DATA_SOURCE_QUALIFICATION.md) and an
 explicit go-ahead for a run), a stored prediction log, and a dashboard view come
 in a later plan.
+
+## Minute monitor (perp-mark-monitor/v1)
+
+The hourly shadow job cannot watch leveraged positions. F3 needs a mark price for every
+minute, so a second, separate monitor stores one exact mark price per minute per
+instrument in `perp_mark_ticks`. It never opens a position and never uses a private
+endpoint or a key.
+
+- **What runs:** `pg_cron` calls the Edge Function `perp-mark-monitor` every minute
+  through `pg_net`. The function fetches the last 10 closed one-minute mark candles from
+  Kraken, parses them with the same exact parser as the shadow job, and inserts them with
+  `on conflict do nothing`. Re-fetching 10 minutes heals gaps up to 10 minutes. A minute
+  that is open, absent or invalid is never stored and never filled in.
+- **Code:** `src/domain/futures/mark-monitor.ts` (rules), `src/application/futures/run-mark-monitor-tick.ts`
+  (tick), `src/infrastructure/postgres/perp-mark-tick-repository.ts` (storage and health),
+  `scripts/edge/*` (handler, Kraken fetch, entry). The deployed file
+  `supabase/functions/perp-mark-monitor/index.ts` is generated: rebuild it with
+  `npm run edge:build:mark-monitor`; a test fails if it is out of date.
+- **Health:** the advanced view shows one line per instrument: `FRESH`, `STALE` (the newest
+  minute closed more than 3 minutes ago) or `Ingen minuttpris ennå`, plus how many of the
+  last 60 minutes are missing.
+- **Rule for F3:** the paper engine must not open a position, and must not report one as
+  valued, unless the newest tick is `FRESH`. Otherwise it says "no fresh price" and does nothing.
+
+### Turning it on (four separate approvals, in this order)
+
+1. Apply `supabase/migrations/20261213200000_perp_mark_ticks.sql` to Money_Machine.
+2. Deploy the Edge Function `perp-mark-monitor` from `supabase/functions/perp-mark-monitor/index.ts`
+   with `verify_jwt` off (pg_net sends no JWT; the function checks its own secret).
+3. The owner picks a long random string and stores it in the Supabase SQL editor:
+   `select vault.create_secret('<the string>', 'mark_monitor_secret');`
+   It is never given to the assistant and never put in the repo.
+4. Apply `supabase/migrations/20261213210000_perp_mark_monitor_clock.sql`, which creates
+   `public.dispatch_perp_mark_monitor()` and schedules the job `perp-mark-monitor` every minute.
+
+Record each applied migration in `supabase_migrations.schema_migrations` with one row, as for the
+earlier migrations. Never run `supabase db push`.
+
+### Checking and stopping
+
+- Dispatches: `select status_code, created from net._http_response order by created desc limit 5;`
+  (200 = ran, 401 = wrong secret, 503 = secret missing in Vault).
+- Cron: `select * from cron.job_run_details where command like '%perp_mark_monitor%' order by start_time desc limit 5;`
+- Data: `select instrument_id, max(minute_open_time), count(*) from perp_mark_ticks group by 1;`
+- Stop the clock: `select cron.unschedule('perp-mark-monitor');`
