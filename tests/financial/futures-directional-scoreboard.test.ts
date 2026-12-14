@@ -72,3 +72,25 @@ describe("buildScoreboard", () => {
     expect(buildScoreboard(list).gateCriteriaMet).toBe(false);
   });
 });
+
+describe("countIndependentWindows", () => {
+  const H = 3_600_000;
+  const item = (hour: number, direction: "LONG" | "SHORT" | "FLAT" = "LONG", status: "SCORED" | "PENDING" = "SCORED") => ({
+    prediction: { decisionTimestamp: hour * H, direction } as never,
+    status, entryCloseTime: hour * H, exitCloseTime: null, grossBps: null, costBps: null, fundingBps: null, netBps: 0n, hit: false,
+  }) as never;
+
+  it("counts scored directional predictions at least one horizon apart", async () => {
+    const { countIndependentWindows } = await import("@/domain/futures/directional-scoreboard");
+    const hourly = Array.from({ length: 50 }, (_, hour) => item(hour));
+    expect(countIndependentWindows(hourly, 24)).toBe(3); // hours 0, 24, 48
+    expect(countIndependentWindows(hourly, 4)).toBe(13); // 0, 4, ... 48
+    expect(countIndependentWindows([], 24)).toBe(0);
+  });
+
+  it("ignores FLAT and pending predictions and does not depend on input order", async () => {
+    const { countIndependentWindows } = await import("@/domain/futures/directional-scoreboard");
+    const mixed = [item(30), item(0), item(10, "FLAT"), item(5, "LONG", "PENDING"), item(24)];
+    expect(countIndependentWindows(mixed, 24)).toBe(2); // 0 and 24; 30 is inside 24's window
+  });
+});

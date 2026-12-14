@@ -25,6 +25,36 @@ export const DIRECTIONAL_SIGNAL_PARAMS = Object.freeze({
   horizonBars: 4,
 });
 
+export const DIRECTIONAL_SIGNAL_VERSION_V2 = "directional-signal/v2" as const;
+export type DirectionalSignalVersion = typeof DIRECTIONAL_SIGNAL_VERSION | typeof DIRECTIONAL_SIGNAL_VERSION_V2;
+export interface DirectionalSignalParams {
+  readonly fastWindowBars: number;
+  readonly slowWindowBars: number;
+  readonly momentumWindowBars: number;
+  readonly minTrendBps: bigint;
+  readonly volatilityWindowBars: number;
+  readonly maxMeanAbsReturnBps: bigint;
+  readonly horizonBars: number;
+}
+
+/** v2 (pre-registered 2026-12-14, docs/superpowers/specs/2026-12-14-directional-signal-v2-design.md): a 24-hour hold. */
+export const DIRECTIONAL_SIGNAL_PARAMS_V2: DirectionalSignalParams = Object.freeze({
+  fastWindowBars: 24,
+  slowWindowBars: 96,
+  momentumWindowBars: 48,
+  minTrendBps: 40n,
+  volatilityWindowBars: 24,
+  maxMeanAbsReturnBps: 150n,
+  horizonBars: 24,
+});
+
+export interface DirectionalSignalConfig {
+  readonly version: DirectionalSignalVersion;
+  readonly params: DirectionalSignalParams;
+}
+export const DIRECTIONAL_SIGNAL_V1: DirectionalSignalConfig = Object.freeze({ version: DIRECTIONAL_SIGNAL_VERSION, params: DIRECTIONAL_SIGNAL_PARAMS });
+export const DIRECTIONAL_SIGNAL_V2: DirectionalSignalConfig = Object.freeze({ version: DIRECTIONAL_SIGNAL_VERSION_V2, params: DIRECTIONAL_SIGNAL_PARAMS_V2 });
+
 export const DIRECTIONAL_COST_PARAMS = Object.freeze({
   takerFeeBpsPerSide: 6n,
   halfSpreadBpsPerSide: 2n,

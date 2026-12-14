@@ -124,4 +124,22 @@ describe("mark monitor health line", () => {
     expect(html).not.toContain("Minuttpris");
     expect(html).not.toContain("Ingen minuttpris");
   });
+
+  it("shows the v2 (24-hour) scoreboard with independent windows in the advanced view only, and renders without it", () => {
+    const withV2: FuturesShadowStatusReadModel = {
+      ...full,
+      instruments: [{ ...btc, v2: { scoreboard: { ...emptyBoard, total: 9, pending: 4, scoredDirectional: 5, hits: 2, hitRateBps: "4000", sumNetBps: "-35", netExpectancyBps: "-7", maxDrawdownBps: "80" }, independentWindows: 2, horizonBars: 24, latestDirection: "SHORT", latestDecisionBarCloseTime: "2026-12-14T10:00:00.000Z" } }, empty.instruments[1]],
+    };
+    const advanced = renderToStaticMarkup(<FuturesShadowPanelView model={withV2} view="AVANSERT" />);
+    expect(advanced).toContain("v2 (24 t hold)");
+    expect(advanced).toContain("Uavhengige 24-timers vinduer");
+    expect(advanced).toContain("2 uavhengige");
+    expect(advanced).toContain("5 / 300");
+    expect(advanced).toContain("ikke avkreftet");
+    const newbie = renderToStaticMarkup(<FuturesShadowPanelView model={withV2} view="NYBEGYNNER" />);
+    expect(newbie).not.toContain("v2 (24 t hold)");
+    expect(renderToStaticMarkup(<FuturesShadowPanelView model={full} view="AVANSERT" />)).not.toContain("v2 (24 t hold)");
+    const missingTables = { ...full, instruments: [{ ...btc, v2: null }, empty.instruments[1]] };
+    expect(renderToStaticMarkup(<FuturesShadowPanelView model={missingTables} view="AVANSERT" />)).not.toContain("v2 (24 t hold)");
+  });
 });

@@ -15,10 +15,13 @@ class MemoryStore implements ShadowStore {
   funding = new Map<string, FundingEvent>();
   predictions = new Map<string, StoredPrediction>();
   scores = new Map<string, ScoredPrediction>();
+  predictionsV2 = new Map<string, StoredPrediction>();
+  scoresV2 = new Map<string, ScoredPrediction>();
   runs: { id: string; outcome?: string }[] = [];
+  failV2 = false;
 
   async runExclusive<T>(fn: (session: ShadowStoreSession) => Promise<T>): Promise<T> {
-    const snapshot = { bars: new Map(this.bars), funding: new Map(this.funding), predictions: new Map(this.predictions), scores: new Map(this.scores) };
+    const snapshot = { bars: new Map(this.bars), funding: new Map(this.funding), predictions: new Map(this.predictions), scores: new Map(this.scores), predictionsV2: new Map(this.predictionsV2), scoresV2: new Map(this.scoresV2) };
     try {
       return await fn(this.session());
     } catch (error) {
@@ -63,6 +66,18 @@ class MemoryStore implements ShadowStore {
       unscoredPredictions: async (instrumentId): Promise<readonly StoredPrediction[]> => [...this.predictions.entries()]
         .filter(([id, item]) => item.prediction.instrumentId === instrumentId && !this.scores.has(id)).map(([, item]) => item),
       insertScore: async (scored) => { this.scores.set(key(scored.prediction.instrumentId, scored.prediction.decisionBarCloseTime!), scored); },
+      predictedCloseTimesV2: async (instrumentId, since) => new Set([...this.predictionsV2.values()]
+        .filter((item) => item.prediction.instrumentId === instrumentId && item.prediction.decisionBarCloseTime! >= since)
+        .map((item) => item.prediction.decisionBarCloseTime!)),
+      insertPredictionV2: async (prediction, _runId, observedAt) => {
+        if (this.failV2) throw new Error("V2_STORE_DOWN: connect secret-host");
+        const id = key(prediction.instrumentId, prediction.decisionBarCloseTime!);
+        if (this.predictionsV2.has(id)) throw new Error("duplicate key");
+        this.predictionsV2.set(id, { prediction, mode: "LIVE", observedAt });
+      },
+      unscoredPredictionsV2: async (instrumentId): Promise<readonly StoredPrediction[]> => [...this.predictionsV2.entries()]
+        .filter(([id, item]) => item.prediction.instrumentId === instrumentId && !this.scoresV2.has(id)).map(([, item]) => item),
+      insertScoreV2: async (scored) => { this.scoresV2.set(key(scored.prediction.instrumentId, scored.prediction.decisionBarCloseTime!), scored); },
     };
   }
 
@@ -227,5 +242,58 @@ describe("runFuturesShadowTick", () => {
     expect(report.instruments["BTC-USD-PERP"].status).toBe("FETCH_FAILED:HTTP_STATUS");
     expect(store.bars.size).toBe(0);
     expect(store.runs.at(-1)?.outcome).toBe("FAILED");
+  });
+
+  describe("directional-signal/v2 phase", () => {
+    // 110 candles: bars 0..108 are closed at T0 + 108 h + 30 min + 1 h; hour 109 is still open.
+    const v2Now = T0 + 109 * H + 30 * 60_000;
+
+    it("predicts the newest live bar with a 24-hour horizon next to v1, and only with 97 contiguous bars", async () => {
+      const store = new MemoryStore();
+      const report = await tick(store, v2Now, { "BTC-USD-PERP": { candles: candlesJson(110) } });
+      expect(report.outcome).toBe("OK");
+      expect(store.predictionsV2.size).toBe(1);
+      const [item] = [...store.predictionsV2.values()];
+      expect(item.prediction.version).toBe("directional-signal/v2");
+      expect(item.prediction.horizonBars).toBe(24);
+      expect(item.observedAt).toBe(v2Now);
+      expect(store.count("BTC-USD-PERP", "LIVE")).toBe(1); // v1 unchanged
+      const thin = new MemoryStore();
+      await tick(thin, firstNow, { "BTC-USD-PERP": { candles: candlesJson(73) } });
+      expect(thin.predictionsV2.size).toBe(0);
+      expect(thin.count("BTC-USD-PERP")).toBe(24);
+    });
+
+    it("adds nothing on a repeat tick and one more an hour later", async () => {
+      const store = new MemoryStore();
+      await tick(store, v2Now, { "BTC-USD-PERP": { candles: candlesJson(110) } });
+      await tick(store, v2Now, { "BTC-USD-PERP": { candles: candlesJson(110) } });
+      expect(store.predictionsV2.size).toBe(1);
+      await tick(store, v2Now + H, { "BTC-USD-PERP": { candles: candlesJson(111) } });
+      expect(store.predictionsV2.size).toBe(2);
+    });
+
+    it("scores a v2 prediction from observed minute marks only after its 24-hour exit minute has settled", async () => {
+      const store = new MemoryStore();
+      await tick(store, v2Now, { "BTC-USD-PERP": { candles: candlesJson(110) } });
+      await tick(store, v2Now + 23 * H, { "BTC-USD-PERP": { candles: candlesJson(133) } });
+      expect(store.scoresV2.size).toBe(0);
+      await tick(store, v2Now + 25 * H, { "BTC-USD-PERP": { candles: candlesJson(135) } });
+      expect(store.scoresV2.size).toBe(1);
+      const [scored] = [...store.scoresV2.values()];
+      expect(scored.observed?.exitTime).toBe(scored.observed!.entryTime + 24 * H);
+      expect(scored.netBps).toBe(scored.grossBps! - scored.costBps! - scored.fundingBps!);
+    });
+
+    it("never lets a v2 failure change v1's outcome or data, and keeps raw error text out of the status", async () => {
+      const store = new MemoryStore();
+      store.failV2 = true;
+      const report = await tick(store, v2Now, { "BTC-USD-PERP": { candles: candlesJson(110) } });
+      expect(report.outcome).toBe("OK");
+      expect(store.count("BTC-USD-PERP", "LIVE")).toBe(1);
+      expect(report.instruments["BTC-USD-PERP"].status).toMatch(/^OK.*:V2_FAILED_V2_STORE_DOWN$/);
+      expect(report.instruments["BTC-USD-PERP"].status).not.toMatch(/secret-host/);
+      expect(store.predictionsV2.size).toBe(0);
+    });
   });
 });

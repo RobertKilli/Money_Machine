@@ -26,6 +26,17 @@ export interface FuturesShadowInstrumentView {
   readonly recent: readonly FuturesShadowPredictionView[];
   readonly scoreboardLive: FuturesShadowScoreboardView;
   readonly scoreboardAll: FuturesShadowScoreboardView;
+  /** directional-signal/v2 (24-hour hold). Null when its tables do not exist yet; absent in older fixtures. */
+  readonly v2?: FuturesShadowV2View | null;
+}
+
+export interface FuturesShadowV2View {
+  readonly scoreboard: FuturesShadowScoreboardView;
+  /** Scored directional predictions that do not share a holding period (the honest sample size). */
+  readonly independentWindows: number;
+  readonly horizonBars: number;
+  readonly latestDirection: "LONG" | "SHORT" | "FLAT" | null;
+  readonly latestDecisionBarCloseTime: string | null;
 }
 
 export interface FuturesShadowPredictionView {

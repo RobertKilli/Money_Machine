@@ -17,6 +17,7 @@ function closedMinuteOpenTimes(nowMs, count) {
 }
 
 // src/domain/futures/policies.ts
+var DIRECTIONAL_SIGNAL_VERSION = "directional-signal/v1";
 var DIRECTIONAL_SCORING_VERSIONS = Object.freeze({
   barClose: "directional-scoring/v1",
   observed: "directional-scoring/v2"
@@ -31,6 +32,18 @@ var DIRECTIONAL_SIGNAL_PARAMS = Object.freeze({
   maxMeanAbsReturnBps: 150n,
   horizonBars: 4
 });
+var DIRECTIONAL_SIGNAL_VERSION_V2 = "directional-signal/v2";
+var DIRECTIONAL_SIGNAL_PARAMS_V2 = Object.freeze({
+  fastWindowBars: 24,
+  slowWindowBars: 96,
+  momentumWindowBars: 48,
+  minTrendBps: 40n,
+  volatilityWindowBars: 24,
+  maxMeanAbsReturnBps: 150n,
+  horizonBars: 24
+});
+var DIRECTIONAL_SIGNAL_V1 = Object.freeze({ version: DIRECTIONAL_SIGNAL_VERSION, params: DIRECTIONAL_SIGNAL_PARAMS });
+var DIRECTIONAL_SIGNAL_V2 = Object.freeze({ version: DIRECTIONAL_SIGNAL_VERSION_V2, params: DIRECTIONAL_SIGNAL_PARAMS_V2 });
 var DIRECTIONAL_COST_PARAMS = Object.freeze({
   takerFeeBpsPerSide: 6n,
   halfSpreadBpsPerSide: 2n,

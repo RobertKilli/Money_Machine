@@ -109,6 +109,10 @@ function AdvancedCard({ view }: { view: FuturesShadowInstrumentView }) {
       <Board title="LIVE, observed entry (gate)" board={view.scoreboardLive} />
       <Board title="LIVE + BACKFILL" board={view.scoreboardAll} />
     </div>
+    {view.v2 && <div className="mt-4">
+      <Board title="v2 (24 t hold), LIVE, observed entry" board={view.v2.scoreboard} />
+      <p className="mt-2 text-xs">Uavhengige 24-timers vinduer: {view.v2.independentWindows} uavhengige av {view.v2.scoreboard.scoredDirectional} avsluttede. Timevise spådommer overlapper, så porten betyr «ikke avkreftet ennå», aldri «bevist». Simulering.</p>
+    </div>}
     {view.recent.length > 0 && <div className="mt-4 overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead><tr><th>Decision bar close</th><th>Dir</th><th>Reason</th><th>Mode</th><th>Basis</th><th>Delay</th><th>Trend bps</th><th>Mom. bps</th><th>Vol bps</th><th>Net bps</th><th>Hit</th></tr></thead>
