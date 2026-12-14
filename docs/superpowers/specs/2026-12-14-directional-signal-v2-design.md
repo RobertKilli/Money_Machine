@@ -1,6 +1,6 @@
 # directional-signal/v2 — pre-registered hypothesis (design)
 
-Status: DRAFT for owner approval. Paper and shadow only. Nothing here opens a position.
+Status: approved by the owner's delegation (2026-12-14: "Ta det du mener er best"). Paper and shadow only. Nothing here opens a position.
 
 ## Why
 After 103 LIVE directional predictions scored with `directional-scoring/v2`, `directional-signal/v1` loses money
@@ -45,9 +45,10 @@ Time to 300 predictions: roughly 15 to 17 days after v2 starts, since the first 
 
 ## What changes in the code (for the plan, after approval)
 - Domain: `DIRECTIONAL_SIGNAL_PARAMS_V2`, `predictDirection` takes a params object; v1 behaviour and hashes unchanged.
-- Storage: `perp_shadow_predictions.signal_version` check allows `directional-signal/v2`; predictions and scores for
-  v2 are separate rows (primary key gets `signal_version`), so v1 history is never rewritten. Migration applied only
-  with the owner's explicit yes.
+- Storage (revised after reading the code): v2 gets its OWN tables, `perp_shadow_v2_predictions` and
+  `perp_shadow_v2_scores`, added by one migration (applied only with the owner's explicit yes). v1 tables, keys and
+  rows are not touched, so v1's gate history cannot be affected. v2 stores LIVE predictions only (no BACKFILL) and is
+  scored only from observed 1-minute marks (`directional-scoring/v2`).
 - Shadow run: one tick produces both versions; a v2 failure never blocks v1.
 - Dashboard (Avansert): a second scoreboard line per instrument, "v2 (24 t)". Newbie view unchanged.
 

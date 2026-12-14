@@ -2,9 +2,10 @@ import { createHash } from "node:crypto";
 import { barsAvailableAt, type MarkBar } from "./mark-bars";
 import {
   BAR_INTERVAL_MS,
-  DIRECTIONAL_SIGNAL_PARAMS,
-  DIRECTIONAL_SIGNAL_VERSION,
+  DIRECTIONAL_SIGNAL_V1,
   type DirectionalInstrumentId,
+  type DirectionalSignalConfig,
+  type DirectionalSignalVersion,
 } from "./policies";
 
 export type Direction = "LONG" | "SHORT" | "FLAT";
@@ -19,7 +20,7 @@ export type SignalReasonCode =
   | "STALE_DATA";
 
 export interface DirectionalPrediction {
-  readonly version: typeof DIRECTIONAL_SIGNAL_VERSION;
+  readonly version: DirectionalSignalVersion;
   readonly instrumentId: DirectionalInstrumentId;
   readonly decisionTimestamp: number;
   readonly decisionBarCloseTime: number | null;
@@ -47,13 +48,13 @@ function ratioBpsTowardZero(numerator: bigint, denominator: bigint): bigint {
   return (numerator * BPS) / denominator;
 }
 
-function hashInputs(instrumentId: string, decisionTimestamp: number, used: readonly MarkBar[]): string {
+function hashInputs(config: DirectionalSignalConfig, instrumentId: string, decisionTimestamp: number, used: readonly MarkBar[]): string {
   const params = Object.fromEntries(
-    Object.entries(DIRECTIONAL_SIGNAL_PARAMS).map(([key, value]) => [key, String(value)]),
+    Object.entries(config.params).map(([key, value]) => [key, String(value)]),
   );
   return createHash("sha256")
     .update(JSON.stringify({
-      version: DIRECTIONAL_SIGNAL_VERSION,
+      version: config.version,
       instrumentId,
       decisionTimestamp,
       params,
@@ -62,8 +63,9 @@ function hashInputs(instrumentId: string, decisionTimestamp: number, used: reado
     .digest("hex");
 }
 
-export function predictDirection(bars: readonly MarkBar[], decisionTimestamp: number): DirectionalPrediction {
-  const p = DIRECTIONAL_SIGNAL_PARAMS;
+/** `config` defaults to v1, so every existing caller and every stored v1 hash is unchanged. */
+export function predictDirection(bars: readonly MarkBar[], decisionTimestamp: number, config: DirectionalSignalConfig = DIRECTIONAL_SIGNAL_V1): DirectionalPrediction {
+  const p = config.params;
   const available = barsAvailableAt(bars, decisionTimestamp);
   const instrumentId = (available[0] ?? bars[0]).instrumentId;
   const latest = available.at(-1) ?? null;
@@ -75,7 +77,7 @@ export function predictDirection(bars: readonly MarkBar[], decisionTimestamp: nu
     metrics: { trendBps?: bigint; momentumBps?: bigint; meanAbsReturnBps?: bigint } = {},
   ): DirectionalPrediction =>
     Object.freeze({
-      version: DIRECTIONAL_SIGNAL_VERSION,
+      version: config.version,
       instrumentId,
       decisionTimestamp,
       decisionBarCloseTime: latest?.closeTime ?? null,
@@ -85,7 +87,7 @@ export function predictDirection(bars: readonly MarkBar[], decisionTimestamp: nu
       trendBps: metrics.trendBps ?? null,
       momentumBps: metrics.momentumBps ?? null,
       meanAbsReturnBps: metrics.meanAbsReturnBps ?? null,
-      inputHash: hashInputs(instrumentId, decisionTimestamp, used),
+      inputHash: hashInputs(config, instrumentId, decisionTimestamp, used),
     });
 
   if (latest === null || available.length < p.slowWindowBars + 1) return result("FLAT", "INSUFFICIENT_HISTORY");

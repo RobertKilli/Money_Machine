@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { predictDirection } from "@/domain/futures/directional-signal";
+import { DIRECTIONAL_SIGNAL_V2 } from "@/domain/futures/policies";
 import { price } from "@/domain/financial/price";
 import {
   barsFromCloses,
@@ -85,5 +86,41 @@ describe("predictDirection (directional-signal/v1)", () => {
     expect(p.direction).toBe("LONG");
     expect(p.decisionBarCloseTime).toBe(bars[48].closeTime);
     expect(p.inputHash).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe("predictDirection config (v1 unchanged, v2 added)", () => {
+  it("keeps the v1 input hash byte-identical after parameterization", () => {
+    const bars = risingSeries("BTC-USD-PERP", T0, 60);
+    expect(decideAtLast(bars).inputHash).toBe("7fc0a2e2005ba412fb455db58ed631b99230bdce00dbf5bd0e222279f4b518db");
+  });
+
+  it("v2 declares its own version, 24-hour horizon and parameters", () => {
+    expect(DIRECTIONAL_SIGNAL_V2.version).toBe("directional-signal/v2");
+    expect(DIRECTIONAL_SIGNAL_V2.params).toEqual({
+      fastWindowBars: 24, slowWindowBars: 96, momentumWindowBars: 48, minTrendBps: 40n,
+      volatilityWindowBars: 24, maxMeanAbsReturnBps: 150n, horizonBars: 24,
+    });
+  });
+
+  it("v2 needs 97 bars and then goes LONG on a steady uptrend with horizon 24", () => {
+    const short = risingSeries("BTC-USD-PERP", T0, 96);
+    expect(predictDirection(short, short[95].availableAt, DIRECTIONAL_SIGNAL_V2).reasonCode).toBe("INSUFFICIENT_HISTORY");
+    const bars = risingSeries("BTC-USD-PERP", T0, 140);
+    const p = predictDirection(bars, bars[139].availableAt, DIRECTIONAL_SIGNAL_V2);
+    expect(p.version).toBe("directional-signal/v2");
+    expect(p.direction).toBe("LONG");
+    expect(p.horizonBars).toBe(24);
+  });
+
+  it("v2 and v1 hash the same bars differently", () => {
+    const bars = risingSeries("BTC-USD-PERP", T0, 140);
+    const at = bars[139].availableAt;
+    expect(predictDirection(bars, at, DIRECTIONAL_SIGNAL_V2).inputHash).not.toBe(predictDirection(bars, at).inputHash);
+  });
+
+  it("v2 stays FLAT on a falling-then-flat market below the 40 bps trend floor", () => {
+    const bars = flatSeries("BTC-USD-PERP", T0, 140);
+    expect(predictDirection(bars, bars[139].availableAt, DIRECTIONAL_SIGNAL_V2).reasonCode).toBe("WEAK_TREND");
   });
 });
