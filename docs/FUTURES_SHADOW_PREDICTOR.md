@@ -120,3 +120,22 @@ earlier migrations. Never run `supabase db push`.
 - Cron: `select * from cron.job_run_details where command like '%perp_mark_monitor%' order by start_time desc limit 5;`
 - Data: `select instrument_id, max(minute_open_time), count(*) from perp_mark_ticks group by 1;`
 - Stop the clock: `select cron.unschedule('perp-mark-monitor');`
+
+## directional-signal/v2 (24-hour hold)
+
+Runs next to v1 in the same hourly tick, in its own sessions: a v2 failure never changes v1's outcome, status
+prefix or data (it only appends `:V2_FAILED_<code>` to that instrument's status). It stores LIVE predictions only
+(newest bar, same freshness rules as v1), needs 97 contiguous bars, and is scored from observed 1-minute marks after
+its 24-hour exit minute. Parameters and the hypothesis are fixed in `docs/FINANCIAL_POLICIES.md` section 12 and the
+design in `docs/superpowers/specs/2026-12-14-directional-signal-v2-design.md`.
+
+- **Tables:** `perp_shadow_v2_predictions`, `perp_shadow_v2_scores`, added by
+  `supabase/migrations/20261214120000_perp_shadow_v2_tables.sql`. Additive, append-only, closed to client roles.
+- **Turning it on:** apply that migration to Money_Machine (owner's explicit yes; record one row in
+  `supabase_migrations.schema_migrations`; never `supabase db push`). Do it before or right after this code reaches
+  main. Until then the tick records `:V2_FAILED_UNKNOWN` on each instrument's status and the dashboard shows no v2
+  section; nothing else is affected.
+- **Dashboard:** the advanced view shows a "v2 (24 t hold)" scoreboard with the number of independent 24-hour
+  windows. The newbie view is unchanged.
+- **Check:** `select instrument_id, count(*) from public.perp_shadow_v2_predictions group by 1;` should grow by one
+  per instrument per hour once there are 97 contiguous stored bars.

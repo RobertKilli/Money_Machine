@@ -324,6 +324,26 @@ absolute value gives `FLAT / WEAK_TREND`; 24-bar momentum of opposite sign or
 zero gives `FLAT / MOMENTUM_DISAGREES`; otherwise `LONG` or `SHORT` in the trend
 direction.
 
+### `directional-signal/v2`
+
+Pre-registered 2026-12-14 (`docs/superpowers/specs/2026-12-14-directional-signal-v2-design.md`) after v1 showed no
+modeled edge at a 4-hour hold. Same rules, bar source, costs (`directional-cost/v2`) and observed-entry scoring
+(`directional-scoring/v2`) as v1; only these values differ, and changing any of them makes `v3`:
+
+| Parameter | Value |
+| --- | --- |
+| `fastWindowBars` | 24 |
+| `slowWindowBars` | 96 |
+| `momentumWindowBars` | 48 |
+| `minTrendBps` | 40 |
+| `volatilityWindowBars` | 24 |
+| `maxMeanAbsReturnBps` | 150 |
+| `horizonBars` | 24 |
+
+Fewer than 97 available bars gives `FLAT / INSUFFICIENT_HISTORY`. v2 stores LIVE predictions only, in its own tables.
+Hourly decisions with a 24-hour hold overlap, so the gate result is shown next to the count of non-overlapping
+24-hour windows and means "not yet disproved", never "proved".
+
 ### `directional-cost/v2`
 
 `directional-cost/v1` (8-hour fallback) was superseded on 2026-12-10 before any
