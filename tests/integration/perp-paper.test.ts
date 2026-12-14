@@ -591,6 +591,12 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
         expect(await session.unscoredPredictionsV2("BTC-USD-PERP")).toHaveLength(0);
         await session.finishRun(runId, "OK", { "BTC-USD-PERP": "OK" }, Date.now());
       });
+      const status = await repo.loadShadowStatus(Date.now());
+      const v2 = status.instruments.find((item) => item.instrumentId === "BTC-USD-PERP")!.v2;
+      expect(v2?.scoreboard.total).toBe(1);
+      expect(v2?.horizonBars).toBe(24);
+      expect(v2?.scoreboard.scoredDirectional).toBe(prediction.direction === "FLAT" ? 0 : 1);
+      expect(v2?.latestDirection).toBe(prediction.direction);
       // v1 tables never see it.
       const [v1] = await sql<{ n: string }[]>`select count(*)::text as n from public.perp_shadow_predictions where signal_version = 'directional-signal/v2'`;
       expect(v1.n).toBe("0");

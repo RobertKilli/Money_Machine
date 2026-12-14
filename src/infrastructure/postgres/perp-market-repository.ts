@@ -1,13 +1,13 @@
 import postgres, { type Sql, type TransactionSql } from "postgres";
-import { FUTURES_SHADOW_FRESH_MS, FUTURES_SHADOW_RECENT_LIMIT, type FuturesShadowPredictionView, type FuturesShadowScoreboardView, type FuturesShadowStatusReadModel } from "@/application/futures/futures-shadow-status";
+import { FUTURES_SHADOW_FRESH_MS, FUTURES_SHADOW_RECENT_LIMIT, type FuturesShadowV2View, type FuturesShadowPredictionView, type FuturesShadowScoreboardView, type FuturesShadowStatusReadModel } from "@/application/futures/futures-shadow-status";
 import { KRAKEN_PERP_PARSER_VERSION, type StoredMarkBar } from "@/application/futures/kraken-perp-parser";
 import type { PredictionMode, ShadowRunOutcome, ShadowStore, ShadowStoreSession, StoredPrediction } from "@/application/futures/shadow-store";
 import { loadMarkHealth } from "@/infrastructure/postgres/perp-mark-tick-repository";
-import { buildScoreboard, F1_GATE_MIN_SCORED_DIRECTIONAL, type DirectionalScoreboard } from "@/domain/futures/directional-scoreboard";
+import { buildScoreboard, countIndependentWindows, F1_GATE_MIN_SCORED_DIRECTIONAL, type DirectionalScoreboard } from "@/domain/futures/directional-scoreboard";
 import type { ScoredPrediction } from "@/domain/futures/directional-scoring";
 import type { DirectionalPrediction } from "@/domain/futures/directional-signal";
 import type { FundingEvent } from "@/domain/futures/mark-bars";
-import { DIRECTIONAL_COST_VERSION, DIRECTIONAL_INSTRUMENTS, DIRECTIONAL_SCORING_VERSIONS, type DirectionalInstrumentId } from "@/domain/futures/policies";
+import { DIRECTIONAL_COST_VERSION, DIRECTIONAL_INSTRUMENTS, DIRECTIONAL_SCORING_VERSIONS, DIRECTIONAL_SIGNAL_V2, type DirectionalInstrumentId } from "@/domain/futures/policies";
 
 const LOCK_KEY = "perp-shadow-tick";
 
@@ -215,6 +215,8 @@ export class PerpMarketRepository implements ShadowStore {
     return this.client.begin("isolation level repeatable read read only", async (tx) => {
       const [run] = await tx<{ started_at: Date; finished_at: Date | null; outcome: ShadowRunOutcome | null }[]>`
         select started_at, finished_at, outcome from public.perp_shadow_runs order by started_at desc limit 1`;
+      // The v2 tables are added by a migration the owner applies separately: until then there is simply no v2 section.
+      const [{ present: v2Present }] = await tx<{ present: boolean }[]>`select to_regclass('public.perp_shadow_v2_scores') is not null and to_regclass('public.perp_shadow_v2_predictions') is not null as present`;
       const instruments = [];
       for (const instrumentId of DIRECTIONAL_INSTRUMENTS) {
         const [mark] = await tx<{ open_time: Date; close_time: Date; close_price_atoms: string; available_at: Date }[]>`
@@ -254,6 +256,7 @@ export class PerpMarketRepository implements ShadowStore {
           scoreboardLive: scoreboardView(buildScoreboard(rows.filter((row) => row.mode === "LIVE" && row.decision_observed_at !== null
             && (row.scoring_version === null || row.scoring_version === DIRECTIONAL_SCORING_VERSIONS.observed)).map(asScored))),
           scoreboardAll: scoreboardView(buildScoreboard(rows.map(asScored))),
+          v2: v2Present ? await loadV2View(tx, instrumentId) : null,
         }));
       }
       return Object.freeze({
@@ -268,6 +271,32 @@ export class PerpMarketRepository implements ShadowStore {
       });
     }) as Promise<FuturesShadowStatusReadModel>;
   }
+}
+
+interface V2Row {
+  decision_bar_close_time: Date; direction: "LONG" | "SHORT" | "FLAT"; prediction: PredictionJson; net_bps: string | null; hit: boolean | null;
+}
+
+/** directional-signal/v2 scoreboard: LIVE only and observed-minute scored by construction, so every row counts. */
+async function loadV2View(tx: TransactionSql, instrumentId: DirectionalInstrumentId): Promise<FuturesShadowV2View> {
+  const rows = await tx<V2Row[]>`
+    select p.decision_bar_close_time, p.direction, p.prediction, s.net_bps::text, s.hit
+    from public.perp_shadow_v2_predictions p
+    left join public.perp_shadow_v2_scores s on s.instrument_id = p.instrument_id and s.decision_bar_close_time = p.decision_bar_close_time
+    where p.instrument_id = ${instrumentId} order by p.decision_bar_close_time`;
+  const scored: ScoredPrediction[] = rows.map((row) => ({
+    prediction: { ...decodePrediction(row.prediction), decisionTimestamp: row.decision_bar_close_time.getTime() },
+    status: row.net_bps === null ? "PENDING" : "SCORED", entryCloseTime: row.decision_bar_close_time.getTime(), exitCloseTime: null,
+    grossBps: null, costBps: null, fundingBps: null, netBps: row.net_bps === null ? null : BigInt(row.net_bps), hit: row.hit,
+  }));
+  const latest = rows.at(-1);
+  return Object.freeze({
+    scoreboard: scoreboardView(buildScoreboard(scored)),
+    independentWindows: countIndependentWindows(scored, DIRECTIONAL_SIGNAL_V2.params.horizonBars),
+    horizonBars: DIRECTIONAL_SIGNAL_V2.params.horizonBars,
+    latestDirection: latest?.direction ?? null,
+    latestDecisionBarCloseTime: latest?.decision_bar_close_time.toISOString() ?? null,
+  });
 }
 
 let shared: PerpMarketRepository | undefined;
