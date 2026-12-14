@@ -2,7 +2,7 @@ import { price } from "@/domain/financial/price";
 import { observedEntryMinute, observedExitMinute, scoreObservedPrediction, scorePrediction, type MinuteMark } from "@/domain/futures/directional-scoring";
 import { predictDirection } from "@/domain/futures/directional-signal";
 import type { MarkBar } from "@/domain/futures/mark-bars";
-import { BAR_INTERVAL_MS, DIRECTIONAL_SIGNAL_PARAMS, type DirectionalInstrumentId } from "@/domain/futures/policies";
+import { BAR_INTERVAL_MS, DIRECTIONAL_SIGNAL_PARAMS, DIRECTIONAL_SIGNAL_V2, type DirectionalInstrumentId } from "@/domain/futures/policies";
 import type { KrakenPerpSource } from "@/infrastructure/futures/kraken-perp-transport";
 import { KRAKEN_CANDLE_SETTLE_MS, parseKrakenFundingRates, parseKrakenMarkCandles, parseKrakenMinuteMark, type StoredMarkBar } from "./kraken-perp-parser";
 import { LIVE_FETCH_WINDOW_MS, type PredictionMode, type ShadowRunOutcome, type ShadowStore, type StoredPrediction } from "./shadow-store";
@@ -22,6 +22,9 @@ export interface TickInstrumentReport {
   readonly barsInserted: number;
   readonly predictionsInserted: number;
   readonly scoresInserted: number;
+  /** directional-signal/v2 counts; absent when the v2 phase did not run. */
+  readonly v2PredictionsInserted?: number;
+  readonly v2ScoresInserted?: number;
 }
 
 export interface TickReport {
@@ -82,6 +85,15 @@ export async function runFuturesShadowTick(deps: ShadowTickDeps): Promise<TickRe
       predictionsInserted: 0,
       scoresInserted: 0,
     }));
+    // directional-signal/v2 runs only after v1 succeeded for this instrument, in its own sessions, and can never change
+    // v1's status, outcome or data: its failure is a fixed-code note on the instrument status only.
+    if (reports[instrumentId].status.startsWith("OK")) {
+      const v1 = reports[instrumentId];
+      reports[instrumentId] = await tickInstrumentV2(deps, instrumentId, runId).then(
+        (v2) => ({ ...v1, status: `${v1.status}${v2.note}`, v2PredictionsInserted: v2.predictionsInserted, v2ScoresInserted: v2.scoresInserted }),
+        (error: unknown) => ({ ...v1, status: `${v1.status}:V2_FAILED_${safeReason(error)}` }),
+      );
+    }
   }
 
   const okCount = Object.values(reports).filter((report) => report.status.startsWith("OK")).length;
@@ -213,4 +225,70 @@ async function fetchMinuteMark(deps: ShadowTickDeps, instrumentId: DirectionalIn
   if (result.status !== "OK") return { status: "FAILED" };
   const parsed = parseKrakenMinuteMark(result.json, { instrumentId, minuteTime, fetchedAt: result.fetchedAt });
   return parsed.status === "OK" ? parsed : { status: parsed.status === "MISSING" ? "MISSING" : "FAILED" };
+}
+
+/**
+ * directional-signal/v2 (24-hour hold), pre-registered in docs/superpowers/specs/2026-12-14-directional-signal-v2-design.md.
+ * LIVE predictions only (newest bar, same freshness rules as v1) and scored only from observed 1-minute marks.
+ */
+async function tickInstrumentV2(deps: ShadowTickDeps, instrumentId: DirectionalInstrumentId, runId: string):
+  Promise<{ predictionsInserted: number; scoresInserted: number; note: string }> {
+  const config = DIRECTIONAL_SIGNAL_V2;
+  const phase = await deps.store.runExclusive(async (session) => {
+    const asOf = deps.now();
+    const since = asOf - TICK_LOOKBACK_MS;
+    const stored = [...(await session.loadBars(instrumentId, since))].sort((a, b) => a.openTime - b.openTime);
+    const run = latestContiguousRun(stored);
+    const newest = run.at(-1);
+    let predictionsInserted = 0;
+    if (newest && run.length > config.params.slowWindowBars) {
+      const predicted = await session.predictedCloseTimesV2(instrumentId, since);
+      const live = asOf - newest.closeTime <= LIVE_FETCH_WINDOW_MS
+        && newest.availableAt - newest.closeTime <= LIVE_FETCH_WINDOW_MS
+        && Math.max(...run.map((bar) => bar.availableAt)) <= newest.availableAt;
+      if (live && !predicted.has(newest.closeTime)) {
+        const prediction = predictDirection(run.map(toDecisionBar), newest.closeTime + KRAKEN_CANDLE_SETTLE_MS, config);
+        await session.insertPredictionV2(prediction, runId, deps.now());
+        predictionsInserted = 1;
+      }
+    }
+    const due: StoredPrediction[] = [];
+    let unscorable = 0;
+    for (const item of await session.unscoredPredictionsV2(instrumentId)) {
+      const exitMinute = observedExitMinute(item.prediction, item.observedAt!);
+      if (asOf > exitMinute + OBSERVED_MINUTE_GIVE_UP_MS) unscorable += 1; // reported, never silently dropped
+      else if (asOf >= exitMinute + MINUTE_MS) due.push(item);
+    }
+    return {
+      predictionsInserted,
+      unscorable,
+      due: due.sort((a, b) => b.prediction.decisionBarCloseTime! - a.prediction.decisionBarCloseTime!).slice(0, MAX_OBSERVED_SCORES_PER_TICK),
+    };
+  });
+
+  const scores: { readonly item: StoredPrediction; readonly entry: MinuteMark; readonly exit: MinuteMark }[] = [];
+  let minuteNote = "";
+  let missing = 0;
+  for (const item of phase.due) {
+    const entry = await fetchMinuteMark(deps, instrumentId, observedEntryMinute(item.observedAt!));
+    const exit = entry.status === "OK" ? await fetchMinuteMark(deps, instrumentId, observedExitMinute(item.prediction, item.observedAt!)) : entry;
+    if (entry.status !== "OK" || exit.status !== "OK") {
+      if (entry.status === "FAILED" || exit.status === "FAILED") minuteNote = ":V2_MINUTE_FETCH_FAILED";
+      else missing += 1;
+      continue;
+    }
+    scores.push({ item, entry: entry.mark, exit: exit.mark });
+  }
+  let scoresInserted = 0;
+  if (scores.length > 0) {
+    scoresInserted = await deps.store.runExclusive(async (session) => {
+      const funding = await session.loadFunding(instrumentId, deps.now() - TICK_LOOKBACK_MS);
+      for (const { item, entry, exit } of scores) {
+        await session.insertScoreV2(scoreObservedPrediction(item.prediction, item.observedAt!, entry, exit, funding));
+      }
+      return scores.length;
+    });
+  }
+  const note = `${phase.unscorable > 0 ? `:V2_MINUTE_UNSCORABLE_${phase.unscorable}` : ""}${minuteNote}${missing > 0 ? `:V2_MINUTE_MISSING_${missing}` : ""}`;
+  return { predictionsInserted: phase.predictionsInserted, scoresInserted, note };
 }
