@@ -9,6 +9,7 @@ import { observedEntryMinute, scoreObservedPrediction, scorePrediction } from "@
 import { PerpMarketRepository } from "@/infrastructure/postgres/perp-market-repository";
 import { insertMarkTicks, loadMarkHealth } from "@/infrastructure/postgres/perp-mark-tick-repository";
 import { predictDirection } from "@/domain/futures/directional-signal";
+import { DIRECTIONAL_SIGNAL_V2 } from "@/domain/futures/policies";
 import { barsFromCloses } from "../fixtures/futures/mark-bar-fixtures";
 
 function closes(count: number, startAtoms: bigint, stepNumerator: bigint): bigint[] {
@@ -564,6 +565,49 @@ describe.skipIf(!enabled)("PAPER perpetual futures PostgreSQL integration", () =
         throw Object.assign(new Error("rollback"), { id: called.id });
       }).catch((error: Error & { id?: string | null }) => error);
       expect((outcome as { id?: string | null }).id).toBeNull();
+    });
+
+    it("stores v2 shadow predictions and observed scores in their own tables, closed to client roles", async () => {
+      base = Date.UTC(2036, 0, 1);
+      const bars = storedBars(140);
+      const series = bars.map((bar) => ({ instrumentId: bar.instrumentId, openTime: bar.openTime, closeTime: bar.closeTime, availableAt: bar.closeTime + 60_000, close: { currencyCode: "USD", priceAtoms: bar.closePriceAtoms, priceScale: 2 } }));
+      const index = 130;
+      const prediction = predictDirection(series.slice(0, index + 1) as never, series[index].availableAt, DIRECTIONAL_SIGNAL_V2);
+      expect(prediction.version).toBe("directional-signal/v2");
+      const observedAt = bars[index].closeTime + 7 * 60_000 + 30_000;
+      const entryTime = observedEntryMinute(observedAt);
+      const repo = store();
+      await repo.runExclusive(async (session) => {
+        const runId = await session.startRun(Date.now());
+        await session.insertBars(bars, runId);
+        await session.insertPredictionV2(prediction, runId, observedAt);
+        expect((await session.predictedCloseTimesV2("BTC-USD-PERP", bars[0].closeTime)).has(bars[index].closeTime)).toBe(true);
+        const [mine] = await session.unscoredPredictionsV2("BTC-USD-PERP");
+        expect(mine.observedAt).toBe(observedAt);
+        expect(mine.prediction.version).toBe("directional-signal/v2");
+        expect(mine.prediction.horizonBars).toBe(24);
+        await session.insertScoreV2(scoreObservedPrediction(prediction, observedAt,
+          { time: entryTime, priceAtoms: 1_000_000_000n, priceScale: 2 }, { time: entryTime + 24 * H, priceAtoms: 1_010_000_000n, priceScale: 2 }, []));
+        expect(await session.unscoredPredictionsV2("BTC-USD-PERP")).toHaveLength(0);
+        await session.finishRun(runId, "OK", { "BTC-USD-PERP": "OK" }, Date.now());
+      });
+      // v1 tables never see it.
+      const [v1] = await sql<{ n: string }[]>`select count(*)::text as n from public.perp_shadow_predictions where signal_version = 'directional-signal/v2'`;
+      expect(v1.n).toBe("0");
+      await expect(sql`insert into public.perp_shadow_predictions (instrument_id, decision_bar_close_time, direction, reason_code, mode, signal_version, input_hash, prediction, created_run_id)
+        select 'BTC-USD-PERP', now(), 'FLAT', 'X', 'LIVE', 'directional-signal/v2', repeat('a', 64), '{}'::jsonb, id from public.perp_shadow_runs limit 1`).rejects.toThrow();
+      await expect(sql`update public.perp_shadow_v2_scores set hit = true`).rejects.toThrow(/append-only/);
+      await expect(sql`delete from public.perp_shadow_v2_predictions`).rejects.toThrow(/append-only/);
+      for (const table of ["perp_shadow_v2_predictions", "perp_shadow_v2_scores"]) {
+        const [row] = await sql<{ rls: boolean }[]>`select relrowsecurity as rls from pg_class where oid = ${`public.${table}`}::regclass`;
+        expect(row.rls).toBe(true);
+        for (const role of ["anon", "authenticated"]) {
+          await expect(sql.begin(async (tx) => {
+            await tx`set local role ${tx.unsafe(role)}`;
+            return tx.unsafe(`select 1 from public.${table} limit 1`);
+          })).rejects.toThrow(/permission denied/);
+        }
+      }
     });
 
     it("creates perp_mark_ticks closed to client roles", async () => {

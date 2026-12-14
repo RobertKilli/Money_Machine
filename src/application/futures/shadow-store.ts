@@ -32,6 +32,11 @@ export interface ShadowStoreSession {
   unscoredPredictions(instrumentId: DirectionalInstrumentId): Promise<readonly StoredPrediction[]>;
   /** Stores a final score; one with `observed` is directional-scoring/v2, otherwise the bar-close v1 replay. */
   insertScore(scored: ScoredPrediction): Promise<void>;
+  // directional-signal/v2: separate tables, LIVE predictions only, observed-minute scoring only.
+  predictedCloseTimesV2(instrumentId: DirectionalInstrumentId, sinceCloseTime: number): Promise<ReadonlySet<number>>;
+  insertPredictionV2(prediction: DirectionalPrediction, runId: string, observedAt: number): Promise<void>;
+  unscoredPredictionsV2(instrumentId: DirectionalInstrumentId): Promise<readonly StoredPrediction[]>;
+  insertScoreV2(scored: ScoredPrediction): Promise<void>;
 }
 
 export interface ShadowStore {

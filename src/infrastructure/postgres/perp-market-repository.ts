@@ -133,6 +133,42 @@ class PostgresShadowSession implements ShadowStoreSession {
         ${observed ? observed.exitPriceAtoms.toString() : null}::numeric,
         ${observed ? String(observed.decisionDelayMs) : null}::bigint)`;
   }
+
+  async predictedCloseTimesV2(instrumentId: DirectionalInstrumentId, sinceCloseTime: number): Promise<ReadonlySet<number>> {
+    const rows = await this.tx<{ decision_bar_close_time: Date }[]>`
+      select decision_bar_close_time from public.perp_shadow_v2_predictions
+      where instrument_id = ${instrumentId} and decision_bar_close_time >= ${new Date(sinceCloseTime)}`;
+    return new Set(rows.map((row) => row.decision_bar_close_time.getTime()));
+  }
+
+  async insertPredictionV2(prediction: DirectionalPrediction, runId: string, observedAt: number): Promise<void> {
+    if (prediction.decisionBarCloseTime === null) throw new Error("PREDICTION_WITHOUT_BAR");
+    await this.tx`
+      insert into public.perp_shadow_v2_predictions (instrument_id, decision_bar_close_time, decision_observed_at, direction, reason_code, signal_version, input_hash, prediction, created_run_id)
+      values (${prediction.instrumentId}, ${new Date(prediction.decisionBarCloseTime)}, ${new Date(observedAt)}, ${prediction.direction}, ${prediction.reasonCode},
+        ${prediction.version}, ${prediction.inputHash}, ${this.tx.json(encodePrediction(prediction) as never)}, ${runId})`;
+  }
+
+  async unscoredPredictionsV2(instrumentId: DirectionalInstrumentId): Promise<readonly StoredPrediction[]> {
+    const rows = await this.tx<{ prediction: PredictionJson; decision_observed_at: Date }[]>`
+      select p.prediction, p.decision_observed_at from public.perp_shadow_v2_predictions p
+      where p.instrument_id = ${instrumentId}
+        and not exists (select 1 from public.perp_shadow_v2_scores s where s.instrument_id = p.instrument_id and s.decision_bar_close_time = p.decision_bar_close_time)
+      order by p.decision_bar_close_time`;
+    return rows.map((row) => Object.freeze({ prediction: decodePrediction(row.prediction), mode: "LIVE" as const, observedAt: row.decision_observed_at.getTime() }));
+  }
+
+  async insertScoreV2(scored: ScoredPrediction): Promise<void> {
+    const observed = scored.observed;
+    if (scored.status !== "SCORED" || scored.exitCloseTime === null || scored.prediction.decisionBarCloseTime === null || !observed) throw new Error("SCORE_NOT_FINAL");
+    await this.tx`
+      insert into public.perp_shadow_v2_scores (instrument_id, decision_bar_close_time, cost_version, gross_bps, cost_bps, funding_bps, net_bps, hit, entry_time, exit_close_time,
+        entry_price_atoms, exit_price_atoms, decision_delay_ms)
+      values (${scored.prediction.instrumentId}, ${new Date(scored.prediction.decisionBarCloseTime)}, ${DIRECTIONAL_COST_VERSION},
+        ${scored.grossBps!.toString()}::numeric, ${scored.costBps!.toString()}::numeric, ${scored.fundingBps!.toString()}::numeric, ${scored.netBps!.toString()}::numeric,
+        ${scored.hit}, ${new Date(observed.entryTime)}, ${new Date(scored.exitCloseTime)},
+        ${observed.entryPriceAtoms.toString()}::numeric, ${observed.exitPriceAtoms.toString()}::numeric, ${String(observed.decisionDelayMs)}::bigint)`;
+  }
 }
 
 function scoreboardView(board: DirectionalScoreboard): FuturesShadowScoreboardView {

@@ -15,10 +15,12 @@ class MemoryStore implements ShadowStore {
   funding = new Map<string, FundingEvent>();
   predictions = new Map<string, StoredPrediction>();
   scores = new Map<string, ScoredPrediction>();
+  predictionsV2 = new Map<string, StoredPrediction>();
+  scoresV2 = new Map<string, ScoredPrediction>();
   runs: { id: string; outcome?: string }[] = [];
 
   async runExclusive<T>(fn: (session: ShadowStoreSession) => Promise<T>): Promise<T> {
-    const snapshot = { bars: new Map(this.bars), funding: new Map(this.funding), predictions: new Map(this.predictions), scores: new Map(this.scores) };
+    const snapshot = { bars: new Map(this.bars), funding: new Map(this.funding), predictions: new Map(this.predictions), scores: new Map(this.scores), predictionsV2: new Map(this.predictionsV2), scoresV2: new Map(this.scoresV2) };
     try {
       return await fn(this.session());
     } catch (error) {
@@ -63,6 +65,17 @@ class MemoryStore implements ShadowStore {
       unscoredPredictions: async (instrumentId): Promise<readonly StoredPrediction[]> => [...this.predictions.entries()]
         .filter(([id, item]) => item.prediction.instrumentId === instrumentId && !this.scores.has(id)).map(([, item]) => item),
       insertScore: async (scored) => { this.scores.set(key(scored.prediction.instrumentId, scored.prediction.decisionBarCloseTime!), scored); },
+      predictedCloseTimesV2: async (instrumentId, since) => new Set([...this.predictionsV2.values()]
+        .filter((item) => item.prediction.instrumentId === instrumentId && item.prediction.decisionBarCloseTime! >= since)
+        .map((item) => item.prediction.decisionBarCloseTime!)),
+      insertPredictionV2: async (prediction, _runId, observedAt) => {
+        const id = key(prediction.instrumentId, prediction.decisionBarCloseTime!);
+        if (this.predictionsV2.has(id)) throw new Error("duplicate key");
+        this.predictionsV2.set(id, { prediction, mode: "LIVE", observedAt });
+      },
+      unscoredPredictionsV2: async (instrumentId): Promise<readonly StoredPrediction[]> => [...this.predictionsV2.entries()]
+        .filter(([id, item]) => item.prediction.instrumentId === instrumentId && !this.scoresV2.has(id)).map(([, item]) => item),
+      insertScoreV2: async (scored) => { this.scoresV2.set(key(scored.prediction.instrumentId, scored.prediction.decisionBarCloseTime!), scored); },
     };
   }
 
