@@ -46,3 +46,29 @@ The research runner writes only a Markdown evidence report. It does not feed a s
 - Baseline sampler: `sec-8k-btc-baseline/v1`, seed `0x8b7c2026`, 20 samples per event
 - Reaction delay: 300 seconds
 - Decision margin: 5 bps; minimum event count: 10
+
+## 9. Timestamped amendment — 2026-12-16 16:51:48 UTC
+
+This amendment incorporates only the owner-approved Kraken probe findings in `docs/evidence/kraken-sec-8k-probe-2026-12-16.json`. It is fixed before SEC metadata acquisition or any Kraken series acquisition. The original registration remains preserved above.
+
+### Funding coverage and paired decision rule
+
+- **Primary analysis:** include labeled qualifying events from **2024-01-01 through the acquisition date**. Any event before **2025-12-10** is flagged `FALLBACK_FUNDING`, because the approved Kraken historical funding endpoint begins at 2025-12-10 and the existing directional-cost/v2 funding fallback applies. Do not represent fallback funding as observed funding.
+- **Sensitivity analysis:** include only events from **2025-12-10 through the acquisition date**, with real funding observations only. Apply the same horizons, baseline method, cost model, event-count minimum, positivity threshold, and 5 bps baseline margin as registered above.
+- Report both analyses separately. The study verdict is **edge candidate** only if at least one declared horizon passes the registered decision rule in both the primary and sensitivity analyses. Otherwise report **no tradable edge demonstrated**. No parameter or horizon selection is changed.
+
+### Candle timestamp and availability semantics
+
+The owner-run probe confirmed that Kraken candle `time` is the interval **open**, aligned against the first and last 1m candles and their open and close values. Therefore a candle with opening time `time` becomes available at `time + interval` for this study. This availability rule is applied in addition to the registered no-look-ahead condition. The existing `src/domain/futures/mark-bars.ts` model requires `availableAt >= closeTime`; its v1/v2 consumers remain unchanged.
+
+### Data plan
+
+- Acquire hourly `PF_XBTUSD` mark candles from **2024-01-01 through the acquisition date** for pre-event drift and hourly horizon measurements.
+- Acquire 1m `PF_XBTUSD` mark candles only for the exact entry and exit minutes required by labeled events and their deterministic baseline samples. Do not bulk-acquire 1m history.
+- Request the approved historical-funding endpoint once. Use observed funding only from 2025-12-10 onward; apply the existing v2 funding fallback to earlier primary-analysis events and flag those rows `FALLBACK_FUNDING`.
+- Probe findings: mark candles were `AVAILABLE` at 2024-01-01 for 1h and 1m, and `EMPTY` at 2020-01-01 and 2022-01-01. Exact mark-history start between 2022 and 2024 remains unknown and is not inferred. Funding contained 8,903 hourly intervals and four two-hour intervals across 8,907 adjacent gaps from 2025-12-10; there were no gaps in the sampled last 30 days. The four missing hours have negligible effect, but will be reported; do not alter scoring or funding rules.
+
+### Registration hashes
+
+- Original registration file before this amendment (SHA-256): `c93618377f1a688cac286b6774e3d31ed44cd5589622113fe5bf8bc6a6971015`.
+- Amendment body SHA-256 (UTF-8 bytes of this amendment section, excluding this hash-record subsection): `4517a69625d91368aefd09ad7cff9a9877e0c6d5ee0f0885190eff9cae884df0`.
