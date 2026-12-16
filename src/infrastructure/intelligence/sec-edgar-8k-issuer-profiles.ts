@@ -10,10 +10,15 @@ export const SEC_8K_BTC_ISSUER_PROPOSAL = Object.freeze({
   }))),
 });
 
-/** Proposal profiles stay inert until a CIK has been verified and the owner approves the list. */
+/** Configured profiles are usable only after owner approval and strict CIK validation. */
 export function getConfiguredSecEdgarIssuerProfile(issuerId: string): SecEdgarIssuerProfile | null {
-  if (SEC_8K_BTC_ISSUER_PROPOSAL.status !== "PROPOSAL_OWNER_REVIEW_REQUIRED" ||
-      SEC_8K_BTC_ISSUER_PROPOSAL.contractVersion !== "sec-edgar-8k-btc-issuers/v1") return null;
+  if (SEC_8K_BTC_ISSUER_PROPOSAL.status !== "OWNER_APPROVED" ||
+      SEC_8K_BTC_ISSUER_PROPOSAL.contractVersion !== "sec-edgar-8k-btc-issuers/v1" ||
+      SEC_8K_BTC_ISSUER_PROPOSAL.ownerVerifiedAt !== "2026-12-16") return null;
+  const ciks = SEC_8K_BTC_ISSUER_PROPOSAL.issuers.map(issuer => issuer.cik);
+  if (SEC_8K_BTC_ISSUER_PROPOSAL.issuers.length !== 6 ||
+      SEC_8K_BTC_ISSUER_PROPOSAL.issuers.some(issuer => !/^\d{10}$/.test(issuer.cik)) ||
+      new Set(ciks).size !== ciks.length) return null;
   const entry = SEC_8K_BTC_ISSUER_PROPOSAL.issuers.find(issuer => issuer.issuerId === issuerId);
   if (!entry || !/^\d{10}$/.test(entry.cik) || !["8-K", "8-K/A"].every(form => entry.supportedForms.includes(form))) return null;
   return Object.freeze({

@@ -61,9 +61,30 @@ describe("Coinbase SEC EDGAR 8-K profile adapter", () => {
       retrievedAt,
     }, profile);
     expect(result).toMatchObject({ status: "VERIFIED", evidence: { issuer: { name: profile.company, cik: profile.cik }, identity: { accession } } });
-    expect(getConfiguredSecEdgarIssuerProfile("coinbase-global")).toBeNull();
+    expect(getConfiguredSecEdgarIssuerProfile("coinbase-global")).toMatchObject({ cik: "0001679788", company: "Coinbase Global, Inc." });
     expect(adaptConfiguredSecEdgar8kFiling("coinbase-global", {})).toEqual({ status: "BLOCKED", code: "TARGET_INVALID" });
-    expect(SEC_8K_BTC_ISSUER_PROPOSAL.issuers.every(issuer => issuer.cik === "VERIFY_WITH_EDGAR_COMPANY_SEARCH")).toBe(true);
+    const mismatched = adaptSecEdgar8kFilingForIssuer({
+      target: { accession, form: "8-K" },
+      submissions: submissions({ cik: "43", accession, form: "8-K", primaryDocument: "issuer-8k.htm" }),
+      filingIndexHtml: html,
+      retrievedAt,
+    }, profile);
+    expect(mismatched).toEqual({ status: "BLOCKED", code: "ISSUER_MISMATCH" });
+  });
+
+  it("uses the owner-approved six-issuer list with unique ten-digit CIKs and no Metaplanet entry", () => {
+    const { issuers } = SEC_8K_BTC_ISSUER_PROPOSAL;
+    const ciks = issuers.map(issuer => issuer.cik);
+    expect(SEC_8K_BTC_ISSUER_PROPOSAL).toMatchObject({ status: "OWNER_APPROVED", ownerVerifiedAt: "2026-12-16" });
+    expect(SEC_8K_BTC_ISSUER_PROPOSAL.ownerReviewNote).toContain("Metaplanet was excluded");
+    expect(issuers).toHaveLength(6);
+    expect(issuers.every(issuer => /^\d{10}$/.test(issuer.cik))).toBe(true);
+    expect(new Set(ciks).size).toBe(ciks.length);
+    expect(issuers.map(issuer => [issuer.issuerId, issuer.cik])).toEqual([
+      ["coinbase-global", "0001679788"], ["strategy", "0001050446"], ["tesla", "0001318605"],
+      ["block", "0001512673"], ["semler-scientific", "0001554859"], ["twenty-one-capital", "0002070457"],
+    ]);
+    expect(issuers.some(issuer => issuer.issuerId === "metaplanet")).toBe(false);
   });
 
   it.each([
