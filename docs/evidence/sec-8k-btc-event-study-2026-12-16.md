@@ -1,38 +1,34 @@
-# SEC 8-K BTC purchase event study — evidence report
+# SEC 8-K BTC purchase event study — fixture run
 
-**Status: NOT RUN — approval and historical-data gates are unmet.** No events were selected, no return was calculated, and no tradable-edge conclusion can be drawn.
+**Status: FIXTURE DEMONSTRATION ONLY — no real filings or market history evaluated.** Values verify arithmetic, cost/funding reuse, matching, and report wiring. They are synthetic and must not be treated as an empirical study, profit claim, forecast, or edge conclusion.
 
 - Pre-registration: [design](../superpowers/specs/2026-12-16-sec-8k-btc-event-study-design.md)
 - Pre-registration SHA-256: 5ce198a5a50f3887d7d91d1c352771a7589be7f574e22e62845713cb2cb9428c
 - Study version: sec-8k-btc-event-study/v1
+- Baseline version/seed: sec-8k-btc-baseline/v1 / 0x8b7c2026
+- Cost implementation: existing directional-scoring/v2 and directional-cost/v2; fixture round trip is 26 bps and funding is zero.
+- Owner approval: SIGNAL_RESEARCH only, approved by Robert on 2026-12-16. Acquisition, storage, signalGeneration, scheduler and trading remain blocked.
+- Synthetic filings excluded for missing/invalid acceptanceDateTime: 0
 
-## Event table
+## Synthetic event rows
 
-| Accession | Issuer | Acceptance time | Reaction time | Label/reviewer | Status |
-|---|---|---|---|---|---|
-| — | — | — | — | No owner-reviewed event labels supplied | No events evaluated |
+| Accession (synthetic) | Issuer | Event UTC | Reaction UTC | Pre-event drift bps | +1h net bps | +4h net bps | +24h net bps |
+|---|---|---|---|---:|---:|---:|---:|
+| 0000000001-26-000001 | Synthetic Issuer 1 | 2026-01-05T09:00:00.000Z | 2026-01-05T09:06:00.000Z | 10 | 4 | 4 | 4 |
+| 0000000002-26-000002 | Synthetic Issuer 2 | 2026-01-12T09:00:00.000Z | 2026-01-12T09:06:00.000Z | 10 | 4 | 4 | 4 |
 
-## Data inventory and limits
+## Synthetic aggregate compared with matched baseline
 
-The repository has an append-only perp_market_bars / perp_funding_rates design for hourly shadow scoring and an append-only perp_mark_ticks table for minute observations. The minute table's migration is dated 2026-12-13. Repository docs describe monitoring and health checks, but provide no verified historical coverage start/end, row counts, event-aligned availability timestamps, or a complete funding-history inventory for an offline event study. No hosted database was queried. The existing source qualification explicitly leaves maximum history, timestamp semantics, rate limits, and storage terms unknown.
+| Horizon | Event n | Mean net bps | Median net bps | Hit rate bps | Net sum bps | Baseline n | Baseline mean net bps | Decision rule |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| +1h | 2 | 4 | 4 | 10000 | 8 | 20 | -26 | NO_TRADABLE_EDGE (fixture only) |
+| +4h | 2 | 4 | 4 | 10000 | 8 | 20 | -26 | NO_TRADABLE_EDGE (fixture only) |
+| +24h | 2 | 4 | 4 | 10000 | 8 | 20 | -26 | NO_TRADABLE_EDGE (fixture only) |
 
-The current BTC-purchase evidence path is not an event authority: the Coinbase adapter reconciles filing metadata only and does not classify filing contents. No issuer CIK proposal or owner-reviewed accession-label file is present for this study.
+The fixture demonstrates the arithmetic, but correctly fails the registered minimum event count (2 < 10) at every horizon. It provides no evidence about actual filings. Pre-event drift is reported separately from post-reaction returns.
 
-## Results
+## Limitations and next gate
 
-| Horizon | Event count | Mean net | Median net | Hit rate | Net sum | Matched baseline | Verdict |
-|---|---:|---:|---:|---:|---:|---:|---|
-| +1h | N/A | N/A | N/A | N/A | N/A | N/A | Not evaluated |
-| +4h | N/A | N/A | N/A | N/A | N/A | N/A | Not evaluated |
-| +24h | N/A | N/A | N/A | N/A | N/A | N/A | Not evaluated |
+No owner-reviewed accession labels or verified issuer CIKs were used. The issuer list remains a proposal with placeholders, and manual labels remain empty. The sparse synthetic series also leaves some matched baseline samples with data gaps. Repository tables are schema evidence only: hourly perp_market_bars and perp_funding_rates were introduced by migration 20261210180000_perp_market_data.sql; minute perp_mark_ticks by migration 20261213200000_perp_mark_ticks.sql. No hosted DB query or data fetch occurred; exact row coverage is unverified.
 
-Pre-event drift is also not evaluated. The preregistered decision rule is unapplied; this report does not claim “no tradable edge” based on returns. There is no result yet.
-
-## Owner decisions required to proceed
-
-1. Approve SIGNAL_RESEARCH for this narrowly scoped, offline descriptive study through the owner-controlled config approval process. It is currently NOT_APPROVED in config/intelligence/event-intelligence-news-discovery.production.json; this work must not alter that file or infer approval from a task request.
-2. Resolve and approve a qualified historical mark/funding source and acquisition window, including the unknown coverage depth, timestamps, gaps, rate limits, and storage/use terms in [the source proposal](../SEC_8K_BTC_EVENT_STUDY_SOURCE_QUALIFICATION.md). No fetch occurred.
-3. Verify issuer CIKs against EDGAR company search and approve the issuer list; provide owner-reviewed accession labels and reviewer notes. No CIKs or labels were guessed.
-
-Until those decisions and data prerequisites are satisfied, the study cannot answer whether post-reaction returns were positive after directional-cost/v2's 26 bps round-trip cost and funding. Few filings per year will also leave low statistical power even after data is available. No profit claims or forecasts are made.
-
+Kraken's documented 1-minute candle resolution is suitable in granularity, but history depth, timestamp meaning, gaps, funding completeness and usage rights remain unresolved in the source qualification proposal. Stop before any live SEC or market-data acquisition until Robert separately reviews and approves that source and a specific historical window. Few real BTC-purchase filings per year will leave low statistical power even after qualification.
