@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adaptCoinbaseSecEdgar8kFiling, SEC_EDGAR_COINBASE_8K_PROFILE } from "@/infrastructure/intelligence/sec-edgar-coinbase-8k-adapter";
+import { adaptCoinbaseSecEdgar8kFiling, adaptSecEdgar8kFilingForIssuer, SEC_EDGAR_COINBASE_8K_PROFILE } from "@/infrastructure/intelligence/sec-edgar-coinbase-8k-adapter";
+import { adaptConfiguredSecEdgar8kFiling, getConfiguredSecEdgarIssuerProfile, SEC_8K_BTC_ISSUER_PROPOSAL } from "@/infrastructure/intelligence/sec-edgar-8k-issuer-profiles";
 
 const accepted = "2026-11-30T15:02:11.000Z";
 const retrievedAt = "2026-12-07T12:00:00.000Z";
@@ -39,6 +40,30 @@ describe("Coinbase SEC EDGAR 8-K profile adapter", () => {
   it("pins the Coinbase issuer profile and only the selected current-report forms", () => {
     expect(SEC_EDGAR_COINBASE_8K_PROFILE).toMatchObject({ company: "Coinbase Global, Inc.", cik: "0001679788", supportedForms: ["8-K", "8-K/A"] });
     expect(SEC_EDGAR_COINBASE_8K_PROFILE.submissionsUrl).toBe("https://data.sec.gov/submissions/CIK0001679788.json");
+  });
+
+  it("uses a supplied issuer profile and leaves the proposal CIK placeholders inert", () => {
+    const accession = "0000000042-26-000001";
+    const html = filingIndex({ accession, form: "8-K", cik: "0000000042", filename: "issuer-8k.htm" })
+      .replaceAll("1679788", "42")
+      .replaceAll("COINBASE GLOBAL, INC.", "SYNTHETIC ISSUER, INC.");
+    const profile = Object.freeze({
+      profileId: "sec-edgar-synthetic-issuer/v1",
+      company: "Synthetic Issuer, Inc.",
+      cik: "0000000042",
+      supportedForms: Object.freeze(["8-K", "8-K/A"] as const),
+      submissionsUrl: "https://data.sec.gov/submissions/CIK0000000042.json",
+    });
+    const result = adaptSecEdgar8kFilingForIssuer({
+      target: { accession, form: "8-K" },
+      submissions: submissions({ cik: "42", accession, form: "8-K", primaryDocument: "issuer-8k.htm" }),
+      filingIndexHtml: html,
+      retrievedAt,
+    }, profile);
+    expect(result).toMatchObject({ status: "VERIFIED", evidence: { issuer: { name: profile.company, cik: profile.cik }, identity: { accession } } });
+    expect(getConfiguredSecEdgarIssuerProfile("coinbase-global")).toBeNull();
+    expect(adaptConfiguredSecEdgar8kFiling("coinbase-global", {})).toEqual({ status: "BLOCKED", code: "TARGET_INVALID" });
+    expect(SEC_8K_BTC_ISSUER_PROPOSAL.issuers.every(issuer => issuer.cik === "VERIFY_WITH_EDGAR_COMPANY_SEARCH")).toBe(true);
   });
 
   it.each([

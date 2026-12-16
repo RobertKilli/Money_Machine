@@ -1,0 +1,14 @@
+{
+  "contractVersion": "sec-edgar-8k-btc-issuers/v1",
+  "status": "PROPOSAL_OWNER_REVIEW_REQUIRED",
+  "cikVerification": "For each proposed issuer, search the exact legal name in SEC EDGAR Company Search, confirm the registrant identity and CIK against the company's filings, then replace the placeholder only after owner review.",
+  "issuers": [
+    { "issuerId": "coinbase-global", "company": "Coinbase Global, Inc.", "cik": "VERIFY_WITH_EDGAR_COMPANY_SEARCH", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "strategy", "company": "Strategy, Inc.", "cik": "VERIFY_WITH_EDGAR_COMPANY_SEARCH", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "tesla", "company": "Tesla, Inc.", "cik": "VERIFY_WITH_EDGAR_COMPANY_SEARCH", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "block", "company": "Block, Inc.", "cik": "VERIFY_WITH_EDGAR_COMPANY_SEARCH", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "semler-scientific", "company": "Semler Scientific, Inc.", "cik": "VERIFY_WITH_EDGAR_COMPANY_SEARCH", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "metaplanet", "company": "Metaplanet Inc.", "cik": "VERIFY_WITH_EDGAR_COMPANY_SEARCH", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "twenty-one-capital", "company": "Twenty One Capital, Inc.", "cik": "VERIFY_WITH_EDGAR_COMPANY_SEARCH", "supportedForms": ["8-K", "8-K/A"] }
+  ]
+}
