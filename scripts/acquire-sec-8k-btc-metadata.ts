@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { request as httpsRequest } from "node:https";
 import { dirname, resolve } from "node:path";
 import approval from "../config/intelligence/sec-8k-btc-metadata-acquisition-approval.json";
@@ -74,7 +74,55 @@ async function fetchJson(url: string, contact: string): Promise<unknown> {
 }
 
 async function main(): Promise<void> {
-  const contact = requireApproval(process.argv.slice(2), process.env.SEC_CONTACT_EMAIL);
+  const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === "--cache-only") {
+    if (!existsSync(cacheDir)) throw new Error("SEC_CACHE_DIRECTORY_MISSING");
+    const files = readdirSync(cacheDir).filter(file => file.endsWith(".json")).sort((left, right) => {
+      const leftHost = new URL((JSON.parse(readFileSync(resolve(cacheDir, left), "utf8")) as CachedResponse).url).hostname;
+      const rightHost = new URL((JSON.parse(readFileSync(resolve(cacheDir, right), "utf8")) as CachedResponse).url).hostname;
+      return Number(leftHost === "www.sec.gov") - Number(rightHost === "www.sec.gov") || left.localeCompare(right);
+    });
+    if (files.length === 0) throw new Error("SEC_CACHE_EMPTY");
+    let submissionsCount = 0;
+    let filingIndexCount = 0;
+    let filingRowsChecked = 0;
+    const cachedFilingMetadata = new Map<string, Omit<Sec8kMetadataFiling, "Items" | "edgarIndexUrl">>();
+    for (const file of files) {
+      const cached = JSON.parse(readFileSync(resolve(cacheDir, file), "utf8")) as CachedResponse;
+      if (!cached || typeof cached.url !== "string" || cached.statusCode !== 200 || typeof cached.contentType !== "string" || typeof cached.body !== "string" ||
+          createHash("sha256").update(Buffer.from(cached.body, "base64")).digest("hex") !== cached.sha256 || file !== createHash("sha256").update(cached.url).digest("hex") + ".json") throw new Error("SEC_CACHE_INVALID");
+      const parsedUrl = new URL(cached.url);
+      if (parsedUrl.protocol !== "https:" || !approval.hostAllowlist.includes(parsedUrl.hostname)) throw new Error("SEC_CACHE_HOST_INVALID");
+      const bytes = Buffer.from(cached.body, "base64");
+      if (parsedUrl.hostname === "data.sec.gov") {
+        if (!/^application\/json(?:\s*;|$)/i.test(cached.contentType)) throw new Error("SEC_CACHE_CONTENT_TYPE_INVALID");
+        const match = parsedUrl.pathname.match(/^\/submissions\/(?:CIK(\d{10})(?:-submissions-\d{3})?\.json)$/);
+        if (!match) throw new Error("SEC_CACHE_PATH_INVALID");
+        const profile = issuers.issuers.find(entry => entry.cik === match[1]);
+        if (!profile) throw new Error("SEC_CACHE_ISSUER_INVALID");
+        const selectedRows = selectSec8kMetadataRows(JSON.parse(bytes.toString("utf8")) as unknown, { issuerId: profile.issuerId, company: profile.company, cik: profile.cik });
+        filingRowsChecked += selectedRows.length;
+        for (const row of selectedRows) cachedFilingMetadata.set(`${row.cik}/${row.accession}`, row);
+        submissionsCount++;
+      } else if (parsedUrl.hostname === "www.sec.gov") {
+        if (!/^text\/html(?:\s*;|$)/i.test(cached.contentType)) throw new Error("SEC_CACHE_CONTENT_TYPE_INVALID");
+        const match = parsedUrl.pathname.match(/^\/Archives\/edgar\/data\/(\d+)\/(\d{18})\/(\d{10}-\d{2}-\d{6})-index\.htm$/);
+        if (!match) throw new Error("SEC_CACHE_PATH_INVALID");
+        const cik = match[1]!.padStart(10, "0");
+        const profile = issuers.issuers.find(entry => entry.cik === cik);
+        if (!profile) throw new Error("SEC_CACHE_ISSUER_INVALID");
+        const result = parseSecEdgar8kFilingIndex(bytes.toString("utf8"), { cik, accession: match[3]! });
+        if (result.status !== "VALID") throw new Error("SEC_CACHE_FILING_INDEX_INVALID");
+        const source = cachedFilingMetadata.get(`${cik}/${match[3]!}`);
+        if (source && (source.form !== result.index.form || source.filingDate !== result.index.filingDate ||
+            (source.acceptanceDateTime !== null && result.index.acceptanceDateTime !== null && source.acceptanceDateTime !== result.index.acceptanceDateTime))) throw new Error("SEC_CACHE_FILING_IDENTITY_MISMATCH");
+        filingIndexCount++;
+      } else throw new Error("SEC_CACHE_HOST_INVALID");
+    }
+    process.stdout.write(JSON.stringify({ status: "CACHE_ONLY_VALIDATED", cacheEntryCount: files.length, submissionsResponses: submissionsCount, filingIndexResponses: filingIndexCount, selectedFilingRowsChecked: filingRowsChecked, networkRequests: 0 }, null, 2) + "\n");
+    return;
+  }
+  const contact = requireApproval(args, process.env.SEC_CONTACT_EMAIL);
   const profiles = issuers.issuers.map(entry => ({ issuerId: entry.issuerId, company: entry.company, cik: entry.cik } satisfies Sec8kMetadataProfile));
   const rows = new Map<string, Sec8kMetadataFiling>();
   for (const profile of profiles) {
