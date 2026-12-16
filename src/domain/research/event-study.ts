@@ -41,6 +41,16 @@ export interface EventStudyParams {
   readonly baselineMarginBps: bigint;
   readonly marks: readonly StudyMark[];
   readonly funding: readonly AvailableFunding[];
+  readonly fundingDataPolicy?: "ALLOW_DIRECTIONAL_FALLBACK" | "OBSERVED_ONLY";
+  readonly baselineSamples?: readonly BaselineSamplePlan[];
+}
+
+export interface BaselineSamplePlan {
+  readonly eventAccession: string;
+  readonly sampleIndex: number;
+  readonly matchedEventTime: number;
+  readonly entryTime: number;
+  readonly reusedCandidate: boolean;
 }
 
 export interface HorizonReturn {
@@ -52,6 +62,7 @@ export interface HorizonReturn {
   readonly fundingBps: bigint | null;
   readonly netBps: bigint | null;
   readonly dataGap: string | null;
+  readonly fundingCoverage: "OBSERVED" | "FALLBACK" | "MIXED" | "INCOMPLETE" | "UNKNOWN";
 }
 
 export interface EventStudyRow {
@@ -109,7 +120,7 @@ function validateInputs(events: readonly StudyEvent[], params: EventStudyParams)
   if (!/^[0-9a-f]{64}$/.test(params.registrationHash) || params.seed.length < 1 || params.seed.length > 128 ||
       !Number.isSafeInteger(params.baselineSamplesPerEvent) || params.baselineSamplesPerEvent < 1 || params.baselineSamplesPerEvent > 100_000 ||
       !Number.isSafeInteger(params.minimumEvents) || params.minimumEvents < 1 || params.minimumEvents > 100_000 ||
-      params.baselineMarginBps < 0n) throw new Error("STUDY_PARAMS_INVALID");
+      params.baselineMarginBps < 0n || (params.fundingDataPolicy !== undefined && !["ALLOW_DIRECTIONAL_FALLBACK", "OBSERVED_ONLY"].includes(params.fundingDataPolicy))) throw new Error("STUDY_PARAMS_INVALID");
   const accessions = new Set<string>();
   for (const event of events) {
     if (!/^\d{10}-\d{2}-\d{6}$/.test(event.accession) || !event.issuer || event.issuer.length > 160 ||
@@ -141,16 +152,20 @@ function lastEligibleMarkAtOrBefore(marks: readonly StudyMark[], time: number): 
   return marks.filter(mark => mark.time <= time && mark.availableAt <= time).sort((a, b) => b.time - a.time)[0] ?? null;
 }
 
-function makeReturn(marks: readonly StudyMark[], funding: readonly AvailableFunding[], entryTime: number, horizon: 1 | 4 | 24): HorizonReturn {
+function makeReturn(marks: readonly StudyMark[], funding: readonly AvailableFunding[], entryTime: number, horizon: 1 | 4 | 24, fundingDataPolicy: EventStudyParams["fundingDataPolicy"] = "ALLOW_DIRECTIONAL_FALLBACK"): HorizonReturn {
   const exitTime = entryTime + horizon * BAR_INTERVAL_MS;
   const entry = eligibleMarkAt(marks, entryTime);
-  if (!entry) return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: null, costBps: null, fundingBps: null, netBps: null, dataGap: "ENTRY_MARK_MISSING_OR_UNAVAILABLE" });
+  if (!entry) return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: null, costBps: null, fundingBps: null, netBps: null, dataGap: "ENTRY_MARK_MISSING_OR_UNAVAILABLE", fundingCoverage: "UNKNOWN" });
   const exit = eligibleMarkAt(marks, exitTime);
-  if (!exit) return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: null, costBps: null, fundingBps: null, netBps: null, dataGap: "EXIT_MARK_MISSING_OR_UNAVAILABLE" });
+  if (!exit) return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: null, costBps: null, fundingBps: null, netBps: null, dataGap: "EXIT_MARK_MISSING_OR_UNAVAILABLE", fundingCoverage: "UNKNOWN" });
+  let missingFundingSlots = 0;
+  const fundingSlotCount = horizon;
   for (let start = entryTime; start < exitTime; start += BAR_INTERVAL_MS) {
     const slotEvents = funding.filter(item => item.instrumentId === "BTC-USD-PERP" && item.fundingTime > start && item.fundingTime <= start + BAR_INTERVAL_MS && item.availableAt <= exitTime);
-    if (slotEvents.length === 0) return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: null, costBps: null, fundingBps: null, netBps: null, dataGap: `FUNDING_SLOT_MISSING_${start}` });
+    if (slotEvents.length === 0) missingFundingSlots++;
   }
+  const fundingCoverage: HorizonReturn["fundingCoverage"] = missingFundingSlots === 0 ? "OBSERVED" : missingFundingSlots === fundingSlotCount ? "FALLBACK" : "MIXED";
+  if (fundingDataPolicy === "OBSERVED_ONLY" && missingFundingSlots > 0) return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: null, costBps: null, fundingBps: null, netBps: null, dataGap: "OBSERVED_FUNDING_SLOT_MISSING", fundingCoverage: "INCOMPLETE" });
   const prediction = {
     version: DIRECTIONAL_SIGNAL_VERSION, instrumentId: "BTC-USD-PERP" as const, decisionTimestamp: entryTime,
     decisionBarCloseTime: entryTime, direction: "LONG" as const, reasonCode: "TREND_UP_CONFIRMED" as const,
@@ -166,9 +181,9 @@ function makeReturn(marks: readonly StudyMark[], funding: readonly AvailableFund
       funding.filter(item => item.availableAt <= exitTime),
     );
     if (scored.status !== "SCORED" || scored.grossBps === null || scored.costBps === null || scored.fundingBps === null || scored.netBps === null) throw new Error("SCORER_INCOMPLETE");
-    return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: scored.grossBps, costBps: scored.costBps, fundingBps: scored.fundingBps, netBps: scored.netBps, dataGap: null });
+    return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: scored.grossBps, costBps: scored.costBps, fundingBps: scored.fundingBps, netBps: scored.netBps, dataGap: null, fundingCoverage });
   } catch {
-    return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: null, costBps: null, fundingBps: null, netBps: null, dataGap: "COST_SCORING_FAILED" });
+    return Object.freeze({ horizonHours: horizon, entryTime, exitTime, grossBps: null, costBps: null, fundingBps: null, netBps: null, dataGap: "COST_SCORING_FAILED", fundingCoverage });
   }
 }
 
@@ -215,30 +230,51 @@ export function runSec8kEventStudy(events: readonly StudyEvent[], params: EventS
     const reactionTime = sec8kReactionTime(event.eventTime);
     const start = lastEligibleMarkAtOrBefore(marks, event.eventTime - DAY_MS);
     const end = lastEligibleMarkAtOrBefore(marks, event.eventTime);
-    const preMarksFresh = start !== null && end !== null && event.eventTime - DAY_MS - start.time <= MINUTE_MS && event.eventTime - end.time <= MINUTE_MS;
+    const preMarksFresh = start !== null && end !== null && event.eventTime - DAY_MS - start.time <= BAR_INTERVAL_MS && event.eventTime - end.time <= BAR_INTERVAL_MS;
     const preEventDriftBps = preMarksFresh ? floorDivision((end!.priceAtoms - start!.priceAtoms) * BPS, start!.priceAtoms) : null;
-    const horizons = Object.fromEntries(SEC_8K_HORIZONS_HOURS.map(h => [h, makeReturn(marks, funding, reactionTime, h)])) as Record<1 | 4 | 24, HorizonReturn>;
+    const horizons = Object.fromEntries(SEC_8K_HORIZONS_HOURS.map(h => [h, makeReturn(marks, funding, reactionTime, h, params.fundingDataPolicy)])) as Record<1 | 4 | 24, HorizonReturn>;
     return Object.freeze({ accession: event.accession, issuer: event.issuer, eventTime: event.eventTime, reactionTime, preEventDriftBps, preEventGap: preMarksFresh ? null : "PRE_EVENT_MARK_MISSING_STALE_OR_UNAVAILABLE", horizons: Object.freeze(horizons) });
   });
   const aggregates = Object.fromEntries(SEC_8K_HORIZONS_HOURS.map(h => [h, aggregate(eventRows.map(row => row.horizons[h].netBps))])) as Record<1 | 4 | 24, ReturnAggregate>;
-  const rng = xorshift(params.seed);
-  const candidateTimes = marks.map(mark => mark.time).filter(time => !distanceFromEvents(time, events));
   const baselineRows: BaselineRow[] = [];
-  for (const event of events) {
-    const candidates = candidateTimes.filter(time => sameWeekdayAndHour(time, event.eventTime));
-    if (!candidates.length) throw new Error("BASELINE_CANDIDATES_MISSING");
-    const shuffled = [...candidates];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = rng() % (i + 1);
-      [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+  let plannedMatches: readonly BaselineSamplePlan[];
+  if (params.baselineSamples) {
+    plannedMatches = params.baselineSamples;
+    if (plannedMatches.length !== events.length * params.baselineSamplesPerEvent) throw new Error("BASELINE_PLAN_LENGTH_INVALID");
+    const eventByAccession = new Map(events.map(event => [event.accession, event]));
+    const seen = new Set<string>();
+    for (const match of plannedMatches) {
+      const event = eventByAccession.get(match.eventAccession);
+      const key = `${match.eventAccession}/${match.sampleIndex}`;
+      if (!event || !Number.isSafeInteger(match.sampleIndex) || match.sampleIndex < 0 || match.sampleIndex >= params.baselineSamplesPerEvent || seen.has(key) ||
+          !exactUtcMinute(match.matchedEventTime) || !exactUtcMinute(match.entryTime) || !sameWeekdayAndHour(match.matchedEventTime, event.eventTime) ||
+          distanceFromEvents(match.matchedEventTime, events) || match.entryTime !== Math.ceil((match.matchedEventTime + sec8kReactionTime(event.eventTime) - event.eventTime) / MINUTE_MS) * MINUTE_MS) throw new Error("BASELINE_PLAN_INVALID");
+      seen.add(key);
     }
-    const offset = sec8kReactionTime(event.eventTime) - event.eventTime;
-    for (let sampleIndex = 0; sampleIndex < params.baselineSamplesPerEvent; sampleIndex++) {
-      const chosen = shuffled[sampleIndex % shuffled.length]!;
-      const entryTime = Math.ceil((chosen + offset) / MINUTE_MS) * MINUTE_MS;
-      const horizons = Object.fromEntries(SEC_8K_HORIZONS_HOURS.map(h => [h, makeReturn(marks, funding, entryTime, h)])) as Record<1 | 4 | 24, HorizonReturn>;
-      baselineRows.push(Object.freeze({ eventAccession: event.accession, sampleIndex, matchedEventTime: chosen, entryTime, reusedCandidate: sampleIndex >= candidates.length, horizons: Object.freeze(horizons) }));
+  } else {
+    const rng = xorshift(params.seed);
+    const candidateTimes = marks.map(mark => mark.time).filter(time => !distanceFromEvents(time, events));
+    const sampled: BaselineSamplePlan[] = [];
+    for (const event of events) {
+      const candidates = candidateTimes.filter(time => sameWeekdayAndHour(time, event.eventTime));
+      if (!candidates.length) throw new Error("BASELINE_CANDIDATES_MISSING");
+      const shuffled = [...candidates];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = rng() % (i + 1);
+        [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+      }
+      const offset = sec8kReactionTime(event.eventTime) - event.eventTime;
+      for (let sampleIndex = 0; sampleIndex < params.baselineSamplesPerEvent; sampleIndex++) {
+        const chosen = shuffled[sampleIndex % shuffled.length]!;
+        const entryTime = Math.ceil((chosen + offset) / MINUTE_MS) * MINUTE_MS;
+        sampled.push({ eventAccession: event.accession, sampleIndex, matchedEventTime: chosen, entryTime, reusedCandidate: sampleIndex >= candidates.length });
+      }
     }
+    plannedMatches = sampled;
+  }
+  for (const match of plannedMatches) {
+    const horizons = Object.fromEntries(SEC_8K_HORIZONS_HOURS.map(h => [h, makeReturn(marks, funding, match.entryTime, h, params.fundingDataPolicy)])) as Record<1 | 4 | 24, HorizonReturn>;
+    baselineRows.push(Object.freeze({ ...match, horizons: Object.freeze(horizons) }));
   }
   const baselineAggregates = Object.fromEntries(SEC_8K_HORIZONS_HOURS.map(h => [h, aggregate(baselineRows.map(row => row.horizons[h].netBps))])) as Record<1 | 4 | 24, ReturnAggregate>;
   const decisions = Object.fromEntries(SEC_8K_HORIZONS_HOURS.map(h => {

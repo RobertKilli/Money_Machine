@@ -42,11 +42,13 @@ function series(): { marks: StudyMark[]; funding: AvailableFunding[] } {
   return { marks, funding };
 }
 
-function run(overrides: Partial<{ marks: StudyMark[]; funding: AvailableFunding[] }> = {}) {
+function run(overrides: Partial<{ marks: StudyMark[]; funding: AvailableFunding[]; fundingDataPolicy: "ALLOW_DIRECTIONAL_FALLBACK" | "OBSERVED_ONLY"; baselineSamples: import("@/domain/research/event-study").BaselineSamplePlan[] }> = {}) {
   const input = series();
   return runSec8kEventStudy(events, {
     registrationHash: "a".repeat(64), seed: "fixture-seed-v1", baselineSamplesPerEvent: 20,
     minimumEvents: 2, baselineMarginBps: 5n, marks: overrides.marks ?? input.marks, funding: overrides.funding ?? input.funding,
+    ...(overrides.fundingDataPolicy ? { fundingDataPolicy: overrides.fundingDataPolicy } : {}),
+    ...(overrides.baselineSamples ? { baselineSamples: overrides.baselineSamples } : {}),
   });
 }
 
@@ -63,12 +65,25 @@ describe("pre-registered SEC 8-K event study", () => {
     expect(result.decisions[1]).toBe("EDGE_CANDIDATE");
   });
 
-  it("flags missing funding slots rather than silently charging the scorer fallback", () => {
+  it("reuses directional-cost/v2 fallback for missing primary funding slots and flags coverage", () => {
     const { funding } = series();
     const withoutOneHour = funding.filter(item => item.fundingTime !== firstEventTime + 6 * 60_000 + HOUR);
     const result = run({ funding: withoutOneHour });
-    expect(result.rows[0]!.horizons[1]!.dataGap).toContain("FUNDING_SLOT_MISSING");
-    expect(result.rows[0]!.horizons[1]!.netBps).toBeNull();
+    expect(result.rows[0]!.horizons[1]!).toMatchObject({ dataGap: null, fundingCoverage: "FALLBACK", fundingBps: 1n, netBps: 3n });
+    expect(result.rows[0]!.horizons[4]!.fundingCoverage).toBe("MIXED");
+  });
+
+  it("requires observed funding in the sensitivity analysis and uses the pinned baseline samples", () => {
+    const baselineSamples = Array.from({ length: 40 }, (_, index) => {
+      const event = events[Math.floor(index / 20)]!;
+      const matchedEventTime = baselineTime + Math.floor(index / 20) * 7 * DAY;
+      const offset = Math.floor((event.eventTime + 300_000) / MINUTE) * MINUTE + MINUTE - event.eventTime;
+      return { eventAccession: event.accession, sampleIndex: index % 20, matchedEventTime, entryTime: Math.ceil((matchedEventTime + offset) / MINUTE) * MINUTE, reusedCandidate: false };
+    });
+    const { funding } = series();
+    const result = run({ funding: funding.filter(item => item.fundingTime !== firstEventTime + 6 * MINUTE + HOUR), fundingDataPolicy: "OBSERVED_ONLY", baselineSamples });
+    expect(result.rows[0]!.horizons[1]!).toMatchObject({ netBps: null, dataGap: "OBSERVED_FUNDING_SLOT_MISSING", fundingCoverage: "INCOMPLETE" });
+    expect(result.baselineRows.map(row => row.matchedEventTime)).toEqual(baselineSamples.map(row => row.matchedEventTime));
   });
 
   it("rejects future-available entry marks and excludes baseline points inside event windows", () => {

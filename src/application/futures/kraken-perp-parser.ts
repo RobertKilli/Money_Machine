@@ -120,7 +120,7 @@ function parseIsoTimestamp(value: unknown): number | null {
   return parsed;
 }
 
-export function parseKrakenFundingRates(json: unknown, input: { readonly instrumentId: DirectionalInstrumentId; readonly fetchedAt: number }): FundingParseResult {
+export function parseKrakenFundingRates(json: unknown, input: { readonly instrumentId: DirectionalInstrumentId; readonly fetchedAt: number; readonly includeHistorical?: boolean }): FundingParseResult {
   const invalid = (reason: string): FundingParseResult => Object.freeze({ status: "INVALID", reason });
   if (!isRecord(json) || json.result !== "success" || !Array.isArray(json.rates)) return invalid("FUNDING_RESPONSE_INVALID");
   const parsed: { start: number; ratePpm: bigint }[] = [];
@@ -138,7 +138,9 @@ export function parseKrakenFundingRates(json: unknown, input: { readonly instrum
   }
   parsed.sort((a, b) => a.start - b.start);
   // Only the recent window matters; a year of history would otherwise be re-checked every hour.
-  const recent = parsed.filter((item) => item.start >= input.fetchedAt - KRAKEN_FUNDING_LOOKBACK_MS - 24 * BAR_INTERVAL_MS);
+  const recent = input.includeHistorical === true
+    ? parsed
+    : parsed.filter((item) => item.start >= input.fetchedAt - KRAKEN_FUNDING_LOOKBACK_MS - 24 * BAR_INTERVAL_MS);
   if (recent.length < 2) return Object.freeze({ status: "UNAVAILABLE", reason: "FUNDING_SPACING_UNKNOWN" });
   const gaps = recent.slice(1).map((item, index) => item.start - recent[index].start);
   const spacing = Math.min(...gaps);
@@ -148,7 +150,7 @@ export function parseKrakenFundingRates(json: unknown, input: { readonly instrum
   }
   const events = recent
     .map((item) => Object.freeze({ instrumentId: input.instrumentId, fundingTime: item.start + spacing, ratePpm: item.ratePpm }))
-    .filter((event) => event.fundingTime <= input.fetchedAt && event.fundingTime >= input.fetchedAt - KRAKEN_FUNDING_LOOKBACK_MS);
+    .filter((event) => event.fundingTime <= input.fetchedAt && (input.includeHistorical === true || event.fundingTime >= input.fetchedAt - KRAKEN_FUNDING_LOOKBACK_MS));
   return Object.freeze({ status: "OK", events: Object.freeze(events) });
 }
 
