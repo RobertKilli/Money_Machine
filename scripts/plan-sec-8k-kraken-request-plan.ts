@@ -88,7 +88,10 @@ for (let from = hourlyStart; from < hourlyEndExclusive;) {
   from = to;
 }
 const hourlyPaths = hourlyRequests.map(request => `/api/charts/v1/mark/PF_XBTUSD/1h?from=${request.from}&to=${request.to}&count=${request.count}`);
-const minutePaths = minuteTimes.map(time => `/api/charts/v1/mark/PF_XBTUSD/1m?from=${Math.floor(time / 1000)}&to=${Math.floor(time / 1000) + 60}&count=1`);
+// A candle stamped at measurement time t is not available until t+1m. Fetch the
+// preceding interval [t-1m,t) and use its close at t to honor the preregistered
+// availableAt=time+interval rule without look-ahead.
+const minutePaths = minuteTimes.map(time => `/api/charts/v1/mark/PF_XBTUSD/1m?from=${Math.floor(time / 1000) - 60}&to=${Math.floor(time / 1000)}&count=1`);
 const fundingPath = "/derivatives/api/v3/historical-funding-rates?symbol=PF_XBTUSD";
 const requestPlanLines = [...hourlyPaths, ...minutePaths, fundingPath];
 const planHash = createHash("sha256").update(JSON.stringify({
@@ -114,7 +117,7 @@ const plan = {
     primarySamples: primaryBaselines.map(row => ({ eventAccession: row.eventAccession, sampleIndex: row.sampleIndex, matchedEventTime: new Date(row.matchedEventTime).toISOString(), entryTime: new Date(row.entryTime).toISOString(), reusedCandidate: row.reusedCandidate })),
     sensitivitySamples: sensitivityBaselines.map(row => ({ eventAccession: row.eventAccession, sampleIndex: row.sampleIndex, matchedEventTime: new Date(row.matchedEventTime).toISOString(), entryTime: new Date(row.entryTime).toISOString(), reusedCandidate: row.reusedCandidate })),
   },
-  markPlan: { hourlyCandleCount: hourlyMarks.length, hourlyRequests: hourlyRequests.length, hourlyCandlesPerRequestMax: 24, minuteRequestCount: minutePaths.length, uniqueRequiredMinuteOpensByCategory: Object.fromEntries(Object.entries(pointCategories).map(([key, values]) => [key, values.size])), minutePointsBeyondSettledCutoffOmitted: unavailableMinutePointCount, minuteTimes },
+  markPlan: { hourlyCandleCount: hourlyMarks.length, hourlyRequests: hourlyRequests.length, hourlyCandlesPerRequestMax: 24, minuteRequestCount: minutePaths.length, uniqueRequiredMeasurementTimesByCategory: Object.fromEntries(Object.entries(pointCategories).map(([key, values]) => [key, values.size])), minutePointsBeyondSettledCutoffOmitted: unavailableMinutePointCount, measurementTimes: minuteTimes, minuteCandleRule: "For measurement time t, request the immediately preceding 1m interval [t-60s,t) and use its close; availableAt=t." },
   fundingRequests: 1,
   plannedRequestCount: requestPlanLines.length,
   hardCapToUseForAnySeparatelyApprovedAcquisition: requestPlanLines.length,
@@ -127,4 +130,4 @@ const plan = {
 };
 const outputPath = resolve(root, "docs/evidence/sec-8k-kraken-request-plan-2026-12-16.json");
 writeFileSync(outputPath, JSON.stringify(plan, null, 2) + "\n", "utf8");
-process.stdout.write(JSON.stringify({ ...plan, baseline: { ...plan.baseline, primarySamples: undefined, sensitivitySamples: undefined }, markPlan: { ...plan.markPlan, minuteTimes: undefined }, outputPath: "docs/evidence/sec-8k-kraken-request-plan-2026-12-16.json" }, null, 2) + "\n");
+process.stdout.write(JSON.stringify({ ...plan, baseline: { ...plan.baseline, primarySamples: undefined, sensitivitySamples: undefined }, markPlan: { ...plan.markPlan, measurementTimes: undefined }, outputPath: "docs/evidence/sec-8k-kraken-request-plan-2026-12-16.json" }, null, 2) + "\n");

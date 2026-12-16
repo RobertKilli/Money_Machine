@@ -1,10 +1,10 @@
 {
   "contractVersion": "sec-8k-kraken-event-study-request-plan/v1",
-  "planAsOf": "2026-12-16T19:29:20.368Z",
+  "planAsOf": "2026-12-16T19:52:14.681Z",
   "acquisitionWindow": {
     "from": "2024-01-01T00:00:00.000Z",
     "lastHourlyCandleOpen": "2026-12-16T18:00:00.000Z",
-    "lastSettledMinuteOpen": "2026-12-16T19:27:00.000Z",
+    "lastSettledMinuteOpen": "2026-12-16T19:50:00.000Z",
     "hourlyEndExclusive": "2026-12-16T19:00:00.000Z"
   },
   "registrationHash": "81a77be86bff85e63ed011437f5d1e6d946a82caba7c4284ded7d90905feeafa",
@@ -20614,7 +20614,7 @@
     "hourlyRequests": 1081,
     "hourlyCandlesPerRequestMax": 24,
     "minuteRequestCount": 2808,
-    "uniqueRequiredMinuteOpensByCategory": {
+    "uniqueRequiredMeasurementTimesByCategory": {
       "PRIMARY_EVENT": 440,
       "PRIMARY_BASELINE": 2003,
       "SENSITIVITY_EVENT": 144,
@@ -20622,7 +20622,7 @@
       "POSSIBLE_CONTROL": 12
     },
     "minutePointsBeyondSettledCutoffOmitted": 0,
-    "minuteTimes": [
+    "measurementTimes": [
       1704107160000,
       1704110760000,
       1704114360000,
@@ -23431,7 +23431,8 @@
       1797257160000,
       1797267960000,
       1797339960000
-    ]
+    ],
+    "minuteCandleRule": "For measurement time t, request the immediately preceding 1m interval [t-60s,t) and use its close; availableAt=t."
   },
   "fundingRequests": 1,
   "plannedRequestCount": 3890,
@@ -23439,7 +23440,7 @@
   "requestsPerSecond": 1,
   "lowerBoundRuntimeSeconds": 3890,
   "lowerBoundRuntime": "1h 4m 50s",
-  "requestPlanSha256": "49e6ec65ca7ce889a6b484b1eebe7df0fa62469965736b1207bc0ec21d41f333",
+  "requestPlanSha256": "ec610d892d0219864aa792c91969e9113d9d5a6f46ba53408e1391ba45953b6b",
   "noPriceDataFetched": true,
   "noDatabaseWrites": true
 }
