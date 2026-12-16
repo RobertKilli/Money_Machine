@@ -3,7 +3,7 @@
 **Status: NOT RUN — approval and historical-data gates are unmet.** No events were selected, no return was calculated, and no tradable-edge conclusion can be drawn.
 
 - Pre-registration: [design](../superpowers/specs/2026-12-16-sec-8k-btc-event-study-design.md)
-- Pre-registration SHA-256: $hash
+- Pre-registration SHA-256: 5ce198a5a50f3887d7d91d1c352771a7589be7f574e22e62845713cb2cb9428c
 - Study version: sec-8k-btc-event-study/v1
 
 ## Event table
@@ -35,3 +35,4 @@ Pre-event drift is also not evaluated. The preregistered decision rule is unappl
 3. Verify issuer CIKs against EDGAR company search and approve the issuer list; provide owner-reviewed accession labels and reviewer notes. No CIKs or labels were guessed.
 
 Until those decisions and data prerequisites are satisfied, the study cannot answer whether post-reaction returns were positive after directional-cost/v2's 26 bps round-trip cost and funding. Few filings per year will also leave low statistical power even after data is available. No profit claims or forecasts are made.
+
