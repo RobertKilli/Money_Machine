@@ -20,7 +20,19 @@ The sole approved probe uses public BTC perpetual endpoints only: at most 20 GET
 Any later fetch requires separate approval for: the qualified BTC perpetual source and exact historical acquisition window; candle maximum history and pagination; funding history depth/completeness; retention and report display rights; and whether Kraken's permission condition applies to the personal research/report use. Use the fixed HTTPS host/path allowlist, cache every response, never re-fetch cached content, bound request/body/time, and preserve summary provenance. No credentials or execution endpoints are in scope.
 
 <!-- BEGIN: KRAKEN BTC PROBE FINDINGS -->
-Probe status: **NOT RUN**. Robert will run the approved one-time probe locally. No market data has been fetched. Expected summary output: `docs/evidence/kraken-sec-8k-probe-2026-12-16.json`.
+Probe status: **COMPLETED** at 2026-12-16T16:49:13.078Z. One-time public BTC perpetual probe only; 9/20 requests used. No raw series was persisted.
+
+Owner approval: kraken-btc-event-study-history-probe-2026-12-16 (2026-12-16); User-Agent: MoneyMachine-SEC8K-OwnerApprovedProbe/1.0 (personal research; Robert).
+
+Historical mark summaries: [{"anchor":"2020-01-01","resolution":"1h","windowStart":"2020-01-01T00:00:00.000Z","windowEnd":"2020-01-02T00:00:00.000Z","classification":"EMPTY","countReturned":0,"firstReturnedTimestamp":null,"lastReturnedTimestamp":null,"moreCandles":false},{"anchor":"2020-01-01","resolution":"1m","windowStart":"2020-01-01T00:00:00.000Z","windowEnd":"2020-01-01T01:00:00.000Z","classification":"EMPTY","countReturned":0,"firstReturnedTimestamp":null,"lastReturnedTimestamp":null,"moreCandles":false},{"anchor":"2022-01-01","resolution":"1h","windowStart":"2022-01-01T00:00:00.000Z","windowEnd":"2022-01-02T00:00:00.000Z","classification":"EMPTY","countReturned":0,"firstReturnedTimestamp":null,"lastReturnedTimestamp":null,"moreCandles":false},{"anchor":"2022-01-01","resolution":"1m","windowStart":"2022-01-01T00:00:00.000Z","windowEnd":"2022-01-01T01:00:00.000Z","classification":"EMPTY","countReturned":0,"firstReturnedTimestamp":null,"lastReturnedTimestamp":null,"moreCandles":false},{"anchor":"2024-01-01","resolution":"1h","windowStart":"2024-01-01T00:00:00.000Z","windowEnd":"2024-01-02T00:00:00.000Z","classification":"AVAILABLE","countReturned":24,"firstReturnedTimestamp":"2024-01-01T00:00:00.000Z","lastReturnedTimestamp":"2024-01-01T23:00:00.000Z","moreCandles":true},{"anchor":"2024-01-01","resolution":"1m","windowStart":"2024-01-01T00:00:00.000Z","windowEnd":"2024-01-01T01:00:00.000Z","classification":"AVAILABLE","countReturned":60,"firstReturnedTimestamp":"2024-01-01T00:00:00.000Z","lastReturnedTimestamp":"2024-01-01T00:59:00.000Z","moreCandles":true}]
+
+Timestamp semantics: {"comparisonHourStart":"2026-12-16T14:00:00.000Z","hourlyCandleTime":"2026-12-16T14:00:00.000Z","firstMinuteTime":"2026-12-16T14:00:00.000Z","lastMinuteTime":"2026-12-16T14:59:00.000Z","minuteCount":60,"hourlyOpenMatchesFirstMinuteOpen":true,"hourlyCloseMatchesLastMinuteClose":true,"inferredTimeMeaning":"INTERVAL_OPEN_CONFIRMED_BY_1M_ALIGNMENT"}
+
+Funding summary (counts, first/last timestamps, intervals, and capped 30-day gap list only): {"count":8908,"firstTimestamp":"2025-12-10T09:00:00.000Z","lastTimestamp":"2026-12-16T16:00:00.000Z","cadence":"MIXED_OR_IRREGULAR","intervalCounts":[{"milliseconds":3600000,"hours":1,"count":8903},{"milliseconds":7200000,"hours":2,"count":4}],"sampleWindowDays":30,"sampleWindowCount":721,"sampleWindowGapCount":0,"sampleWindowGapsTruncated":false,"sampleWindowGaps":[]}
+
+Funding warning: A 4-hour or irregular series may cause directional-scoring/v2 to charge its missing-hour fallback for unobserved hourly slots, overstating funding cost. Do not change scoring.
+
+Evidence JSON: docs/evidence/kraken-sec-8k-probe-2026-12-16.json.
 <!-- END: KRAKEN BTC PROBE FINDINGS -->
 
 ## Approval gates

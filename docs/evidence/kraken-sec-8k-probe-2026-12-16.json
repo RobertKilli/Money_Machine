@@ -1,0 +1,206 @@
+{
+  "contractVersion": "kraken-btc-history-probe-evidence/v1",
+  "approvalId": "kraken-btc-event-study-history-probe-2026-12-16",
+  "completedAt": "2026-12-16T16:49:13.078Z",
+  "scope": "PUBLIC_KRAKEN_FUTURES_BTC_PERP_MARK_AND_FUNDING_PROBE_ONLY",
+  "symbol": "PF_XBTUSD",
+  "totalRequests": 9,
+  "requestCap": 20,
+  "minimumIntervalMs": 1000,
+  "userAgent": "MoneyMachine-SEC8K-OwnerApprovedProbe/1.0 (personal research; Robert)",
+  "rawSeriesStored": false,
+  "responseMetadata": [
+    {
+      "requestNumber": 1,
+      "path": "/api/charts/v1/mark/PF_XBTUSD/1h?from=1577836800&to=1577923200&count=24",
+      "statusCode": 200,
+      "contentType": "application/json",
+      "responseBytes": 35,
+      "responseSha256": "fe3d879e9a7d0ec7a97d11aa238d3fef61cafa6c1c1532e5a4a6e406ba51969a",
+      "requestStartedAt": "2026-12-16T16:49:04.769Z",
+      "fetchedAt": "2026-12-16T16:49:05.210Z"
+    },
+    {
+      "requestNumber": 2,
+      "path": "/api/charts/v1/mark/PF_XBTUSD/1m?from=1577836800&to=1577840400&count=60",
+      "statusCode": 200,
+      "contentType": "application/json",
+      "responseBytes": 35,
+      "responseSha256": "fe3d879e9a7d0ec7a97d11aa238d3fef61cafa6c1c1532e5a4a6e406ba51969a",
+      "requestStartedAt": "2026-12-16T16:49:05.775Z",
+      "fetchedAt": "2026-12-16T16:49:05.944Z"
+    },
+    {
+      "requestNumber": 3,
+      "path": "/api/charts/v1/mark/PF_XBTUSD/1h?from=1640995200&to=1641081600&count=24",
+      "statusCode": 200,
+      "contentType": "application/json",
+      "responseBytes": 35,
+      "responseSha256": "fe3d879e9a7d0ec7a97d11aa238d3fef61cafa6c1c1532e5a4a6e406ba51969a",
+      "requestStartedAt": "2026-12-16T16:49:06.787Z",
+      "fetchedAt": "2026-12-16T16:49:06.968Z"
+    },
+    {
+      "requestNumber": 4,
+      "path": "/api/charts/v1/mark/PF_XBTUSD/1m?from=1640995200&to=1640998800&count=60",
+      "statusCode": 200,
+      "contentType": "application/json",
+      "responseBytes": 35,
+      "responseSha256": "fe3d879e9a7d0ec7a97d11aa238d3fef61cafa6c1c1532e5a4a6e406ba51969a",
+      "requestStartedAt": "2026-12-16T16:49:07.787Z",
+      "fetchedAt": "2026-12-16T16:49:07.890Z"
+    },
+    {
+      "requestNumber": 5,
+      "path": "/api/charts/v1/mark/PF_XBTUSD/1h?from=1704067200&to=1704153600&count=24",
+      "statusCode": 200,
+      "contentType": "application/json",
+      "responseBytes": 3477,
+      "responseSha256": "dd44b07d891599144560aacfb00637ca102c2283a8f4c2a86093737fcaf91173",
+      "requestStartedAt": "2026-12-16T16:49:08.804Z",
+      "fetchedAt": "2026-12-16T16:49:08.908Z"
+    },
+    {
+      "requestNumber": 6,
+      "path": "/api/charts/v1/mark/PF_XBTUSD/1m?from=1704067200&to=1704070800&count=60",
+      "statusCode": 200,
+      "contentType": "application/json",
+      "responseBytes": 8646,
+      "responseSha256": "5aea48c8b68d3e992bb61f411d7656dd02d430005e7b850b894215a0a28a9513",
+      "requestStartedAt": "2026-12-16T16:49:09.806Z",
+      "fetchedAt": "2026-12-16T16:49:09.930Z"
+    },
+    {
+      "requestNumber": 7,
+      "path": "/api/charts/v1/mark/PF_XBTUSD/1h?from=1797429600&to=1797433200&count=10",
+      "statusCode": 200,
+      "contentType": "application/json",
+      "responseBytes": 322,
+      "responseSha256": "7f780c179993c39dd7909d8418bdbd491a8cd276c6a2be210bafb7d0b44dfeca",
+      "requestStartedAt": "2026-12-16T16:49:10.817Z",
+      "fetchedAt": "2026-12-16T16:49:10.948Z"
+    },
+    {
+      "requestNumber": 8,
+      "path": "/api/charts/v1/mark/PF_XBTUSD/1m?from=1797429600&to=1797433200&count=60",
+      "statusCode": 200,
+      "contentType": "application/json",
+      "responseBytes": 8673,
+      "responseSha256": "cf3ff6239d1b152872f75a81997546ec428fdbd2377d40613530697aef63538a",
+      "requestStartedAt": "2026-12-16T16:49:11.820Z",
+      "fetchedAt": "2026-12-16T16:49:11.985Z"
+    },
+    {
+      "requestNumber": 9,
+      "path": "/derivatives/api/v3/historical-funding-rates?symbol=PF_XBTUSD",
+      "statusCode": 200,
+      "contentType": "application/json",
+      "responseBytes": 1026540,
+      "responseSha256": "3cf48dd07f7ea34f9a6ca512b6a930397ec5d74b56bca58b7d892f448b0eca68",
+      "requestStartedAt": "2026-12-16T16:49:12.819Z",
+      "fetchedAt": "2026-12-16T16:49:13.070Z"
+    }
+  ],
+  "markHistory": [
+    {
+      "anchor": "2020-01-01",
+      "resolution": "1h",
+      "windowStart": "2020-01-01T00:00:00.000Z",
+      "windowEnd": "2020-01-02T00:00:00.000Z",
+      "classification": "EMPTY",
+      "countReturned": 0,
+      "firstReturnedTimestamp": null,
+      "lastReturnedTimestamp": null,
+      "moreCandles": false
+    },
+    {
+      "anchor": "2020-01-01",
+      "resolution": "1m",
+      "windowStart": "2020-01-01T00:00:00.000Z",
+      "windowEnd": "2020-01-01T01:00:00.000Z",
+      "classification": "EMPTY",
+      "countReturned": 0,
+      "firstReturnedTimestamp": null,
+      "lastReturnedTimestamp": null,
+      "moreCandles": false
+    },
+    {
+      "anchor": "2022-01-01",
+      "resolution": "1h",
+      "windowStart": "2022-01-01T00:00:00.000Z",
+      "windowEnd": "2022-01-02T00:00:00.000Z",
+      "classification": "EMPTY",
+      "countReturned": 0,
+      "firstReturnedTimestamp": null,
+      "lastReturnedTimestamp": null,
+      "moreCandles": false
+    },
+    {
+      "anchor": "2022-01-01",
+      "resolution": "1m",
+      "windowStart": "2022-01-01T00:00:00.000Z",
+      "windowEnd": "2022-01-01T01:00:00.000Z",
+      "classification": "EMPTY",
+      "countReturned": 0,
+      "firstReturnedTimestamp": null,
+      "lastReturnedTimestamp": null,
+      "moreCandles": false
+    },
+    {
+      "anchor": "2024-01-01",
+      "resolution": "1h",
+      "windowStart": "2024-01-01T00:00:00.000Z",
+      "windowEnd": "2024-01-02T00:00:00.000Z",
+      "classification": "AVAILABLE",
+      "countReturned": 24,
+      "firstReturnedTimestamp": "2024-01-01T00:00:00.000Z",
+      "lastReturnedTimestamp": "2024-01-01T23:00:00.000Z",
+      "moreCandles": true
+    },
+    {
+      "anchor": "2024-01-01",
+      "resolution": "1m",
+      "windowStart": "2024-01-01T00:00:00.000Z",
+      "windowEnd": "2024-01-01T01:00:00.000Z",
+      "classification": "AVAILABLE",
+      "countReturned": 60,
+      "firstReturnedTimestamp": "2024-01-01T00:00:00.000Z",
+      "lastReturnedTimestamp": "2024-01-01T00:59:00.000Z",
+      "moreCandles": true
+    }
+  ],
+  "candleSemantics": {
+    "comparisonHourStart": "2026-12-16T14:00:00.000Z",
+    "hourlyCandleTime": "2026-12-16T14:00:00.000Z",
+    "firstMinuteTime": "2026-12-16T14:00:00.000Z",
+    "lastMinuteTime": "2026-12-16T14:59:00.000Z",
+    "minuteCount": 60,
+    "hourlyOpenMatchesFirstMinuteOpen": true,
+    "hourlyCloseMatchesLastMinuteClose": true,
+    "inferredTimeMeaning": "INTERVAL_OPEN_CONFIRMED_BY_1M_ALIGNMENT"
+  },
+  "funding": {
+    "count": 8908,
+    "firstTimestamp": "2025-12-10T09:00:00.000Z",
+    "lastTimestamp": "2026-12-16T16:00:00.000Z",
+    "cadence": "MIXED_OR_IRREGULAR",
+    "intervalCounts": [
+      {
+        "milliseconds": 3600000,
+        "hours": 1,
+        "count": 8903
+      },
+      {
+        "milliseconds": 7200000,
+        "hours": 2,
+        "count": 4
+      }
+    ],
+    "sampleWindowDays": 30,
+    "sampleWindowCount": 721,
+    "sampleWindowGapCount": 0,
+    "sampleWindowGapsTruncated": false,
+    "sampleWindowGaps": []
+  },
+  "fundingCadenceWarning": "A 4-hour or irregular series may cause directional-scoring/v2 to charge its missing-hour fallback for unobserved hourly slots, overstating funding cost. Do not change scoring."
+}
