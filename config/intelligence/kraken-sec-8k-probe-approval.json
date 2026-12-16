@@ -1,0 +1,24 @@
+{
+  "contractVersion": "kraken-btc-history-probe-approval/v1",
+  "approvalId": "kraken-btc-event-study-history-probe-2026-12-16",
+  "status": "APPROVED_ONE_TIME",
+  "owner": "Robert",
+  "approvedAt": "2026-12-16",
+  "scope": "PUBLIC_KRAKEN_FUTURES_BTC_PERP_MARK_AND_FUNDING_PROBE_ONLY",
+  "symbol": "PF_XBTUSD",
+  "host": "futures.kraken.com",
+  "method": "GET",
+  "maxRequests": 20,
+  "minimumIntervalMs": 1000,
+  "maxResponseBytes": 2097152,
+  "userAgent": "MoneyMachine-SEC8K-OwnerApprovedProbe/1.0 (personal research; Robert)",
+  "allowedPathPrefixes": [
+    "/api/charts/v1/mark/PF_XBTUSD/1h",
+    "/api/charts/v1/mark/PF_XBTUSD/1m",
+    "/derivatives/api/v3/historical-funding-rates"
+  ],
+  "probeOnly": true,
+  "rawSeriesPersistence": "FORBIDDEN",
+  "bulkAcquisition": "BLOCKED",
+  "commercialUse": "NOT_APPROVED"
+}
