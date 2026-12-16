@@ -247,13 +247,21 @@ describe("fail-closed parser and production config", () => {
     try { expect(parseNewsDiscovery(syntheticNewsRecord(), now).status).toBe("INVALID"); } finally { delete (Object.prototype as { newsDiscoveryUnsafe?: string }).newsDiscoveryUnsafe; }
     expect(getterCalls).toBe(0);
   });
-  it("production has an empty stack, all ten operations blocked and all seven usage approvals denied", () => {
+  it("production keeps all operations blocked with only owner-approved signal research", () => {
+    expect(NEWS_DISCOVERY_PRODUCTION.usageApprovalsVersion).toBe("event-intelligence-news-discovery-usage-approvals/v2");
     expect(NEWS_DISCOVERY_PRODUCTION.status).toBe("BLOCKED_BACKEND_UNAPPROVED"); expect(NEWS_DISCOVERY_PRODUCTION.selectedProviders).toEqual([]); expect(NEWS_DISCOVERY_PRODUCTION.selectedSources).toEqual([]);
-    expect(Object.values(NEWS_DISCOVERY_PRODUCTION.operations)).toEqual(Array(10).fill("BLOCKED")); expect(NEWS_DISCOVERY_PRODUCTION.usageApprovals).toHaveLength(7); expect(NEWS_DISCOVERY_PRODUCTION.usageApprovals.every(item => item.approval === "NOT_APPROVED")).toBe(true); deepFrozen(NEWS_DISCOVERY_PRODUCTION);
+    expect(Object.values(NEWS_DISCOVERY_PRODUCTION.operations)).toEqual(Array(10).fill("BLOCKED")); expect(NEWS_DISCOVERY_PRODUCTION.usageApprovals).toHaveLength(7);
+    expect(NEWS_DISCOVERY_PRODUCTION.usageApprovals.filter(item => item.usage === "SIGNAL_RESEARCH")).toEqual([{ usage: "SIGNAL_RESEARCH", approval: "APPROVED" }]);
+    expect(NEWS_DISCOVERY_PRODUCTION.usageApprovals.filter(item => item.usage !== "SIGNAL_RESEARCH").every(item => item.approval === "NOT_APPROVED")).toBe(true); deepFrozen(NEWS_DISCOVERY_PRODUCTION);
   });
   it.each(["status", "stack", "operation", "persistence", "scheduler", "approval", "duplicate", "credentials", "unknownNested", "proxy"])("production rejects %s upgrade/unsafe material", mode => {
     const c = structuredClone(config);
     const bad = mode === "status" ? { ...c, status: "READY" } : mode === "stack" ? { ...c, selectedProviders: ["newsapi-discovery"] } : mode === "operation" ? { ...c, operations: { ...c.operations, acquisition: "READY" } } : mode === "persistence" ? { ...c, operations: { ...c.operations, persistence: "READY" } } : mode === "scheduler" ? { ...c, operations: { ...c.operations, scheduler: "READY" } } : mode === "approval" ? { ...c, usageApprovals: c.usageApprovals.map(item => ({ ...item, approval: "APPROVED" })) } : mode === "duplicate" ? { ...c, usageApprovals: c.usageApprovals.map(() => c.usageApprovals[0]) } : mode === "credentials" ? { ...c, credentialRef: "api-key" } : mode === "unknownNested" ? { ...c, operations: { ...c.operations, extra: "BLOCKED" } } : new Proxy(c, { getPrototypeOf: () => { throw new Error("trap must not run"); } });
     expect(parseNewsDiscoveryProduction(bad)).toBeNull();
+  });
+  it("only permits SIGNAL_RESEARCH approval while other approvals remain denied", () => {
+    const altered = structuredClone(config);
+    altered.usageApprovals.find(item => item.usage === "RAW_ACQUISITION")!.approval = "APPROVED";
+    expect(parseNewsDiscoveryProduction(altered)).toBeNull();
   });
 });
