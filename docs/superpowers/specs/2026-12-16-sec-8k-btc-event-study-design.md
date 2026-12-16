@@ -72,3 +72,24 @@ The owner-run probe confirmed that Kraken candle `time` is the interval **open**
 
 - Original registration file before this amendment (SHA-256): `c93618377f1a688cac286b6774e3d31ed44cd5589622113fe5bf8bc6a6971015`.
 - Amendment body SHA-256 (UTF-8 bytes of this amendment section, excluding this hash-record subsection): `4517a69625d91368aefd09ad7cff9a9877e0c6d5ee0f0885190eff9cae884df0`.
+
+## 10. Timestamped amendment — 2026-12-16 19:24:48 UTC
+
+This amendment records Robert's approval of the manual accession labels and a possible exploratory control group. It was written before acquisition of event-study Kraken price series. It does not change the registered primary event set or decision thresholds.
+
+### Owner-reviewed label set
+
+`config/intelligence/sec-8k-btc-labels.json` is now `OWNER_APPROVED`, reviewed by Robert on 2026-12-16. It contains 363 accessions: 111 `BTC_PURCHASE`, 252 `NOT_BTC_PURCHASE`, and zero `UNSURE`. The four former unsure filings remain excluded as purchases: three Strive purchases reported under Semler's CIK and the Twenty One SPAC closing. Primary analysis uses all owner-labeled `BTC_PURCHASE` events with valid acceptance times; the 7 purchase labels whose notes contain `confounded` remain included in this primary set.
+
+### Confounded sensitivity flag
+
+Define `confounded = true` when the owner label's `note` contains the word `confounded`, case-insensitively. Preserve all labels in the primary analysis. The sensitivity analysis excludes `confounded = true` in addition to its existing 2025-12-10 start date and observed-funding requirement. There are 7 such purchase labels in the approved set; none occur on or after 2025-12-10, so the time-restricted sensitivity set is unchanged by this exclusion.
+
+### Possible Strategy no-purchase controls
+
+The following Strategy filings state that no Bitcoin purchases were made that week and are possible controls for a separate exploratory comparison: 2025-12-22 (`0001193125-25-327598`), 2026-05-04 (`0001193125-26-202611`), and 2026-06-29 (`0001193125-26-286871`). They remain `NOT_BTC_PURCHASE`, are not added to the registered primary events, and do not change its matched-random-time baseline or decision rule. Any control-group comparison must be reported separately as exploratory and cannot qualify the primary edge verdict.
+
+### Registration hashes
+
+- Registration file immediately before this amendment (SHA-256): `007340f396fb96259d45ae4e7ae2149cbc497d9a7f329487ff91d11eca84c81b`.
+- Amendment body SHA-256 (UTF-8 bytes of this amendment section, excluding this hash-record subsection): `fec8272b9fc8396b9b8af52d4272bab890c78b683c62a005f31a3660beb06b95`.

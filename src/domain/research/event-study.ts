@@ -99,7 +99,8 @@ function exactUtcMinute(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0 && value % MINUTE_MS === 0;
 }
 
-function reactionMinute(eventTime: number): number {
+export function sec8kReactionTime(eventTime: number): number {
+  if (!Number.isSafeInteger(eventTime) || eventTime < 0) throw new Error("EVENT_TIME_INVALID");
   const afterDelay = eventTime + SEC_8K_REACTION_DELAY_MS;
   return Math.floor(afterDelay / MINUTE_MS) * MINUTE_MS + MINUTE_MS;
 }
@@ -211,7 +212,7 @@ export function runSec8kEventStudy(events: readonly StudyEvent[], params: EventS
   const marks = [...params.marks].sort((a, b) => a.time - b.time);
   const funding = [...params.funding].sort((a, b) => a.fundingTime - b.fundingTime);
   const eventRows: EventStudyRow[] = events.map(event => {
-    const reactionTime = reactionMinute(event.eventTime);
+    const reactionTime = sec8kReactionTime(event.eventTime);
     const start = lastEligibleMarkAtOrBefore(marks, event.eventTime - DAY_MS);
     const end = lastEligibleMarkAtOrBefore(marks, event.eventTime);
     const preMarksFresh = start !== null && end !== null && event.eventTime - DAY_MS - start.time <= MINUTE_MS && event.eventTime - end.time <= MINUTE_MS;
@@ -231,7 +232,7 @@ export function runSec8kEventStudy(events: readonly StudyEvent[], params: EventS
       const j = rng() % (i + 1);
       [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
     }
-    const offset = reactionMinute(event.eventTime) - event.eventTime;
+    const offset = sec8kReactionTime(event.eventTime) - event.eventTime;
     for (let sampleIndex = 0; sampleIndex < params.baselineSamplesPerEvent; sampleIndex++) {
       const chosen = shuffled[sampleIndex % shuffled.length]!;
       const entryTime = Math.ceil((chosen + offset) / MINUTE_MS) * MINUTE_MS;
