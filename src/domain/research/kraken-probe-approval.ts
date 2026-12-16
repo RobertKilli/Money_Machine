@@ -6,6 +6,45 @@ export const KRAKEN_PROBE_PLANNED_REQUESTS = 9;
 export const KRAKEN_PROBE_MIN_INTERVAL_MS = 1000;
 export const KRAKEN_PROBE_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
+export type KrakenMarkHistoryClassification = "AVAILABLE" | "EMPTY" | "UNEXPECTED";
+
+export interface KrakenMarkHistorySummary {
+  readonly anchor: string;
+  readonly resolution: "1h" | "1m";
+  readonly windowStart: string;
+  readonly windowEnd: string;
+  readonly classification: KrakenMarkHistoryClassification;
+  readonly countReturned: number;
+  readonly firstReturnedTimestamp: string | null;
+  readonly lastReturnedTimestamp: string | null;
+  readonly moreCandles: boolean | null;
+}
+
+export function classifyKrakenMarkHistory(
+  anchor: string,
+  resolution: "1h" | "1m",
+  fromSeconds: number,
+  toSeconds: number,
+  candleTimesMs: readonly number[],
+  moreCandles: boolean | null,
+): KrakenMarkHistorySummary {
+  if (!Number.isSafeInteger(fromSeconds) || !Number.isSafeInteger(toSeconds) || toSeconds <= fromSeconds ||
+      !candleTimesMs.every(time => Number.isSafeInteger(time))) throw new Error("MARK_HISTORY_WINDOW_INVALID");
+  const times = [...candleTimesMs].sort((a, b) => a - b);
+  const startMs = fromSeconds * 1000;
+  const endMs = toSeconds * 1000;
+  const classification: KrakenMarkHistoryClassification = times.length === 0 ? "EMPTY" :
+    times.every(time => time >= startMs && time < endMs) ? "AVAILABLE" : "UNEXPECTED";
+  return Object.freeze({
+    anchor, resolution,
+    windowStart: new Date(startMs).toISOString(), windowEnd: new Date(endMs).toISOString(),
+    classification, countReturned: times.length,
+    firstReturnedTimestamp: times.length ? new Date(times[0]!).toISOString() : null,
+    lastReturnedTimestamp: times.length ? new Date(times[times.length - 1]!).toISOString() : null,
+    moreCandles,
+  });
+}
+
 export interface KrakenProbeApproval {
   readonly contractVersion: typeof KRAKEN_PROBE_APPROVAL_VERSION;
   readonly approvalId: typeof KRAKEN_PROBE_APPROVAL_ID;

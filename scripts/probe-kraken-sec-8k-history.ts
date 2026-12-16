@@ -3,7 +3,7 @@ import { request as httpsRequest } from "node:https";
 import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import approvalConfig from "../config/intelligence/kraken-sec-8k-probe-approval.json";
-import { KRAKEN_PROBE_PLANNED_REQUESTS, parseKrakenProbeApproval } from "../src/domain/research/kraken-probe-approval";
+import { classifyKrakenMarkHistory, KRAKEN_PROBE_PLANNED_REQUESTS, parseKrakenProbeApproval } from "../src/domain/research/kraken-probe-approval";
 
 type Candle = Readonly<{ time: number; open?: string; close?: string }>;
 type ResponseMeta = Readonly<{ requestNumber: number; path: string; statusCode: number; contentType: string | null; responseBytes: number; responseSha256: string; requestStartedAt: string; fetchedAt: string }>;
@@ -86,15 +86,6 @@ function candles(json: unknown): readonly Candle[] {
   }).sort((a: Candle, b: Candle) => a.time - b.time);
 }
 
-function candleSummary(anchor: string, resolution: "1h" | "1m", values: readonly Candle[], json: unknown): unknown {
-  return {
-    anchor, resolution, countReturned: values.length,
-    firstReturnedTimestamp: values.length ? new Date(values[0]!.time).toISOString() : null,
-    lastReturnedTimestamp: values.length ? new Date(values[values.length - 1]!.time).toISOString() : null,
-    moreCandles: isRecord(json) && typeof json.more_candles === "boolean" ? json.more_candles : null,
-  };
-}
-
 function normalizeDecimal(value: string | undefined): string | null {
   if (value === undefined || !/^-?\d+(?:\.\d+)?$/.test(value)) return null;
   const negative = value.startsWith("-");
@@ -169,8 +160,13 @@ async function main(): Promise<void> {
   const nowSeconds = Math.floor(Date.now() / 1000);
   const markHistory: unknown[] = [];
   for (const anchor of anchors) for (const resolution of ["1h", "1m"] as const) {
-    const json = await request("/api/charts/v1/mark/PF_XBTUSD/" + resolution + "?from=" + anchor.seconds + "&to=" + nowSeconds + "&count=1000");
-    markHistory.push(candleSummary(anchor.label, resolution, candles(json), json));
+    const windowSeconds = resolution === "1h" ? 24 * HOUR_SECONDS : HOUR_SECONDS;
+    const toSeconds = anchor.seconds + windowSeconds;
+    const expectedCount = resolution === "1h" ? 24 : 60;
+    const json = await request("/api/charts/v1/mark/PF_XBTUSD/" + resolution + "?from=" + anchor.seconds + "&to=" + toSeconds + "&count=" + expectedCount);
+    const values = candles(json);
+    const moreCandles = isRecord(json) && typeof json.more_candles === "boolean" ? json.more_candles : null;
+    markHistory.push(classifyKrakenMarkHistory(anchor.label, resolution, anchor.seconds, toSeconds, values.map(value => value.time), moreCandles));
   }
   const comparisonHour = Math.floor((nowSeconds - 7_200) / HOUR_SECONDS) * HOUR_SECONDS;
   const h1Json = await request("/api/charts/v1/mark/PF_XBTUSD/1h?from=" + comparisonHour + "&to=" + (comparisonHour + HOUR_SECONDS) + "&count=10");
