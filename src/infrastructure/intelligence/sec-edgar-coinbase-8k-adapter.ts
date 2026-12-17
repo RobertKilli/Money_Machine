@@ -2,7 +2,7 @@ import "server-only";
 
 import { parseSecEdgar8kFilingIndex } from "./sec-edgar-8k-response-adapter";
 
-/** One issuer-specific SEC profile. It defines identity and supported forms, not request approval. */
+/** Coinbase compatibility profile. Identity and supported forms do not grant request approval. */
 export const SEC_EDGAR_COINBASE_8K_PROFILE = Object.freeze({
   profileId: "sec-edgar-coinbase-8k/v1",
   company: "Coinbase Global, Inc.",
@@ -11,17 +11,25 @@ export const SEC_EDGAR_COINBASE_8K_PROFILE = Object.freeze({
   submissionsUrl: "https://data.sec.gov/submissions/CIK0001679788.json",
 } as const);
 
+export type SecEdgarIssuerProfile = Readonly<{
+  profileId: string;
+  company: string;
+  cik: string;
+  supportedForms: readonly ("8-K" | "8-K/A")[];
+  submissionsUrl: string;
+}>;
+
 export type CoinbaseSecEdgarFilingTarget = Readonly<{
   accession: string;
   form: "8-K" | "8-K/A";
 }>;
 
 export type CoinbaseSecEdgarFilingEvidence = Readonly<{
-  contractVersion: "sec-edgar-coinbase-8k-evidence/v1";
+  contractVersion: "sec-edgar-8k-issuer-evidence/v1";
   status: "RECONCILED_METADATA_ONLY";
   authority: "NON_AUTHORITATIVE_SOURCE_METADATA";
-  issuer: Readonly<{ name: "Coinbase Global, Inc."; cik: "0001679788" }>;
-  identity: Readonly<{ cik: "0001679788"; accession: string; form: "8-K" | "8-K/A" }>;
+  issuer: Readonly<{ name: string; cik: string }>;
+  identity: Readonly<{ cik: string; accession: string; form: "8-K" | "8-K/A" }>;
   filingDate: string;
   acceptanceDateTime: string | null;
   eventDate: null;
@@ -82,42 +90,48 @@ function parseSubmissions(value: unknown): Readonly<{ status: "VALID"; cik: stri
 }
 
 /**
- * Reconciles one Coinbase filing against synthetic or caller-provided SEC
+ * Reconciles one filing against synthetic or caller-provided SEC
  * submissions/index material. This function performs no network access and
  * returns metadata evidence only; it never classifies an event.
  */
-export function adaptCoinbaseSecEdgar8kFiling(input: unknown): CoinbaseSecEdgarAdapterResult {
+export function adaptSecEdgar8kFilingForIssuer(input: unknown, profile: SecEdgarIssuerProfile): CoinbaseSecEdgarAdapterResult {
   try {
+    if (!profile || typeof profile.profileId !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}\/v[1-9][0-9]*$/.test(profile.profileId) || typeof profile.company !== "string" || profile.company.length < 1 || profile.company.length > 160 || !/^[0-9]{10}$/.test(profile.cik) || !Array.isArray(profile.supportedForms) || profile.supportedForms.length === 0 || profile.supportedForms.some(form => form !== "8-K" && form !== "8-K/A") || typeof profile.submissionsUrl !== "string" || profile.submissionsUrl !== `https://data.sec.gov/submissions/CIK${profile.cik}.json`) return fail("TARGET_INVALID");
     if (!isRecord(input) || Reflect.ownKeys(input).length !== 4 || !["target", "submissions", "filingIndexHtml", "retrievedAt"].every((key) => Object.hasOwn(input, key))) return fail("TARGET_INVALID");
     const { target, submissions: rawSubmissions, filingIndexHtml, retrievedAt } = input;
-    if (!isRecord(target) || Reflect.ownKeys(target).length !== 2 || typeof target.accession !== "string" || !ACCESSION.test(target.accession) || !SEC_EDGAR_COINBASE_8K_PROFILE.supportedForms.includes(target.form as "8-K" | "8-K/A") || !validRetrievedAt(retrievedAt) || typeof filingIndexHtml !== "string" || filingIndexHtml.length > 2 * 1024 * 1024) return fail("TARGET_INVALID");
+    if (!isRecord(target) || Reflect.ownKeys(target).length !== 2 || typeof target.accession !== "string" || !ACCESSION.test(target.accession) || !profile.supportedForms.includes(target.form as "8-K" | "8-K/A") || !validRetrievedAt(retrievedAt) || typeof filingIndexHtml !== "string" || filingIndexHtml.length > 2 * 1024 * 1024) return fail("TARGET_INVALID");
     const parsed = parseSubmissions(rawSubmissions);
     if (parsed.status !== "VALID") return fail("SUBMISSIONS_INVALID");
-    if (parsed.cik !== SEC_EDGAR_COINBASE_8K_PROFILE.cik) return fail("ISSUER_MISMATCH");
+    if (parsed.cik !== profile.cik) return fail("ISSUER_MISMATCH");
     const matches = parsed.rows.filter((row) => row.accession === target.accession);
     if (matches.length !== 1) return fail("FILING_NOT_FOUND");
     const row = matches[0]!;
     if (row.form !== target.form) return fail("FILING_IDENTITY_MISMATCH");
-    const indexResult = parseSecEdgar8kFilingIndex(filingIndexHtml, { cik: SEC_EDGAR_COINBASE_8K_PROFILE.cik, accession: target.accession });
+    const indexResult = parseSecEdgar8kFilingIndex(filingIndexHtml, { cik: profile.cik, accession: target.accession });
     if (indexResult.status !== "VALID") return fail("FILING_INDEX_INVALID");
     const index = indexResult.index;
     if (index.form !== row.form || index.filingDate !== row.filingDate || index.primaryDocument !== row.primaryDocument || (row.acceptanceDateTime !== null && index.acceptanceDateTime !== null && row.acceptanceDateTime !== index.acceptanceDateTime)) return fail("FILING_IDENTITY_MISMATCH");
-    const filingIndex = `https://www.sec.gov/Archives/edgar/data/${String(Number(SEC_EDGAR_COINBASE_8K_PROFILE.cik))}/${target.accession.replaceAll("-", "")}/${target.accession}-index.htm`;
-    const primaryDocumentUrl = `https://www.sec.gov/Archives/edgar/data/${String(Number(SEC_EDGAR_COINBASE_8K_PROFILE.cik))}/${target.accession.replaceAll("-", "")}/${row.primaryDocument}`;
+    const filingIndex = `https://www.sec.gov/Archives/edgar/data/${String(Number(profile.cik))}/${target.accession.replaceAll("-", "")}/${target.accession}-index.htm`;
+    const primaryDocumentUrl = `https://www.sec.gov/Archives/edgar/data/${String(Number(profile.cik))}/${target.accession.replaceAll("-", "")}/${row.primaryDocument}`;
     return Object.freeze({ status: "VERIFIED", evidence: Object.freeze({
-      contractVersion: "sec-edgar-coinbase-8k-evidence/v1",
+      contractVersion: "sec-edgar-8k-issuer-evidence/v1",
       status: "RECONCILED_METADATA_ONLY",
       authority: "NON_AUTHORITATIVE_SOURCE_METADATA",
-      issuer: Object.freeze({ name: SEC_EDGAR_COINBASE_8K_PROFILE.company, cik: SEC_EDGAR_COINBASE_8K_PROFILE.cik }),
-      identity: Object.freeze({ cik: SEC_EDGAR_COINBASE_8K_PROFILE.cik, accession: row.accession, form: row.form as "8-K" | "8-K/A" }),
+      issuer: Object.freeze({ name: profile.company, cik: profile.cik }),
+      identity: Object.freeze({ cik: profile.cik, accession: row.accession, form: row.form as "8-K" | "8-K/A" }),
       filingDate: row.filingDate,
       acceptanceDateTime: row.acceptanceDateTime ?? index.acceptanceDateTime,
       eventDate: null,
       retrievedAt,
       primaryDocument: Object.freeze({ filename: row.primaryDocument, url: primaryDocumentUrl, contentRetrieved: false as const }),
-      sources: Object.freeze({ submissions: SEC_EDGAR_COINBASE_8K_PROFILE.submissionsUrl, filingIndex }),
+      sources: Object.freeze({ submissions: profile.submissionsUrl, filingIndex }),
     }) });
   } catch {
     return fail("TARGET_INVALID");
   }
+}
+
+/** Backwards-compatible Coinbase entry point over the issuer-profile adapter. */
+export function adaptCoinbaseSecEdgar8kFiling(input: unknown): CoinbaseSecEdgarAdapterResult {
+  return adaptSecEdgar8kFilingForIssuer(input, SEC_EDGAR_COINBASE_8K_PROFILE);
 }

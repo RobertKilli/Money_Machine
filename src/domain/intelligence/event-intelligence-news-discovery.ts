@@ -290,6 +290,7 @@ export const DISCOVERY_FORBIDDEN_BOUNDARIES = Object.freeze(["ISSUER_DISCLOSURE"
 export function rejectNewsDiscoveryAsAuthority(value: unknown, boundary: typeof DISCOVERY_FORBIDDEN_BOUNDARIES[number]): null { void value; void boundary; return null; }
 
 export const NEWS_DISCOVERY_PRODUCTION_VERSION = "event-intelligence-news-discovery-production/v1" as const;
+export const NEWS_DISCOVERY_USAGE_APPROVALS_VERSION = "event-intelligence-news-discovery-usage-approvals/v2" as const;
 const blockedOperations = Object.freeze(["acquisition", "normalizedDiscoveryPersistence", "rawContentStorage", "persistence", "issuerAssetMapping", "corroboration", "eventAuthority", "scheduler", "signalGeneration", "trading"] as const);
 export function parseNewsDiscoveryProduction(input: unknown) {
   try {
@@ -299,11 +300,13 @@ export function parseNewsDiscoveryProduction(input: unknown) {
     if (Object.values(operations).some(value => value !== "BLOCKED")) return null;
     const approvals = array(v.usageApprovals, EVENT_INTELLIGENCE_USAGES.length).map(item => {
       const a = object(item, ["usage", "approval"]);
-      return { usage: choice(a.usage, EVENT_INTELLIGENCE_USAGES), approval: choice(a.approval, ["NOT_APPROVED"] as const) };
+      const usage = choice(a.usage, EVENT_INTELLIGENCE_USAGES);
+      const approval = choice(a.approval, usage === "SIGNAL_RESEARCH" ? ["NOT_APPROVED", "APPROVED"] as const : ["NOT_APPROVED"] as const);
+      return { usage, approval };
     });
     uniqueSorted(approvals, item => item.usage);
     if (approvals.length !== EVENT_INTELLIGENCE_USAGES.length) return null;
     const policies = Object.fromEntries(["storageApproval", "retentionApproval", "redistributionApproval", "commercialApproval"].map(key => [key, choice(v[key], ["NOT_APPROVED", "UNKNOWN"] as const)]));
-    return freeze({ contractVersion: NEWS_DISCOVERY_PRODUCTION_VERSION, status: "BLOCKED_BACKEND_UNAPPROVED" as const, selectedProviders: [] as readonly string[], selectedSources: [] as readonly string[], operations, usageApprovals: approvals, ...policies });
+    return freeze({ contractVersion: NEWS_DISCOVERY_PRODUCTION_VERSION, usageApprovalsVersion: NEWS_DISCOVERY_USAGE_APPROVALS_VERSION, status: "BLOCKED_BACKEND_UNAPPROVED" as const, selectedProviders: [] as readonly string[], selectedSources: [] as readonly string[], operations, usageApprovals: approvals, ...policies });
   } catch { return null; }
 }

@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RequestOptions } from "node:https";
 import type { IncomingMessage } from "node:http";
+import { parseSecEdgar8kFilingIndex } from "@/infrastructure/intelligence/sec-edgar-8k-response-adapter";
 
 const mocks = vi.hoisted(() => ({
   authenticPlan: vi.fn(() => true),
@@ -57,7 +58,7 @@ const plans = [
   { method: "GET", url: "https://www.sec.gov/Archives/edgar/data/789019/000119312523255762/0001193125-23-255762-index.htm", profileId: "FILING_INDEX", responseKind: "HTML", allowedContentTypes: ["text/html"], cik: "0000789019", accession: "0001193125-23-255762", form: "8-K", userAgentIdentityRef: "approved-identity:synthetic-test", timeoutMs: 10_000, maxResponseBytes: 2048, pageCount: 1, fileCount: 1, attempts: 1, redirectHostPolicy: "SAME_ALLOWLISTED_HOST_ONLY", rawBodyLogging: "FORBIDDEN" },
 ];
 const historyPlan = { ...plans[0]!, url: "https://data.sec.gov/submissions/CIK0000789019-submissions-001.json", profileId: "SUBMISSIONS_HISTORY_JSON" };
-const accepted = "2023-10-13T08:37:32.000Z";
+const accepted = "2023-10-13T12:37:32.000Z";
 const postgresIntegrationUrl = process.env.MM_SEC_OBSERVATION_TEST_DATABASE_URL;
 
 function assertDisposablePostgresUrl(value: string): void {
@@ -174,6 +175,28 @@ const filingIndex = (overrides: Record<string, string> = {}) => `<!DOCTYPE html>
 <div>SEC Accession No. ${overrides.accession ?? "0001193125-23-255762"}</div></div>
 <table class="tableFile" summary="Document Format Files"><tr><th>Seq</th><th>Description</th><th>Document</th><th>Type</th><th>Size</th></tr>
 <tr><td>1</td><td>8-K</td><td><a href="${overrides.href ?? "d537928d8k.htm"}">${overrides.label ?? "d537928d8k.htm"}</a></td><td>${overrides.type ?? "8-K"}</td><td>27513</td></tr></table></body></html>`;
+
+const ixViewerFilingIndex = (accepted: string) => `<!DOCTYPE html><html><body>
+<div id="filerDiv"><span>EXAMPLE CORP (Filer)</span> <acronym title="Central Index Key">CIK</acronym>: <a href="/Archives/edgar/data/1679788">0001679788</a></div>
+<div>Form 8-K - Current report</div>
+<div class="formGrouping"><div class="infoHead">Filing Date</div><div class="info">2026-11-30</div></div>
+<div class="formGrouping"><div class="infoHead">Accepted</div><div class="info">${accepted}</div></div>
+<div>SEC Accession No. 0001679788-26-000125</div>
+<table class="tableFile"><tr><th>Seq</th><th>Description</th><th>Document</th><th>Type</th><th>Size</th></tr>
+<tr><td>1</td><td>8-K</td><td><a href="/ix?doc=/Archives/edgar/data/1679788/000167978826000125/coin-20261130.htm">coin-20261130.htm</a></td><td>8-K</td><td>1000</td></tr></table></body></html>`;
+
+describe("real SEC filing-index markup regression", () => {
+  it.each([
+    ["EST", "2026-11-30 16:46:33", "2026-11-30T21:46:33.000Z"],
+    ["EDT", "2026-07-30 16:46:33", "2026-07-30T20:46:33.000Z"],
+  ])("parses acronym CIK, iXBRL viewer link, and %s acceptance time as UTC", (_label, acceptedAt, expectedUtc) => {
+    const result = parseSecEdgar8kFilingIndex(ixViewerFilingIndex(acceptedAt), { cik: "0001679788", accession: "0001679788-26-000125" });
+    expect(result).toEqual({ status: "VALID", index: {
+      cik: "0001679788", accession: "0001679788-26-000125", form: "8-K", filingDate: "2026-11-30",
+      acceptanceDateTime: expectedUtc, primaryDocument: "coin-20261130.htm",
+    } });
+  });
+});
 
 function fakeResponse(options: { status?: number; contentType?: string; contentLength?: string | string[]; contentEncoding?: string; location?: string; body?: string } = {}) {
   const response = new EventEmitter() as EventEmitter & IncomingMessage;

@@ -1,0 +1,2918 @@
+{
+  "contractVersion": "sec-edgar-8k-btc-labels/v1",
+  "status": "OWNER_APPROVED",
+  "classificationMode": "MANUAL_ONLY",
+  "basisLegend": {
+    "STRATEGY_LEDGER": "Matched by filing date to Strategy's own published BTC ledger (strategy.com/ledger), with full-text checks for same-day filings.",
+    "READ": "Filing or its exhibit was read individually.",
+    "FULL_TEXT_SEARCH": "Classified from EDGAR full-text search results (no bitcoin mention, or mention only in non-event filings)."
+  },
+  "labels": [
+    {
+      "accession": "0000950170-24-000282",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001554859-24-000003",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-24-007073",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-24-011709",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #33: 850 BTC reported 2024-02-06. Disclosed in Q4 2023 earnings release (Item 2.02); confounded with earnings news."
+    },
+    {
+      "accession": "0001193125-24-029919",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001679788-24-000019",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-24-038074",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-042835",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-24-045396",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #34: 3,000 BTC reported 2024-02-26."
+    },
+    {
+      "accession": "0001554859-24-000007",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-060026",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-064321",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-064331",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #35: 12,000 BTC reported 2024-03-11."
+    },
+    {
+      "accession": "0001193125-24-065927",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-067329",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-068621",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-070209",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-070793",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-070801",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #36: 9,245 BTC reported 2024-03-19."
+    },
+    {
+      "accession": "0001193125-24-083382",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Credit agreement exhibit; bitcoin mentioned only in agreement terms."
+    },
+    {
+      "accession": "0000950170-24-040274",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-096370",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-24-044588",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001679788-24-000072",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-24-046895",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-24-049829",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #37: 155 BTC reported 2024-04-29. 155 new BTC disclosed in Q1 2024 earnings release (Item 2.02); confounded with earnings news."
+    },
+    {
+      "accession": "0001679788-24-000087",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-24-129385",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001554859-24-000013",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-135259",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Senior notes offering; no purchase."
+    },
+    {
+      "accession": "0001193125-24-147023",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001554859-24-000020",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "581 BTC, first purchase and treasury strategy launch."
+    },
+    {
+      "accession": "0001193125-24-152373",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-24-069125",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "247 additional BTC; filing also supplements business and risk-factor disclosure."
+    },
+    {
+      "accession": "0001104659-24-071439",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-161184",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-164009",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-164014",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #38: 11,931 BTC reported 2024-06-20."
+    },
+    {
+      "accession": "0001679788-24-000124",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-165661",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001628280-24-030714",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-24-175343",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-24-079094",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Business/risk-factor supplement; restates earlier 581 BTC purchase, no new purchase."
+    },
+    {
+      "accession": "0001193125-24-177515",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001628280-24-032603",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001679788-24-000133",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001104659-24-084417",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "8-K/A supplement; no new purchase."
+    },
+    {
+      "accession": "0000950170-24-089243",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #39: 169 BTC reported 2024-08-01. 169 new BTC disclosed in Q2 2024 earnings release (Item 2.02); confounded with earnings news."
+    },
+    {
+      "accession": "0001679788-24-000148",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-24-191530",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Q2 2024 shareholder letter; mentions ~173 BTC bought during the quarter under its ongoing program (quarterly recap, not an event announcement)."
+    },
+    {
+      "accession": "0001554859-24-000026",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001104659-24-092635",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "83 BTC."
+    },
+    {
+      "accession": "0001193125-24-218462",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #40: 18,300 BTC reported 2024-09-13."
+    },
+    {
+      "accession": "0001193125-24-221085",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-222462",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-222498",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #41: 7,420 BTC reported 2024-09-20."
+    },
+    {
+      "accession": "0001628280-24-041816",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001554859-24-000034",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001628280-24-043432",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-24-118951",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-247543",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001679788-24-000186",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001554859-24-000037",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-24-253135",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-24-255184",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #42: 27,200 BTC reported 2024-11-11."
+    },
+    {
+      "accession": "0001193125-24-260452",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #43: 51,780 BTC reported 2024-11-18."
+    },
+    {
+      "accession": "0001104659-24-119975",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "215 BTC, Nov 6-15 2024."
+    },
+    {
+      "accession": "0001193125-24-262151",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-263404",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-24-122367",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "297 BTC, Nov 18-22 2024."
+    },
+    {
+      "accession": "0001193125-24-264733",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #44: 55,500 BTC reported 2024-11-25."
+    },
+    {
+      "accession": "0001193125-24-268429",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #45: 15,400 BTC reported 2024-12-02."
+    },
+    {
+      "accession": "0001104659-24-125775",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "303 BTC, Nov 25-Dec 4 2024."
+    },
+    {
+      "accession": "0001193125-24-272923",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #46: 21,550 BTC reported 2024-12-09."
+    },
+    {
+      "accession": "0001193125-24-279044",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #47: 15,350 BTC reported 2024-12-16."
+    },
+    {
+      "accession": "0001104659-24-128691",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "211 BTC, Dec 5-15 2024."
+    },
+    {
+      "accession": "0001193125-24-283170",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-24-283686",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #48: 5,262 BTC reported 2024-12-23."
+    },
+    {
+      "accession": "0001193125-24-286217",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #49: 2,138 BTC reported 2024-12-30."
+    },
+    {
+      "accession": "0001628280-25-000007",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-001543",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-001854",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #50: 1,070 BTC reported 2025-01-06."
+    },
+    {
+      "accession": "0001193125-25-005000",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #51: 2,530 BTC reported 2025-01-13."
+    },
+    {
+      "accession": "0001104659-25-002877",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "237 BTC, Dec 16 2024-Jan 10 2025."
+    },
+    {
+      "accession": "0001193125-25-009102",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #52: 11,000 BTC reported 2025-01-21."
+    },
+    {
+      "accession": "0001193125-25-011455",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-25-005617",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Preliminary Q4 2024 results; holdings only."
+    },
+    {
+      "accession": "0001104659-25-005782",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Proposed convertible notes offering; proceeds may buy BTC, no purchase."
+    },
+    {
+      "accession": "0001193125-25-011819",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-012671",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #53: 10,107 BTC reported 2025-01-27."
+    },
+    {
+      "accession": "0001104659-25-006705",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Convertible notes closing; no purchase."
+    },
+    {
+      "accession": "0001628280-25-002993",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-017726",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-018889",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-25-008893",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "871 BTC, Jan 11-Feb 3 2025."
+    },
+    {
+      "accession": "0000950170-25-014455",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-020868",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-021783",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-25-023183",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #54: 7,633 BTC reported 2025-02-10."
+    },
+    {
+      "accession": "0001679788-25-000021",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-25-028184",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001554859-25-000005",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-25-030144",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-030738",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-25-031346",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-032800",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0000950170-25-025233",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #55: 20,356 BTC reported 2025-02-24."
+    },
+    {
+      "accession": "0000950170-25-030406",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-050411",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0000950170-25-039835",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #56: 130 BTC reported 2025-03-17."
+    },
+    {
+      "accession": "0001193125-25-056203",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-059786",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0000950170-25-043494",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #57: 6,911 BTC reported 2025-03-24."
+    },
+    {
+      "accession": "0001193125-25-062523",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0000950170-25-047219",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #58: 22,048 BTC reported 2025-03-31."
+    },
+    {
+      "accession": "0001628280-25-016070",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-073989",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0000950170-25-053501",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #59: 3,459 BTC reported 2025-04-14."
+    },
+    {
+      "accession": "0001104659-25-035170",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Preliminary Q1 2025 results, DOJ settlement, BTC-backed loan; holdings only."
+    },
+    {
+      "accession": "0000950170-25-056007",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #60: 6,556 BTC reported 2025-04-21."
+    },
+    {
+      "accession": "0001628280-25-018851",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001104659-25-039050",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "111 BTC, Feb 14-Apr 24 2025."
+    },
+    {
+      "accession": "0000950170-25-058962",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #61: 15,355 BTC reported 2025-04-28."
+    },
+    {
+      "accession": "0001104659-25-041864",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "165 BTC, Apr 25-29 2025."
+    },
+    {
+      "accession": "0000950170-25-061806",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-109959",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-109972",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0000950170-25-063168",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #62: 1,895 BTC reported 2025-05-05."
+    },
+    {
+      "accession": "0001104659-25-044361",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "167 BTC, Apr 30-May 2 2025."
+    },
+    {
+      "accession": "0001679788-25-000086",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Share purchase agreement for a company acquisition; not a BTC purchase."
+    },
+    {
+      "accession": "0001679788-25-000088",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0000950170-25-068580",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #63: 13,390 BTC reported 2025-05-12."
+    },
+    {
+      "accession": "0001554859-25-000018",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001679788-25-000094",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001628280-25-026148",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001104659-25-050072",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-073962",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #64: 7,390 BTC reported 2025-05-19."
+    },
+    {
+      "accession": "0001104659-25-050248",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-25-124568",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001554859-25-000024",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "455 BTC, May 13-22 2025."
+    },
+    {
+      "accession": "0000950170-25-077387",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #65: 4,020 BTC reported 2025-05-26."
+    },
+    {
+      "accession": "0000950170-25-080022",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #66: 705 BTC reported 2025-06-02."
+    },
+    {
+      "accession": "0001193125-25-133461",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001554859-25-000027",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "185 BTC, May 23-Jun 3 2025."
+    },
+    {
+      "accession": "0001554859-25-000031",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-136301",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0000950170-25-083448",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #67: 1,045 BTC reported 2025-06-09."
+    },
+    {
+      "accession": "0001193125-25-138477",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0000950170-25-086545",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #68: 10,100 BTC reported 2025-06-16."
+    },
+    {
+      "accession": "0001193125-25-141411",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-25-060899",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Director of Bitcoin strategy appointment and BTC targets; no purchase."
+    },
+    {
+      "accession": "0001193125-25-143634",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-088711",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #69: 245 BTC reported 2025-06-23."
+    },
+    {
+      "accession": "0000950170-25-088731",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001554859-25-000035",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001104659-25-061946",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "CardioVanta subsidiary; BTC only in forward-looking statements."
+    },
+    {
+      "accession": "0001679788-25-000138",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-091211",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #70: 4,980 BTC reported 2025-06-30."
+    },
+    {
+      "accession": "0001193125-25-153997",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001628280-25-033842",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-094137",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001554859-25-000038",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "187 BTC, Jun 4-Jul 2 2025; filed with preliminary Q2 results (confounded)."
+    },
+    {
+      "accession": "0001193125-25-155918",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001628280-25-034692",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-095461",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #71: 4,225 BTC reported 2025-07-14."
+    },
+    {
+      "accession": "0001104659-25-068547",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "210 BTC, Jul 3-16 2025; filed with a correction and preliminary Q2 results (confounded)."
+    },
+    {
+      "accession": "0000950170-25-097081",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #72: 6,220 BTC reported 2025-07-21."
+    },
+    {
+      "accession": "0001193125-25-161916",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-163041",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001628280-25-035738",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001104659-25-070236",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "175 BTC, Jul 17-23 2025."
+    },
+    {
+      "accession": "0001193125-25-164852",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0000950170-25-098938",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-167987",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #73: 21,021 BTC reported 2025-07-29. 21,021 BTC bought with STRC offering proceeds; disclosed in offering-closing press release; confounded with offering news."
+    },
+    {
+      "accession": "0001679788-25-000153",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0000950170-25-100916",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-170550",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-25-073263",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-101634",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001554859-25-000042",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001679788-25-000163",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001679788-25-000167",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-175456",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001679788-25-000171",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-106241",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #74: 155 BTC reported 2025-08-11."
+    },
+    {
+      "accession": "0001193125-25-177517",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001679788-25-000182",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-109566",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #75: 430 BTC reported 2025-08-18."
+    },
+    {
+      "accession": "0001193125-25-182661",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Senior notes offering; no purchase."
+    },
+    {
+      "accession": "0001193125-25-185305",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-111093",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #76: 3,081 BTC reported 2025-08-25."
+    },
+    {
+      "accession": "0001193125-25-190363",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001050446-25-000008",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #77: 4,048 BTC reported 2025-09-02."
+    },
+    {
+      "accession": "0001193125-25-193487",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001554859-25-000048",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001104659-25-087862",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0000950170-25-113360",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #78: 1,955 BTC reported 2025-09-08."
+    },
+    {
+      "accession": "0001193125-25-202827",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #79: 525 BTC reported 2025-09-15."
+    },
+    {
+      "accession": "0001104659-25-090456",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "DOJ settlement and class action; BTC only as risk factor."
+    },
+    {
+      "accession": "0001193125-25-210048",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #80: 850 BTC reported 2025-09-22."
+    },
+    {
+      "accession": "0001104659-25-091918",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Recommended exclusion (was UNSURE): Purchase of 5,816 BTC by Strive (the acquirer), announced with the Strive-Semler merger; filed under Semler CIK. Not a Semler purchase; merger news dominates. Not an open-market purchase announced by an issuer on the approved list."
+    },
+    {
+      "accession": "0001104659-25-092186",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Strive merger agreement; no purchase."
+    },
+    {
+      "accession": "0001104659-25-092624",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Merger supplemental disclosures; no purchase."
+    },
+    {
+      "accession": "0001104659-25-093562",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "BTC-collateralised loan to pay DOJ settlement; no purchase."
+    },
+    {
+      "accession": "0001193125-25-221772",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #81: 196 BTC reported 2025-09-29."
+    },
+    {
+      "accession": "0001193125-25-225038",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-225904",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001628280-25-043530",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001554859-25-000053",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "BTC_PURCHASE",
+      "basis": "READ",
+      "note": "27 BTC, Aug 1-Sep 30 2025; filed with preliminary Q3 results and merger news (confounded)."
+    },
+    {
+      "accession": "0001193125-25-230977",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-238132",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #82: 220 BTC reported 2025-10-13."
+    },
+    {
+      "accession": "0001554859-25-000057",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-25-243049",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #83: 168 BTC reported 2025-10-20."
+    },
+    {
+      "accession": "0001628280-25-045861",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-250751",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #84: 390 BTC reported 2025-10-27."
+    },
+    {
+      "accession": "0001679788-25-000207",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-25-258690",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-261714",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #85: 397 BTC reported 2025-11-03."
+    },
+    {
+      "accession": "0001193125-25-262819",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-263914",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-25-107451",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Recommended exclusion (was UNSURE): ~72.3 BTC bought by Strive (acquirer) with preferred-offering proceeds; filed under Semler CIK. Not an open-market purchase announced by an issuer on the approved list."
+    },
+    {
+      "accession": "0001193125-25-269715",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-25-271105",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-25-108507",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-273310",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #86: 487 BTC reported 2025-11-10."
+    },
+    {
+      "accession": "0001104659-25-108930",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Recommended exclusion (was UNSURE): ~1,567.2 BTC bought by Strive (acquirer), Oct 28-Nov 9 2025; filed under Semler CIK. Not an open-market purchase announced by an issuer on the approved list."
+    },
+    {
+      "accession": "0001554859-25-000063",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "BTC dashboard / BTC Yield KPI; no purchase."
+    },
+    {
+      "accession": "0001193125-25-280178",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001104659-25-112584",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Pro forma merger financials; no purchase."
+    },
+    {
+      "accession": "0001193125-25-283991",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #87: 8,178 BTC reported 2025-11-17."
+    },
+    {
+      "accession": "0001193125-25-287114",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-303157",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #88: 130 BTC reported 2025-12-01."
+    },
+    {
+      "accession": "0001193125-25-310607",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #89: 10,624 BTC reported 2025-12-08."
+    },
+    {
+      "accession": "0001213900-25-119445",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Business combination completion and NYSE listing; holdings only."
+    },
+    {
+      "accession": "0001213900-25-120736",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001104659-25-120646",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Headcount cut and merger disclosures; no purchase."
+    },
+    {
+      "accession": "0001213900-25-121293",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Recommended exclusion (was UNSURE): SPAC closing 2025-12-08: BTC contributed by Tether/Bitfinex and ~7,111 PIPE BTC sold to the company for cash. Acquisition at closing, not an open-market purchase. Not an open-market purchase announced by an issuer on the approved list."
+    },
+    {
+      "accession": "0001193125-25-318468",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #90: 10,645 BTC reported 2025-12-15."
+    },
+    {
+      "accession": "0001679788-25-000247",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-25-327598",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-25-332296",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #91: 1,229 BTC reported 2025-12-29."
+    },
+    {
+      "accession": "0001193125-26-000264",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "8-K of 2026-01-02 reports no BTC acquired or sold (Strategy ledger row #92, 3 BTC dated 2025-12-31, has no matching 8-K)."
+    },
+    {
+      "accession": "0001628280-26-000016",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-001550",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #93: 1,283 BTC reported 2026-01-05."
+    },
+    {
+      "accession": "0001213900-26-001442",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-26-009811",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #94: 13,627 BTC reported 2026-01-12."
+    },
+    {
+      "accession": "0001104659-26-003354",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-26-012944",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Credit agreement exhibit; bitcoin mentioned only in agreement terms."
+    },
+    {
+      "accession": "0001104659-26-004581",
+      "issuer": "Semler Scientific, Inc.",
+      "cik": "0001554859",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-016002",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #95: 22,305 BTC reported 2026-01-20."
+    },
+    {
+      "accession": "0001193125-26-021035",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-021726",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #96: 2,932 BTC reported 2026-01-26."
+    },
+    {
+      "accession": "0001628280-26-003837",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-032731",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #97: 855 BTC reported 2026-02-02."
+    },
+    {
+      "accession": "0001193125-26-033573",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001050446-26-000012",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-041944",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #98: 1,142 BTC reported 2026-02-09."
+    },
+    {
+      "accession": "0001679788-26-000011",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-26-053105",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #99: 2,486 BTC reported 2026-02-17."
+    },
+    {
+      "accession": "0001193125-26-062489",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #100: 592 BTC reported 2026-02-23."
+    },
+    {
+      "accession": "0001193125-26-076557",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-26-084264",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #101: 3,015 BTC reported 2026-03-02."
+    },
+    {
+      "accession": "0001193125-26-097598",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #102: 17,994 BTC reported 2026-03-09."
+    },
+    {
+      "accession": "0001193125-26-107263",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #103: 22,337 BTC reported 2026-03-16."
+    },
+    {
+      "accession": "0001213900-26-028372",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-118584",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #104: 1,031 BTC reported 2026-03-23."
+    },
+    {
+      "accession": "0001193125-26-118810",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-130446",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-135765",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001628280-26-022956",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-142925",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #105: 4,871 BTC reported 2026-04-06."
+    },
+    {
+      "accession": "0001679788-26-000035",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-152015",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #106: 13,927 BTC reported 2026-04-13."
+    },
+    {
+      "accession": "0001193125-26-162756",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #107: 34,164 BTC reported 2026-04-20."
+    },
+    {
+      "accession": "0001628280-26-026551",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-178994",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #108: 3,273 BTC reported 2026-04-27."
+    },
+    {
+      "accession": "0001213900-26-049675",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Reg FD CEO presentation; no purchase."
+    },
+    {
+      "accession": "0001193125-26-199155",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-202611",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-204101",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001679788-26-000049",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001050446-26-000024",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001679788-26-000053",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-26-212032",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-26-215754",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #109: 535 BTC reported 2026-05-11."
+    },
+    {
+      "accession": "0001193125-26-225361",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-227918",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #110: 24,869 BTC reported 2026-05-18."
+    },
+    {
+      "accession": "0001213900-26-059270",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "SoftBank share sale, director resignations, NYSE notice; no purchase."
+    },
+    {
+      "accession": "0001213900-26-059795",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-237907",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001213900-26-063141",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-249768",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Reports a BTC SALE, not a purchase: ledger #111 -32 BTC."
+    },
+    {
+      "accession": "0001193125-26-259540",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001213900-26-066003",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Director appointment; holdings only."
+    },
+    {
+      "accession": "0001193125-26-260709",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #112: 1,550 BTC reported 2026-06-08."
+    },
+    {
+      "accession": "0001193125-26-261038",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-265108",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-270311",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #113: 1,587 BTC reported 2026-06-15."
+    },
+    {
+      "accession": "0001193125-26-270366",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-275869",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001679788-26-000075",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-276717",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #114: 520 BTC reported 2026-06-22."
+    },
+    {
+      "accession": "0001193125-26-286871",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001213900-26-073662",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001628280-26-046717",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-295586",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Reports a BTC SALE, not a purchase: ledger #115 -1,363 BTC; ledger #116 -2,225 BTC."
+    },
+    {
+      "accession": "0001193125-26-299667",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-301483",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-308369",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001213900-26-079805",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "CEO change; no purchase."
+    },
+    {
+      "accession": "0001628280-26-049213",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001679788-26-000080",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001213900-26-081523",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Fireside chat transcript; no purchase."
+    },
+    {
+      "accession": "0001193125-26-316917",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001628280-26-051027",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001679788-26-000087",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001050446-26-000036",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-329565",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Reports a BTC SALE, not a purchase: ledger #117 -1,638 BTC."
+    },
+    {
+      "accession": "0001193125-26-335117",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-26-341297",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Reports a BTC SALE, not a purchase: ledger #118 -1,690 BTC."
+    },
+    {
+      "accession": "0001213900-26-087483",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "CEO letter; no purchase."
+    },
+    {
+      "accession": "0001193125-26-353240",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-361845",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001213900-26-095339",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Mining discussion transcript; no purchase."
+    },
+    {
+      "accession": "0001193125-26-375463",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #119: 4,603 BTC reported 2026-08-31."
+    },
+    {
+      "accession": "0001193125-26-377583",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001679788-26-000101",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-384402",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001213900-26-098200",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-389858",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-396093",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #120: 950 BTC reported 2026-09-21."
+    },
+    {
+      "accession": "0001193125-26-401636",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-403417",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #121: 1,665 BTC reported 2026-09-28."
+    },
+    {
+      "accession": "0001628280-26-063820",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-409863",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001628280-26-064366",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001679788-26-000113",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-413164",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #122: 334 BTC reported 2026-10-05."
+    },
+    {
+      "accession": "0001193125-26-419726",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #123: 250 BTC reported 2026-10-12."
+    },
+    {
+      "accession": "0001193125-26-423400",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-424688",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #124: 267 BTC reported 2026-10-19."
+    },
+    {
+      "accession": "0001628280-26-066738",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-431146",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-435451",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001050446-26-000047",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001193125-26-437776",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    },
+    {
+      "accession": "0001679788-26-000121",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-26-442707",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #125: 811 BTC reported 2026-11-02."
+    },
+    {
+      "accession": "0001193125-26-443728",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001628280-26-069513",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "Mentions bitcoin but has no Item 8.01/7.01/2.01/1.01 (e.g. earnings or governance); not read individually."
+    },
+    {
+      "accession": "0001193125-26-452693",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #126: 1,036 BTC reported 2026-11-09."
+    },
+    {
+      "accession": "0001628280-26-073571",
+      "issuer": "Twenty One Capital, Inc.",
+      "cik": "0002070457",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Q3 shareholder letter; holdings only."
+    },
+    {
+      "accession": "0001193125-26-462151",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #127: 485 BTC reported 2026-11-16."
+    },
+    {
+      "accession": "0001193125-26-470961",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #128: 457 BTC reported 2026-11-23."
+    },
+    {
+      "accession": "0001193125-26-480257",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-480940",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #129: 1,195 BTC reported 2026-11-30."
+    },
+    {
+      "accession": "0001679788-26-000125",
+      "issuer": "Coinbase Global, Inc.",
+      "cik": "0001679788",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001628280-26-077324",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-488344",
+      "issuer": "Block, Inc.",
+      "cik": "0001512673",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "READ",
+      "note": "Notes offering; no purchase."
+    },
+    {
+      "accession": "0001628280-26-077532",
+      "issuer": "Tesla, Inc.",
+      "cik": "0001318605",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "FULL_TEXT_SEARCH",
+      "note": "No mention of bitcoin/BTC anywhere in the filing (EDGAR full-text search)."
+    },
+    {
+      "accession": "0001193125-26-488929",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #130: 500 BTC reported 2026-12-07."
+    },
+    {
+      "accession": "0001193125-26-495265",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Strategy ledger #131: 500 BTC reported 2026-12-14."
+    },
+    {
+      "accession": "0001193125-26-498519",
+      "issuer": "Strategy Inc",
+      "cik": "0001050446",
+      "label": "NOT_BTC_PURCHASE",
+      "basis": "STRATEGY_LEDGER",
+      "note": "Not a reported purchase in Strategy's own BTC ledger (2024-2026 complete list)."
+    }
+  ],
+  "ownerReviewedAt": "2026-12-16",
+  "ownerReviewNote": "Robert approved all proposed labels on 2026-12-16. The four former UNSURE filings remain excluded as NOT_BTC_PURCHASE: Strive purchases under Semler CIK and Twenty One SPAC closing."
+}

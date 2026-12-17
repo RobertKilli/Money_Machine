@@ -1,0 +1,22 @@
+{
+  "contractVersion": "sec-8k-btc-metadata-acquisition-approval/v1",
+  "approvalId": "sec-8k-btc-metadata-only-acquisition-2026-12-16",
+  "status": "APPROVED_NARROW_METADATA_ONLY",
+  "owner": "Robert",
+  "approvedAt": "2026-12-16",
+  "scope": "SIX_APPROVED_ISSUERS_SUBMISSIONS_AND_8K_INDEXES_FROM_2024-01-01",
+  "hostAllowlist": ["data.sec.gov", "www.sec.gov"],
+  "forms": ["8-K", "8-K/A"],
+  "filingDateFrom": "2024-01-01",
+  "contactEmailEnv": "SEC_CONTACT_EMAIL",
+  "maxRequests": 500,
+  "maxRequestsPerSecond": 5,
+  "minimumIntervalMs": 200,
+  "cacheDirectory": ".cache/sec-8k-btc-metadata",
+  "metadataOutput": "docs/evidence/sec-8k-btc-filings-2026-12-16.json",
+  "reviewListOutput": "docs/evidence/sec-8k-btc-review-list-2026-12-16.md",
+  "primaryDocumentContent": "FORBIDDEN",
+  "otherForms": "FORBIDDEN",
+  "otherIssuers": "FORBIDDEN",
+  "databaseWrites": "FORBIDDEN"
+}

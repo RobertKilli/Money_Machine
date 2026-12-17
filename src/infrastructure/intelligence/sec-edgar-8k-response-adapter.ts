@@ -69,6 +69,37 @@ const acceptedUtc = (v: unknown): string | null => {
   if (typeof v === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(v) && Number.isFinite(Date.parse(v.replace(" ", "T") + "Z"))) return new Date(v.replace(" ", "T") + "Z").toISOString();
   return null;
 };
+const easternFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+function easternLocalAcceptanceToUtc(value: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const components = match.slice(1).map(Number);
+  const [year, month, day, hour, minute, second] = components as [number, number, number, number, number, number];
+  const localAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+  const normalized = new Date(localAsUtc);
+  if (normalized.getUTCFullYear() !== year || normalized.getUTCMonth() + 1 !== month || normalized.getUTCDate() !== day || normalized.getUTCHours() !== hour || normalized.getUTCMinutes() !== minute || normalized.getUTCSeconds() !== second) return null;
+  const easternParts = (timestamp: number): string => {
+    const parts = Object.fromEntries(easternFormatter.formatToParts(new Date(timestamp)).map(part => [part.type, part.value]));
+    return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+  };
+  let candidate = localAsUtc;
+  for (let pass = 0; pass < 3; pass++) {
+    const localParts = easternParts(candidate);
+    const localMatch = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(localParts);
+    if (!localMatch) return null;
+    const [localYear, localMonth, localDay, localHour, localMinute, localSecond] = localMatch.slice(1).map(Number);
+    const representedAsUtc = Date.UTC(localYear!, localMonth! - 1, localDay!, localHour!, localMinute!, localSecond!);
+    const adjustment = localAsUtc - representedAsUtc;
+    if (adjustment === 0) break;
+    candidate += adjustment;
+  }
+  if (easternParts(candidate) !== value) return null;
+  if (easternParts(candidate - 3_600_000) === value || easternParts(candidate + 3_600_000) === value) return null;
+  return new Date(candidate).toISOString();
+}
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const normalizeCik = (v: unknown): string | null => {
   if (typeof v === "number" && Number.isSafeInteger(v) && v > 0) return String(v).padStart(10, "0");
@@ -172,7 +203,7 @@ function safeFilename(filename: string): boolean {
 }
 function expectedDocumentHref(href: string, filename: string, cik: string, accession: string): boolean {
   const path = `/Archives/edgar/data/${String(Number(cik))}/${accession.replaceAll("-", "")}/${filename}`;
-  return href === filename || href === path || href === `https://www.sec.gov${path}`;
+  return href === filename || href === path || href === `https://www.sec.gov${path}` || href === `/ix?doc=${path}`;
 }
 
 const decodeEntities = (text: string): string => text.replace(/&(?:amp|lt|gt|quot|apos|nbsp);|&#\d+;|&#x[\da-f]+;/gi, (entity) => {
@@ -189,7 +220,7 @@ export function parseSecEdgar8kFilingIndex(html: string, expectedIdentity: Reado
   const pageText = cellText(html);
   const formMatch = pageText.match(/\bForm\s+(8-K\/A|8-K)(?=\s|$)/i);
   const accessionMatch = pageText.match(/\bSEC\s+Accession\s+No\.\s*([\d-]+)/i);
-  const cikMatch = pageText.match(/\bCIK:\s*(\d{1,10})/i);
+  const cikMatch = pageText.match(/\bCIK\s*:\s*(\d{1,10})/i);
   const filingMatch = html.match(/<div[^>]*class=["'][^"']*infoHead[^"']*["'][^>]*>Filing Date<\/div>\s*<div[^>]*class=["'][^"']*info[^"']*["'][^>]*>([\d-]+)<\/div>/i)
     ?? html.match(/Filing Date\s*<\/[^>]+>\s*<[^>]+>([\d-]+)</i);
   const acceptedMatch = html.match(/<div[^>]*class=["'][^"']*infoHead[^"']*["'][^>]*>Accepted<\/div>\s*<div[^>]*class=["'][^"']*info[^"']*["'][^>]*>([^<]+)<\/div>/i)
@@ -222,7 +253,7 @@ export function parseSecEdgar8kFilingIndex(html: string, expectedIdentity: Reado
   }
   if (candidates.length !== 1) return { status: "INVALID", code: "SEC_FILING_INDEX_INVALID" };
   const acceptedRaw = acceptedMatch?.[1]?.trim();
-  const acceptanceDateTime = acceptedRaw ? acceptedUtc(acceptedRaw.replace(" ", "T") + "Z") : null;
+  const acceptanceDateTime = acceptedRaw ? easternLocalAcceptanceToUtc(acceptedRaw) : null;
   if (acceptedRaw && !acceptanceDateTime) return { status: "INVALID", code: "SEC_FILING_INDEX_INVALID" };
   if (cik !== expectedIdentity.cik || accession !== expectedIdentity.accession) return { status: "INVALID", code: "SEC_FILING_IDENTITY_MISMATCH" };
   return { status: "VALID", index: { cik, accession, form, filingDate, acceptanceDateTime, primaryDocument: candidates[0]! } };

@@ -1,0 +1,14 @@
+{
+  "contractVersion": "sec-edgar-8k-btc-issuers/v1",
+  "status": "OWNER_APPROVED",
+  "ownerVerifiedAt": "2026-12-16",
+  "ownerReviewNote": "Owner verified 2026-12-16 against SEC EDGAR company search and approved this issuer list; Metaplanet was excluded because it is Tokyo-listed and does not file SEC 8-K reports.",
+  "issuers": [
+    { "issuerId": "coinbase-global", "company": "Coinbase Global, Inc.", "cik": "0001679788", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "strategy", "company": "Strategy Inc", "formerName": "MicroStrategy Inc", "cik": "0001050446", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "tesla", "company": "Tesla, Inc.", "cik": "0001318605", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "block", "company": "Block, Inc.", "ticker": "XYZ", "cik": "0001512673", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "semler-scientific", "company": "Semler Scientific, Inc.", "cik": "0001554859", "supportedForms": ["8-K", "8-K/A"] },
+    { "issuerId": "twenty-one-capital", "company": "Twenty One Capital, Inc.", "cik": "0002070457", "supportedForms": ["8-K", "8-K/A"] }
+  ]
+}

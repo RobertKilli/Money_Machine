@@ -22,7 +22,7 @@
     { "usage": "AUTHORITY_ISSUANCE", "approval": "NOT_APPROVED" },
     { "usage": "REDISTRIBUTION", "approval": "NOT_APPROVED" },
     { "usage": "COMMERCIAL_USE", "approval": "NOT_APPROVED" },
-    { "usage": "SIGNAL_RESEARCH", "approval": "NOT_APPROVED" }
+    { "usage": "SIGNAL_RESEARCH", "approval": "APPROVED" }
   ],
   "storageApproval": "NOT_APPROVED",
   "retentionApproval": "NOT_APPROVED",
