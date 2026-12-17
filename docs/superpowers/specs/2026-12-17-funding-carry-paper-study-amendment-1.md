@@ -1,9 +1,13 @@
 # Funding-carry paper study — amendment 1
 
-**Status:** APPROVED — Robert, 2026-12-17  
-**Amends:** [Funding-carry paper study pre-registration](2026-12-17-funding-carry-paper-study-design.md)  
-**Original pre-registration SHA-256:** `6da3e84c5dcb30e7c990b35c831781bbd414794b04949898aa13d9a0e70688e9`  
-**Approved spot request plan SHA-256:** `e25cf8c950d83bc4b48aaec7daf3fc362d0ec09fab571558a9cb0468f5d38635`  
+**Status:** APPROVED — Robert, 2026-12-17
+
+**Amends:** [Funding-carry paper study pre-registration](2026-12-17-funding-carry-paper-study-design.md)
+
+**Original pre-registration SHA-256:** `6da3e84c5dcb30e7c990b35c831781bbd414794b04949898aa13d9a0e70688e9`
+
+**Approved spot request plan SHA-256:** `e25cf8c950d83bc4b48aaec7daf3fc362d0ec09fab571558a9cb0468f5d38635`
+
 **Amendment SHA-256:** recorded in the adjacent `.sha256` file before any study response or cache was opened.
 
 This amendment fixes the remaining signal, rebalance and liquidation rules. It does not authorize this agent to fetch data. Robert will run the approved acquisition command manually. `PAPER_ONLY` remains enabled; this is research accounting only.
