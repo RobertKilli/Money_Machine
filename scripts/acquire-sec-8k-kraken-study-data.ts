@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, exists
 import { dirname, resolve } from "node:path";
 import { parseKrakenJsonText } from "../src/application/futures/kraken-json";
 import { parseKrakenFundingRates } from "../src/application/futures/kraken-perp-parser";
+import { createAcquisitionProgress, migrateLegacyAcquisitionProgress, recordInitialAttempt, recordRetryAttempt, runWithSingleRetry, KrakenHttpStatusError, type AcquisitionProgressV2, type LegacyAcquisitionProgress } from "../src/domain/research/kraken-acquisition-retry-state";
 import { isSec8kConfoundedLabel, parseSec8kBtcLabels } from "../src/domain/research/sec-8k-btc-labels";
 import { runSec8kEventStudy, type AvailableFunding, type BaselineSamplePlan, type StudyEvent, type StudyMark } from "../src/domain/research/event-study";
 import { buildKrakenStudyRequests, krakenCloseToPriceAtoms, parseKrakenCandleResponse, type KrakenStudyRequest } from "../src/domain/research/kraken-event-study-acquisition";
@@ -42,10 +43,13 @@ const actualRegistrationHash = createHash("sha256").update(readFileSync(registra
 if (approval.status !== "APPROVED_PHASE_B" || approval.approvalId !== "kraken-sec-8k-event-study-phase-b-2026-12-16" ||
     approval.approvedRequestPlanSha256 !== "ec610d892d0219864aa792c91969e9113d9d5a6f46ba53408e1391ba45953b6b" ||
     approval.approvedPlanFileSha256 !== "aa9aa40ec8fc481369ba6902b54633a38848bcd88b49824b78bd7ea96bcd078c" ||
-    approval.hardRequestCap !== 3890 || approval.minimumIntervalMs !== 1000 || actualPlanFileHash !== approval.approvedPlanFileSha256) throw new Error("APPROVED_PLAN_HASH_OR_SCOPE_MISMATCH_STOP_AND_REQUEST_NEW_OWNER_APPROVAL");
+    approval.hardRequestCap !== 3890 || approval.retryAllowance !== 100 || approval.totalAttemptCap !== 3990 || approval.minimumIntervalMs !== 1000 ||
+    !["PENDING_OWNER_APPROVAL", "OWNER_APPROVED"].includes(String(approval.retryAllowanceApprovalStatus)) || actualPlanFileHash !== approval.approvedPlanFileSha256) throw new Error("APPROVED_PLAN_HASH_OR_SCOPE_MISMATCH_STOP_AND_REQUEST_NEW_OWNER_APPROVAL");
+if (!cacheOnly && (approval.retryAllowanceApprovalStatus !== "OWNER_APPROVED" || typeof approval.retryAllowanceApprovedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(approval.retryAllowanceApprovedAt) || !Number.isFinite(Date.parse(`${approval.retryAllowanceApprovedAt}T00:00:00.000Z`)))) throw new Error("RETRY_ALLOWANCE_REQUIRES_EXPLICIT_OWNER_APPROVAL; set retryAllowanceApprovalStatus=OWNER_APPROVED and retryAllowanceApprovedAt=YYYY-MM-DD");
 const plan = JSON.parse(planBytes.toString("utf8")) as ApprovedPlan & { readonly hardCapToUseForAnySeparatelyApprovedAcquisition: number; readonly fundingRequests: number; readonly markPlan: { readonly measurementTimes: number[]; readonly hourlyCandleCount: number; readonly hourlyRequests: number; readonly minuteRequestCount: number } };
 if (plan.requestPlanSha256 !== approval.approvedRequestPlanSha256 || plan.plannedRequestCount !== approval.hardRequestCap || plan.noDatabaseWrites !== true || plan.noPriceDataFetched !== true || plan.registrationHash !== actualRegistrationHash) throw new Error("PLAN_EMBEDDED_APPROVAL_OR_REGISTRATION_MISMATCH_STOP_AND_REVIEW");
 const requests = buildKrakenStudyRequests(plan as Parameters<typeof buildKrakenStudyRequests>[0]);
+if (requests.length !== 3890 || new Set(requests.map(request => request.url)).size !== requests.length) throw new Error("APPROVED_UNIQUE_REQUEST_SET_MISMATCH");
 const cacheRoot = resolve(root, String(approval.cacheDirectory));
 const responseDir = resolve(cacheRoot, "responses");
 const attemptDir = resolve(cacheRoot, "attempts");
@@ -55,20 +59,12 @@ const reportPath = resolve(root, String(approval.reportOutput));
 const baseUrl = "https://futures.kraken.com";
 const sha = (text: string | Uint8Array) => createHash("sha256").update(text).digest("hex");
 const cachePath = (url: string) => resolve(responseDir, `${sha(url)}.json`);
-const readProgress = (): { networkRequestCount: number; lastRequestStartedAt: number | null; retryAfter: number | null; failures: number; blockedUrl: string | null } => {
-  if (!existsSync(progressPath)) return { networkRequestCount: 0, lastRequestStartedAt: null, retryAfter: null, failures: 0, blockedUrl: null };
-  const state = JSON.parse(readFileSync(progressPath, "utf8")) as ReturnType<typeof readProgress>;
-  const stamped = state as typeof state & { planFileSha256?: string; requestPlanSha256?: string };
-  if (!Number.isSafeInteger(state.networkRequestCount) || state.networkRequestCount < 0 || state.networkRequestCount > Number(approval.hardRequestCap) ||
-      (stamped.planFileSha256 !== undefined && stamped.planFileSha256 !== approval.approvedPlanFileSha256) ||
-      (stamped.requestPlanSha256 !== undefined && stamped.requestPlanSha256 !== approval.approvedRequestPlanSha256)) throw new Error("PROGRESS_REQUEST_COUNT_OR_PLAN_INVALID");
-  return state;
-};
-const progress = readProgress();
+const rawProgress = existsSync(progressPath) ? JSON.parse(readFileSync(progressPath, "utf8")) as JsonRecord : null;
+let progress = createAcquisitionProgress(requests.length, Number(approval.retryAllowance), actualPlanFileHash, String(plan.requestPlanSha256));
 function saveProgress(): void {
   mkdirSync(dirname(progressPath), { recursive: true });
   const temp = `${progressPath}.tmp`;
-  writeFileSync(temp, JSON.stringify({ ...progress, planFileSha256: actualPlanFileHash, requestPlanSha256: plan.requestPlanSha256 }, null, 2) + "\n", "utf8");
+  writeFileSync(temp, JSON.stringify(progress, null, 2) + "\n", "utf8");
   renameSync(temp, progressPath);
 }
 function validateCached(request: KrakenStudyRequest): { envelope: JsonRecord; hash: string } | null {
@@ -95,55 +91,106 @@ for (const request of requests) {
   const hit = validateCached(request);
   if (hit) cached.set(request.url, hit);
 }
+const plannedUrlsInOrder = requests.map(request => `${baseUrl}${request.url}`);
+const cachedUrlsInOrder = new Set(requests.filter(request => cached.has(request.url)).map(request => `${baseUrl}${request.url}`));
+if (rawProgress === null) {
+  progress = createAcquisitionProgress(requests.length, Number(approval.retryAllowance), actualPlanFileHash, String(plan.requestPlanSha256));
+  saveProgress();
+} else if (rawProgress.contractVersion === "kraken-sec-8k-acquisition-progress/v2") {
+  progress = rawProgress as unknown as AcquisitionProgressV2;
+  if (progress.plannedUniqueRequestCount !== requests.length || progress.retryAllowance !== approval.retryAllowance || progress.planFileSha256 !== actualPlanFileHash ||
+      progress.requestPlanSha256 !== plan.requestPlanSha256 || progress.initialUniqueRequestsStarted < 0 || progress.initialUniqueRequestsStarted > requests.length ||
+      progress.retryAttemptsUsed < 0 || progress.retryAttemptsUsed > Number(approval.retryAllowance) ||
+      progress.totalNetworkAttempts !== progress.initialUniqueRequestsStarted + progress.retryAttemptsUsed || progress.totalNetworkAttempts > Number(approval.totalAttemptCap) ||
+      progress.successfulUniqueResponses > cached.size) throw new Error("PROGRESS_V2_SCOPE_OR_ACCOUNTING_INVALID");
+  const prefix = plannedUrlsInOrder.slice(0, progress.initialUniqueRequestsStarted);
+  const expectedCached = prefix.filter(url => cachedUrlsInOrder.has(url));
+  const missingStarted = prefix.filter(url => !cachedUrlsInOrder.has(url));
+  if (expectedCached.length !== cached.size || [...cachedUrlsInOrder].some((url, index) => url !== expectedCached[index]) || missingStarted.length > 1 ||
+      (progress.pendingRetryUrl && progress.pendingRetryUrl !== missingStarted[0] && !cachedUrlsInOrder.has(progress.pendingRetryUrl))) throw new Error("PROGRESS_V2_CACHE_RECONCILIATION_FAILED");
+  if (progress.pendingRetryUrl && cachedUrlsInOrder.has(progress.pendingRetryUrl)) progress = Object.freeze({ ...progress, successfulUniqueResponses: cached.size, pendingRetryUrl: missingStarted[0] ?? null, lastStopReason: null });
+  else if (!progress.pendingRetryUrl && missingStarted.length === 1) progress = Object.freeze({ ...progress, successfulUniqueResponses: cached.size, failedAttemptCount: progress.failedAttemptCount + 1, pendingRetryUrl: missingStarted[0]!, lastStopReason: "RECOVERED_INCOMPLETE_PREVIOUS_ATTEMPT" });
+  else if (progress.successfulUniqueResponses !== cached.size) progress = Object.freeze({ ...progress, successfulUniqueResponses: cached.size });
+  saveProgress();
+} else {
+  const legacy = rawProgress as unknown as LegacyAcquisitionProgress;
+  progress = migrateLegacyAcquisitionProgress(legacy, plannedUrlsInOrder, cachedUrlsInOrder, Number(approval.retryAllowance), "NETWORK_READ_ERROR_ECONNRESET", actualPlanFileHash, String(plan.requestPlanSha256));
+  saveProgress();
+}
 if (cacheOnly) {
   const missing = requests.filter(request => !cached.has(request.url));
-  process.stdout.write(JSON.stringify({ mode: "CACHE_ONLY", plannedRequests: requests.length, cachedValidResponses: cached.size, missingRequests: missing.length, networkRequestsMade: 0, complete: missing.length === 0 }, null, 2) + "\n");
+  process.stdout.write(JSON.stringify({ mode: "CACHE_ONLY", plannedUniqueRequests: requests.length, cachedValidResponses: cached.size, missingRequests: missing.length, priorTotalNetworkAttempts: progress.totalNetworkAttempts, failedAttempts: progress.failedAttemptCount, retryAllowance: progress.retryAllowance, retriesUsed: progress.retryAttemptsUsed, totalAttemptCap: Number(approval.totalAttemptCap), pendingRetry: progress.pendingRetryUrl !== null, pendingRetryUrlSha256: progress.pendingRetryUrl ? sha(progress.pendingRetryUrl) : null, networkRequestsMade: 0, complete: missing.length === 0 }, null, 2) + "\n");
   process.exitCode = 0;
 } else {
-  if (progress.blockedUrl) throw new Error(`REPEATED_RETRYABLE_HTTP_FAILURE_STOPPED:${progress.blockedUrl}`);
   if (progress.retryAfter !== null && Date.now() < progress.retryAfter) throw new Error(`COOLDOWN_ACTIVE_UNTIL:${new Date(progress.retryAfter).toISOString()}`);
-  const cap = Number(approval.hardRequestCap);
   const minimumIntervalMs = Number(approval.minimumIntervalMs);
   async function waitUntilAllowed(): Promise<void> {
     const delay = progress.lastRequestStartedAt === null ? 0 : Math.max(0, minimumIntervalMs - (Date.now() - progress.lastRequestStartedAt));
     if (delay) await new Promise(resolveDelay => setTimeout(resolveDelay, delay));
   }
-  async function requestOnce(request: KrakenStudyRequest, attempt: number): Promise<void> {
-    if (progress.networkRequestCount >= cap) throw new Error("HARD_REQUEST_CAP_REACHED_STOP");
-    await waitUntilAllowed();
-    progress.networkRequestCount++;
-    progress.lastRequestStartedAt = Date.now();
-    saveProgress();
-    const response = await fetch(`${baseUrl}${request.url}`, { method: "GET", headers: { "User-Agent": String(approval.userAgent), "Accept": "application/json" }, redirect: "error", signal: AbortSignal.timeout(30_000) });
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (bytes.byteLength > Number(approval.maxResponseBytes)) throw new Error(`RESPONSE_SIZE_LIMIT:${request.url}`);
-    const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    if (!response.ok) {
-      mkdirSync(attemptDir, { recursive: true });
-      writeFileSync(resolve(attemptDir, `${String(progress.networkRequestCount).padStart(5, "0")}-${sha(request.url).slice(0, 16)}.json`), JSON.stringify({ url: `${baseUrl}${request.url}`, status: response.status, attempt, fetchedAt: Date.now(), body }), "utf8");
-      if ((approval.retryableStatusCodes as number[]).includes(response.status) && attempt === 1) {
-        const backoff = Number((approval.retryBackoffMs as number[])[0]);
-        await new Promise(resolveDelay => setTimeout(resolveDelay, backoff));
-        return requestOnce(request, 2);
-      }
-      if ((approval.retryableStatusCodes as number[]).includes(response.status)) {
-        progress.failures++;
-        progress.retryAfter = Date.now() + Number(approval.repeatedFailureCooldownMs);
-        progress.blockedUrl = request.url;
-        saveProgress();
-        throw new Error(`REPEATED_RETRYABLE_HTTP_FAILURE:${response.status}; stopped cleanly, resume after ${new Date(progress.retryAfter).toISOString()}`);
-      }
-      throw new Error(`HTTP_FAILURE:${response.status}:${request.url}`);
+  let stopped = false;
+  for (const [requestIndex, request] of requests.entries()) {
+    if (cached.has(request.url)) continue;
+    const fullUrl = `${baseUrl}${request.url}`;
+    const previouslyStarted = requestIndex < progress.initialUniqueRequestsStarted;
+    if (previouslyStarted && progress.pendingRetryUrl !== fullUrl) throw new Error("PROGRESS_PENDING_RETRY_URL_MISMATCH");
+    if (!previouslyStarted && requestIndex !== progress.initialUniqueRequestsStarted) throw new Error("PROGRESS_INITIAL_REQUEST_SEQUENCE_GAP");
+    if (progress.totalNetworkAttempts >= Number(approval.totalAttemptCap) || (previouslyStarted && progress.retryAttemptsUsed >= progress.retryAllowance)) {
+      process.stderr.write(`Kraken acquisition paused before request ${requestIndex + 1}: retry allowance or total attempt cap is exhausted. Progress remains resumable.\n`);
+      process.exitCode = 1;
+      stopped = true;
+      break;
     }
-    const envelope = { url: `${baseUrl}${request.url}`, status: response.status, contentType: response.headers.get("content-type"), fetchedAt: Date.now(), bodySha256: sha(body), body };
+    const result = await runWithSingleRetry(async (attempt) => {
+      await waitUntilAllowed();
+      progress = attempt === 1 && !previouslyStarted ? recordInitialAttempt(progress) : recordRetryAttempt(progress);
+      progress = Object.freeze({ ...progress, lastRequestStartedAt: Date.now(), pendingRetryUrl: fullUrl });
+      saveProgress();
+      let response: Response;
+      let bytes: Uint8Array;
+      try {
+        response = await fetch(fullUrl, { method: "GET", headers: { "User-Agent": String(approval.userAgent), "Accept": "application/json" }, redirect: "error", signal: AbortSignal.timeout(30_000) });
+        bytes = new Uint8Array(await response.arrayBuffer());
+      } catch (error) {
+        throw error;
+      }
+      if (bytes.byteLength > Number(approval.maxResponseBytes)) throw new Error("RESPONSE_SIZE_LIMIT");
+      const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (!response.ok) {
+        mkdirSync(attemptDir, { recursive: true });
+        writeFileSync(resolve(attemptDir, `${String(progress.totalNetworkAttempts).padStart(5, "0")}-${sha(request.url).slice(0, 16)}.json`), JSON.stringify({ url: fullUrl, status: response.status, attempt, fetchedAt: Date.now(), body }), "utf8");
+        throw new KrakenHttpStatusError(response.status);
+      }
+      return { status: response.status, contentType: response.headers.get("content-type"), fetchedAt: Date.now(), body };
+    }, {
+      backoffMs: Number((approval.retryBackoffMs as number[])[0]),
+      retryableStatusCodes: approval.retryableStatusCodes as number[],
+      canRetry: () => progress.retryAttemptsUsed < progress.retryAllowance && progress.totalNetworkAttempts < Number(approval.totalAttemptCap),
+      sleep: milliseconds => new Promise(resolveDelay => setTimeout(resolveDelay, milliseconds)),
+      onFailure: (failure, attempt) => {
+        progress = Object.freeze({ ...progress, failedAttemptCount: progress.failedAttemptCount + 1, pendingRetryUrl: fullUrl, lastStopReason: `${failure.kind}:${failure.message}`, ...(failure.statusCode ? { retryAfter: Date.now() + Number(approval.repeatedFailureCooldownMs) } : {}) });
+        mkdirSync(attemptDir, { recursive: true });
+        writeFileSync(resolve(attemptDir, `${String(progress.totalNetworkAttempts).padStart(5, "0")}-${sha(request.url).slice(0, 16)}-failure.json`), JSON.stringify({ url: fullUrl, attempt, kind: failure.kind, statusCode: failure.statusCode ?? null, message: failure.message, recordedAt: Date.now() }), "utf8");
+        saveProgress();
+      },
+    });
+    if (result.status !== "SUCCEEDED") {
+      process.stderr.write(`Kraken acquisition paused cleanly after ${result.attempts} attempt(s): ${result.failure.kind} ${result.failure.message}. The response cache and progress are resumable; no uncaught fetch error escaped.\n`);
+      process.exitCode = 1;
+      stopped = true;
+      break;
+    }
+    const { status, contentType, fetchedAt, body } = result.value;
+    const envelope = { url: fullUrl, status, contentType, fetchedAt, bodySha256: sha(body), body };
     mkdirSync(responseDir, { recursive: true });
     writeFileSync(cachePath(request.url), JSON.stringify(envelope), "utf8");
     validateCached(request);
     cached.set(request.url, { envelope, hash: sha(readFileSync(cachePath(request.url))) });
+    progress = Object.freeze({ ...progress, successfulUniqueResponses: cached.size, pendingRetryUrl: null, retryAfter: null, lastStopReason: null });
+    saveProgress();
   }
-  for (const request of requests) if (!cached.has(request.url)) await requestOnce(request, 1);
-  if (cached.size !== requests.length) throw new Error("ACQUISITION_INCOMPLETE");
-  writeOutputs(requests, cached, plan, labelsPath, metadataPath, summaryPath, reportPath, plan.registrationHash);
+  if (!stopped && cached.size === requests.length) writeOutputs(requests, cached, plan, labelsPath, metadataPath, summaryPath, reportPath, plan.registrationHash);
+  else if (!stopped) throw new Error("ACQUISITION_INCOMPLETE");
 }
 
 function writeOutputs(requests: readonly KrakenStudyRequest[], cache: Map<string, { envelope: JsonRecord; hash: string }>, approvedPlan: ApprovedPlan, labelsFile: string, metadataFile: string, outputSummary: string, outputReport: string, registrationHash: string): void {
@@ -205,7 +252,7 @@ function writeOutputs(requests: readonly KrakenStudyRequest[], cache: Map<string
   const allHashes = requests.map(request => ({ urlSha256: sha(request.url), responseSha256: cache.get(request.url)!.hash }));
   const fundingCadenceCounts = Object.fromEntries([...new Set(fundingIntervalsMs)].sort((a, b) => a - b).map(interval => [String(interval), fundingIntervalsMs.filter(value => value === interval).length]));
   const fundingGapList = fundingIntervalsMs.flatMap((interval, index) => interval > 3_600_000 ? [{ from: new Date(fundingTimestamps[index]!).toISOString(), to: new Date(fundingTimestamps[index + 1]!).toISOString(), intervalHours: interval / 3_600_000 }] : []);
-  const summary = { contractVersion: "sec-8k-kraken-event-study-data/v1", planFileSha256: approval.approvedPlanFileSha256, requestPlanSha256: approvedPlan.requestPlanSha256, plannedRequests: requests.length, successfulCachedResponses: cache.size, networkRequestsUsed: progress.networkRequestCount, hourlyRequests: hourlyRequests.length, minuteRequests: minuteRequests.length, fundingRequests: 1, hourlyCandles: hourlyCandleCount, missingHourlySlots: missingHourlyOpens.size, missingHourlyCloseTimes: [...missingHourlyOpens].sort((a, b) => a - b).map(time => new Date(time).toISOString()), minuteCandlesMissing: missingMinuteCount, fundingEvents: funding.length, fundingRawFirst: fundingTimestamps.length ? new Date(fundingTimestamps[0]!).toISOString() : null, fundingRawLast: fundingTimestamps.length ? new Date(fundingTimestamps.at(-1)!).toISOString() : null, fundingIntervalMillisecondsCounts: fundingCadenceCounts, fundingGapList, cacheHashes: allHashes, databaseWrites: false, rawSeriesCommitted: false, personalResearchOnly: true };
+  const summary = { contractVersion: "sec-8k-kraken-event-study-data/v1", planFileSha256: approval.approvedPlanFileSha256, requestPlanSha256: approvedPlan.requestPlanSha256, plannedUniqueRequests: requests.length, initialUniqueRequestsStarted: progress.initialUniqueRequestsStarted, successfulCachedResponses: cache.size, failedAttempts: progress.failedAttemptCount, retryAllowance: progress.retryAllowance, retryAttemptsUsed: progress.retryAttemptsUsed, totalNetworkAttempts: progress.totalNetworkAttempts, totalAttemptCap: Number(approval.totalAttemptCap), hourlyRequests: hourlyRequests.length, minuteRequests: minuteRequests.length, fundingRequests: 1, hourlyCandles: hourlyCandleCount, missingHourlySlots: missingHourlyOpens.size, missingHourlyCloseTimes: [...missingHourlyOpens].sort((a, b) => a - b).map(time => new Date(time).toISOString()), minuteCandlesMissing: missingMinuteCount, fundingEvents: funding.length, fundingRawFirst: fundingTimestamps.length ? new Date(fundingTimestamps[0]!).toISOString() : null, fundingRawLast: fundingTimestamps.length ? new Date(fundingTimestamps.at(-1)!).toISOString() : null, fundingIntervalMillisecondsCounts: fundingCadenceCounts, fundingGapList, cacheHashes: allHashes, databaseWrites: false, rawSeriesCommitted: false, personalResearchOnly: true };
   const table = `| Horizon | Primary n | Primary mean net bps | Primary baseline mean bps | Primary decision | Sensitivity n | Sensitivity mean net bps | Sensitivity baseline mean bps | Sensitivity decision |\n|---|---:|---:|---:|---|---:|---:|---:|---|\n${horizonRows}`;
   const report = `# SEC 8-K BTC purchase event study\n\n**Research only. No profit claims, forecasts, signals, predictions, positions, orders, or trades.**\n\n- Pre-registration: SHA-256 \`${registrationHash}\`; amendment SHA-256 recorded in the design document.\n- Approved request plan SHA-256: \`${approvedPlan.requestPlanSha256}\`; file SHA-256: \`${approval.approvedPlanFileSha256}\`.\n- Sample: ${events.length} primary owner-labeled purchase filings; ${sensitivityEvents.length} sensitivity filings from 2025-12-10 onward, excluding confounded labels.\n- Missing accepted timestamps excluded: ${purchaseLabels.length - events.length}.\n- Primary funding: observed funding where available; earlier periods use the existing directional-cost/v2 fallback and are identified in the event rows. Sensitivity requires observed funding only.\n- Costs: existing directional-cost/v2 implementation (26 bps round trip); no duplicated cost logic.\n- Kraken personal research only. Commercial use requires prior permission from marketdata@kraken.com.\n\n## Event rows\n\n| Accession | Issuer | Filing UTC | Reaction UTC | Pre-event drift bps | +1h net bps | +4h net bps | +24h net bps | +1h funding coverage |\n|---|---|---|---|---:|---:|---:|---:|---|\n${eventTable}\n\n## Net results versus matched baseline\n\n${table}\n\n**Registered verdict:** ${edgePassed ? "edge candidate" : "no tradable edge demonstrated"}. An edge candidate requires a passing horizon in both the primary and sensitivity analyses.\n\n## Data completeness\n\n- Missing hourly candles: ${missingHourlyOpens.size}; missing required minute candles: ${missingMinuteCount}.\n- Funding observations: ${funding.length}; hourly gaps greater than one hour: ${summary.fundingGapList.length}.\n- Evidence summary with response hashes: [JSON](sec-8k-kraken-event-study-data-2026-12-16.json). Raw series remain in the local gitignored cache and are not committed. No database writes occurred.\n\n## Limitations\n\nFew BTC-purchase filings per year mean low statistical power. Missing marks create per-row gaps and reduce aggregate counts. The sensitivity sample is smaller and has no power to support a stable conclusion. Funding gaps invoke the pre-existing fallback in the primary study; sensitivity excludes periods without observed hourly funding.\n`;
   mkdirSync(dirname(outputSummary), { recursive: true });
