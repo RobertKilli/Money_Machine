@@ -46,4 +46,18 @@ describe("prepareFundingCarryStudyInput", () => {
       fetchedAt,
     })).toThrow(/SPOT_MARK_HOUR_COUNT_MISMATCH|SPOT_MARK_HOUR_MISMATCH/);
   });
+
+  it("keeps historical funding beyond the live parser lookback for offline replay", () => {
+    const rates = Array.from({ length: 241 }, (_, i) => ({
+      timestamp: new Date(T0 + i * H).toISOString().replace(".000Z", "Z"),
+      relativeFundingRate: "0.00001",
+    }));
+    const input = prepareFundingCarryStudyInput({
+      spotResponses: [{ candles: candleRows(["100.00"]) }],
+      markResponses: [{ candles: candleRows(["100.00"]) }],
+      fundingResponse: { result: "success", rates },
+      fetchedAt: T0 + 500 * H,
+    });
+    expect(input.funding).toHaveLength(241);
+  });
 });
