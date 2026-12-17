@@ -26,7 +26,8 @@ export const DIRECTIONAL_SIGNAL_PARAMS = Object.freeze({
 });
 
 export const DIRECTIONAL_SIGNAL_VERSION_V2 = "directional-signal/v2" as const;
-export type DirectionalSignalVersion = typeof DIRECTIONAL_SIGNAL_VERSION | typeof DIRECTIONAL_SIGNAL_VERSION_V2;
+export const DIRECTIONAL_SIGNAL_VERSION_V3 = "directional-signal/v3" as const;
+export type DirectionalSignalVersion = typeof DIRECTIONAL_SIGNAL_VERSION | typeof DIRECTIONAL_SIGNAL_VERSION_V2 | typeof DIRECTIONAL_SIGNAL_VERSION_V3;
 export interface DirectionalSignalParams {
   readonly fastWindowBars: number;
   readonly slowWindowBars: number;

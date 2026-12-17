@@ -1,7 +1,8 @@
 import postgres, { type Sql, type TransactionSql } from "postgres";
-import { FUTURES_SHADOW_FRESH_MS, FUTURES_SHADOW_RECENT_LIMIT, type FuturesShadowV2View, type FuturesShadowPredictionView, type FuturesShadowScoreboardView, type FuturesShadowStatusReadModel } from "@/application/futures/futures-shadow-status";
+import { FUTURES_SHADOW_FRESH_MS, FUTURES_SHADOW_RECENT_LIMIT, type FuturesShadowV2View, type FuturesShadowV3View, type FuturesShadowPredictionView, type FuturesShadowScoreboardView, type FuturesShadowStatusReadModel } from "@/application/futures/futures-shadow-status";
 import { KRAKEN_PERP_PARSER_VERSION, type StoredMarkBar } from "@/application/futures/kraken-perp-parser";
-import type { PredictionMode, ShadowRunOutcome, ShadowStore, ShadowStoreSession, StoredPrediction } from "@/application/futures/shadow-store";
+import type { DirectionalSignalV3PhaseState, PredictionMode, ShadowRunOutcome, ShadowStore, ShadowStoreSession, StoredPrediction } from "@/application/futures/shadow-store";
+import type { DirectionalSignalV3AccountingPoint } from "@/domain/futures/directional-signal-v3";
 import { loadMarkHealth } from "@/infrastructure/postgres/perp-mark-tick-repository";
 import { buildScoreboard, countIndependentWindows, F1_GATE_MIN_SCORED_DIRECTIONAL, type DirectionalScoreboard } from "@/domain/futures/directional-scoreboard";
 import type { ScoredPrediction } from "@/domain/futures/directional-scoring";
@@ -10,6 +11,11 @@ import type { FundingEvent } from "@/domain/futures/mark-bars";
 import { DIRECTIONAL_COST_VERSION, DIRECTIONAL_INSTRUMENTS, DIRECTIONAL_SCORING_VERSIONS, DIRECTIONAL_SIGNAL_V2, type DirectionalInstrumentId } from "@/domain/futures/policies";
 
 const LOCK_KEY = "perp-shadow-tick";
+function formatPriceAtoms(atoms: bigint): string {
+  const whole = atoms / 100n;
+  const fraction = (atoms % 100n).toString().padStart(2, "0");
+  return `${whole}.${fraction}`;
+}
 
 type PredictionJson = Omit<DirectionalPrediction, "trendBps" | "momentumBps" | "meanAbsReturnBps"> & {
   trendBps: string | null; momentumBps: string | null; meanAbsReturnBps: string | null;
@@ -169,6 +175,68 @@ class PostgresShadowSession implements ShadowStoreSession {
         ${scored.hit}, ${new Date(observed.entryTime)}, ${new Date(scored.exitCloseTime)},
         ${observed.entryPriceAtoms.toString()}::numeric, ${observed.exitPriceAtoms.toString()}::numeric, ${String(observed.decisionDelayMs)}::bigint)`;
   }
+
+  async directionalSignalV3Phase(): Promise<DirectionalSignalV3PhaseState | null> {
+    const [{ present }] = await this.tx<{ present: boolean }[]>`select to_regclass('public.perp_shadow_v3_phase') is not null as present`;
+    if (!present) return null;
+    const [phase] = await this.tx<{ status: DirectionalSignalV3PhaseState["status"]; activation_time: Date | null; last_close: Date | null }[]>`
+      select p.status, p.activation_time, (select max(close_time) from public.perp_shadow_v3_hourly_accounting) as last_close
+      from public.perp_shadow_v3_phase p where p.singleton = true`;
+    return phase ? Object.freeze({ status: phase.status, activationTime: phase.activation_time?.getTime() ?? null,
+      lastAccountedCloseTime: phase.last_close?.getTime() ?? null }) : null;
+  }
+
+  async loadDirectionalSignalV3WarmupBars(): Promise<readonly StoredMarkBar[]> {
+    const rows = await this.tx<{ open_time: Date; close_time: Date; close_price_atoms: string }[]>`
+      select open_time, close_time, close_price_atoms::text from public.perp_shadow_v3_warmup_bars order by open_time`;
+    return rows.map((row) => Object.freeze({ instrumentId: "BTC-USD-PERP" as const, openTime: row.open_time.getTime(),
+      closeTime: row.close_time.getTime(), closePriceAtoms: BigInt(row.close_price_atoms), priceScale: 2 as const,
+      closeOriginal: formatPriceAtoms(BigInt(row.close_price_atoms)), availableAt: row.close_time.getTime() }));
+  }
+
+  async appendDirectionalSignalV3Accounting(points: readonly DirectionalSignalV3AccountingPoint[]): Promise<void> {
+    const t1Points = points.filter((point) => point.strategy === "T1").sort((a, b) => a.closeTime - b.closeTime);
+    if (t1Points.length > 0) {
+      const [previous] = await this.tx<{ position_thirds: number }[]>`
+        select position_thirds from public.perp_shadow_v3_hourly_accounting where strategy = 'T1'
+        and close_time < ${new Date(t1Points[0]!.closeTime)} order by close_time desc limit 1`;
+      let previousPosition = BigInt(previous?.position_thirds ?? 0);
+      for (const point of t1Points) {
+        if (point.positionThirds !== previousPosition) {
+          const decisionTime = point.closeTime - 3_600_000;
+          await this.tx`insert into public.perp_shadow_v3_decisions(decision_time, target_thirds, fill_time, fill_price_atoms, reason_code)
+            values (${new Date(decisionTime)}, ${Number(point.positionThirds)}, ${new Date(point.closeTime)}, ${point.markPriceAtoms.toString()}::numeric, 'T1_TARGET_CHANGE')
+            on conflict (decision_time) do nothing`;
+          previousPosition = point.positionThirds;
+        }
+      }
+    }
+    for (const point of points) {
+      const rows = await this.tx<{ close_time: Date }[]>`
+        insert into public.perp_shadow_v3_hourly_accounting(strategy, close_time, position_thirds, mark_price_atoms,
+          price_pnl_scaled, funding_pnl_scaled, fee_scaled, net_equity_scaled, effective_exposure_percent_micro)
+        values (${point.strategy}, ${new Date(point.closeTime)}, ${Number(point.positionThirds)}, ${point.markPriceAtoms.toString()}::numeric,
+          ${point.pricePnlScaled.toString()}::numeric, ${point.fundingPnlScaled.toString()}::numeric, ${point.feeScaled.toString()}::numeric,
+          ${point.netEquityScaled.toString()}::numeric, ${point.effectiveExposurePercentMicro.toString()}::numeric)
+        on conflict (strategy, close_time) do nothing returning close_time`;
+      if (rows.length) continue;
+      const [existing] = await this.tx<{ position_thirds: number; mark_price_atoms: string; net_equity_scaled: string }[]>`
+        select position_thirds, mark_price_atoms::text, net_equity_scaled::text from public.perp_shadow_v3_hourly_accounting
+        where strategy = ${point.strategy} and close_time = ${new Date(point.closeTime)}`;
+      if (!existing || existing.position_thirds !== Number(point.positionThirds) || BigInt(existing.mark_price_atoms) !== point.markPriceAtoms ||
+          BigInt(existing.net_equity_scaled) !== point.netEquityScaled) throw new Error("V3_ACCOUNTING_REVISION");
+    }
+  }
+
+  async setDirectionalSignalV3Verdict(status: DirectionalSignalV3PhaseState["status"], fillTime: number | null, capitalAtoms: bigint | null, eventTime: number): Promise<void> {
+    const terminal = status !== "ACTIVE" && status !== "DISABLED";
+    await this.tx`update public.perp_shadow_v3_phase set status = ${status},
+      first_forward_fill_time = coalesce(first_forward_fill_time, ${fillTime === null ? null : new Date(fillTime)}),
+      fixed_capital_atoms = coalesce(fixed_capital_atoms, ${capitalAtoms?.toString() ?? null}::numeric), updated_at = now()
+      where singleton = true`;
+    if (terminal) await this.tx`insert into public.perp_shadow_v3_events(event_time, event_type, details)
+      values (${new Date(eventTime)}, ${status === "NOT_CONFIRMED_STOPPED" ? "STOPPED" : "FINAL_VERDICT"}, ${this.tx.json({ status })})`;
+  }
 }
 
 function scoreboardView(board: DirectionalScoreboard): FuturesShadowScoreboardView {
@@ -217,6 +285,7 @@ export class PerpMarketRepository implements ShadowStore {
         select started_at, finished_at, outcome from public.perp_shadow_runs order by started_at desc limit 1`;
       // The v2 tables are added by a migration the owner applies separately: until then there is simply no v2 section.
       const [{ present: v2Present }] = await tx<{ present: boolean }[]>`select to_regclass('public.perp_shadow_v2_scores') is not null and to_regclass('public.perp_shadow_v2_predictions') is not null as present`;
+      const [{ present: v3Present }] = await tx<{ present: boolean }[]>`select to_regclass('public.perp_shadow_v3_phase') is not null and to_regclass('public.perp_shadow_v3_hourly_accounting') is not null as present`;
       const instruments = [];
       for (const instrumentId of DIRECTIONAL_INSTRUMENTS) {
         const [mark] = await tx<{ open_time: Date; close_time: Date; close_price_atoms: string; available_at: Date }[]>`
@@ -268,9 +337,41 @@ export class PerpMarketRepository implements ShadowStore {
           instrumentId: row.instrumentId, status: row.status,
           ageSeconds: row.ageMs === null ? null : Math.floor(row.ageMs / 1000), missingMinutesLastHour: row.missingMinutesLastHour,
         }))),
+        v3: v3Present ? await loadV3View(tx) : null,
       });
     }) as Promise<FuturesShadowStatusReadModel>;
   }
+}
+
+async function loadV3View(tx: TransactionSql): Promise<FuturesShadowV3View> {
+  const [phase] = await tx<{ status: FuturesShadowV3View["status"]; activation_time: Date | null; warmup_plan_sha256: string | null;
+    warmup_row_count: number | null; first_forward_fill_time: Date | null; fixed_capital_atoms: string | null }[]>`
+    select status, activation_time, warmup_plan_sha256, warmup_row_count, first_forward_fill_time, fixed_capital_atoms::text
+    from public.perp_shadow_v3_phase where singleton = true`;
+  if (!phase) throw new Error("V3_PHASE_ROW_MISSING");
+  const weeks = await tx<{ week_start: Date; strategy: "T1" | "B"; mean_exposure: string; max_exposure: string; max_drawdown: string }[]>`
+    with equity as (
+      select strategy, close_time, effective_exposure_percent_micro, net_equity_scaled,
+        max(net_equity_scaled) over (partition by strategy order by close_time rows between unbounded preceding and current row) as high_water
+      from public.perp_shadow_v3_hourly_accounting
+      where strategy in ('T1','B')
+    ), weekly as (
+      select date_trunc('week', close_time at time zone 'UTC') as week_start, strategy,
+        avg(effective_exposure_percent_micro)::numeric(38,0)::text as mean_exposure,
+        max(effective_exposure_percent_micro)::text as max_exposure,
+        max(high_water - net_equity_scaled)::text as max_drawdown
+      from equity group by 1, 2
+    )
+    select week_start, strategy, mean_exposure, max_exposure, max_drawdown from weekly
+    where week_start >= date_trunc('week', now() at time zone 'UTC') - interval '11 weeks'
+    order by week_start desc, strategy`;
+  return Object.freeze({
+    status: phase.status, activationTime: phase.activation_time?.toISOString() ?? null,
+    warmupPlanSha256: phase.warmup_plan_sha256, warmupRowCount: phase.warmup_row_count,
+    firstForwardFillTime: phase.first_forward_fill_time?.toISOString() ?? null, fixedCapitalAtoms: phase.fixed_capital_atoms,
+    weekly: Object.freeze(weeks.map((row) => Object.freeze({ weekStart: row.week_start.toISOString(), strategy: row.strategy,
+      meanExposurePercentMicro: row.mean_exposure, maximumExposurePercentMicro: row.max_exposure, maximumDrawdownScaled: row.max_drawdown }))),
+  });
 }
 
 interface V2Row {

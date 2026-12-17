@@ -19,6 +19,7 @@ class MemoryStore implements ShadowStore {
   scoresV2 = new Map<string, ScoredPrediction>();
   runs: { id: string; outcome?: string }[] = [];
   failV2 = false;
+  failV3 = false;
 
   async runExclusive<T>(fn: (session: ShadowStoreSession) => Promise<T>): Promise<T> {
     const snapshot = { bars: new Map(this.bars), funding: new Map(this.funding), predictions: new Map(this.predictions), scores: new Map(this.scores), predictionsV2: new Map(this.predictionsV2), scoresV2: new Map(this.scoresV2) };
@@ -32,7 +33,7 @@ class MemoryStore implements ShadowStore {
 
   private session(): ShadowStoreSession {
     const key = (instrumentId: string, time: number) => `${instrumentId}|${time}`;
-    return {
+    const session: ShadowStoreSession = {
       startRun: async () => { const id = `run-${this.runs.length + 1}`; this.runs.push({ id }); return id; },
       finishRun: async (runId, outcome) => { this.runs.find((run) => run.id === runId)!.outcome = outcome; },
       insertBars: async (bars) => {
@@ -79,6 +80,12 @@ class MemoryStore implements ShadowStore {
         .filter(([id, item]) => item.prediction.instrumentId === instrumentId && !this.scoresV2.has(id)).map(([, item]) => item),
       insertScoreV2: async (scored) => { this.scoresV2.set(key(scored.prediction.instrumentId, scored.prediction.decisionBarCloseTime!), scored); },
     };
+    return this.failV3 ? Object.assign(session, {
+      directionalSignalV3Phase: async () => { throw new Error("V3_STORE_DOWN"); },
+      loadDirectionalSignalV3WarmupBars: async () => [],
+      appendDirectionalSignalV3Accounting: async () => undefined,
+      setDirectionalSignalV3Verdict: async () => undefined,
+    }) : session;
   }
 
   count(instrumentId: string, mode?: PredictionMode) {
@@ -294,6 +301,16 @@ describe("runFuturesShadowTick", () => {
       expect(report.instruments["BTC-USD-PERP"].status).toMatch(/^OK.*:V2_FAILED_V2_STORE_DOWN$/);
       expect(report.instruments["BTC-USD-PERP"].status).not.toMatch(/secret-host/);
       expect(store.predictionsV2.size).toBe(0);
+    });
+
+    it("keeps v1 and v2 successful when v3 storage fails", async () => {
+      const store = new MemoryStore();
+      store.failV3 = true;
+      const report = await tick(store, v2Now, { "BTC-USD-PERP": { candles: candlesJson(110) } });
+      expect(report.outcome).toBe("OK");
+      expect(store.count("BTC-USD-PERP", "LIVE")).toBe(1);
+      expect(store.predictionsV2.size).toBeGreaterThan(0);
+      expect(report.instruments["BTC-USD-PERP"].status).toContain(":V3_FAILED_V3_STORE_DOWN");
     });
   });
 });
