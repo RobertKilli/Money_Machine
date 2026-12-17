@@ -1,34 +1,147 @@
-# SEC 8-K BTC purchase event study — fixture run
+# SEC 8-K BTC purchase event study
 
-**Status: FIXTURE DEMONSTRATION ONLY — no real filings or market history evaluated.** Values verify arithmetic, cost/funding reuse, matching, and report wiring. They are synthetic and must not be treated as an empirical study, profit claim, forecast, or edge conclusion.
+**Research only. No profit claims, forecasts, signals, predictions, positions, orders, or trades.**
 
-- Pre-registration: [design](../superpowers/specs/2026-12-16-sec-8k-btc-event-study-design.md)
-- Pre-registration SHA-256: 5ce198a5a50f3887d7d91d1c352771a7589be7f574e22e62845713cb2cb9428c
-- Study version: sec-8k-btc-event-study/v1
-- Baseline version/seed: sec-8k-btc-baseline/v1 / 0x8b7c2026
-- Cost implementation: existing directional-scoring/v2 and directional-cost/v2; fixture round trip is 26 bps and funding is zero.
-- Owner approval: SIGNAL_RESEARCH only, approved by Robert on 2026-12-16. Acquisition, storage, signalGeneration, scheduler and trading remain blocked.
-- Synthetic filings excluded for missing/invalid acceptanceDateTime: 0
+- Pre-registration: SHA-256 `81a77be86bff85e63ed011437f5d1e6d946a82caba7c4284ded7d90905feeafa`; amendment SHA-256 recorded in the design document.
+- Approved request plan SHA-256: `ec610d892d0219864aa792c91969e9113d9d5a6f46ba53408e1391ba45953b6b`; file SHA-256: `aa9aa40ec8fc481369ba6902b54633a38848bcd88b49824b78bd7ea96bcd078c`.
+- Sample: 111 primary owner-labeled purchase filings; 36 sensitivity filings from 2025-12-10 onward, excluding confounded labels.
+- Missing accepted timestamps excluded: 0.
+- Primary funding: observed funding where available; earlier periods use the existing directional-cost/v2 fallback and are identified in the event rows. Sensitivity requires observed funding only.
+- Costs: existing directional-cost/v2 implementation (26 bps round trip); no duplicated cost logic.
+- Kraken personal research only. Commercial use requires prior permission from marketdata@kraken.com.
 
-## Synthetic event rows
+## Event rows
 
-| Accession (synthetic) | Issuer | Event UTC | Reaction UTC | Pre-event drift bps | +1h net bps | +4h net bps | +24h net bps |
-|---|---|---|---|---:|---:|---:|---:|
-| 0000000001-26-000001 | Synthetic Issuer 1 | 2026-01-05T09:00:00.000Z | 2026-01-05T09:06:00.000Z | 10 | 4 | 4 | 4 |
-| 0000000002-26-000002 | Synthetic Issuer 2 | 2026-01-12T09:00:00.000Z | 2026-01-12T09:06:00.000Z | 10 | 4 | 4 | 4 |
+| Accession | Issuer | Filing UTC | Reaction UTC | Pre-event drift bps | +1h net bps | +4h net bps | +24h net bps | +1h funding coverage |
+|---|---|---|---|---:|---:|---:|---:|---|
+| 0000950170-24-011709 | Strategy Inc | 2024-02-06T21:04:53.000Z | 2024-02-06T21:10:00.000Z | 163 | -27 | -40 | 224 | FALLBACK |
+| 0001193125-24-045396 | Strategy Inc | 2024-02-26T13:00:58.000Z | 2024-02-26T13:06:00.000Z | -85 | -12 | 396 | 1092 | FALLBACK |
+| 0001193125-24-064331 | Strategy Inc | 2024-03-11T11:46:52.000Z | 2024-03-11T11:52:00.000Z | 223 | -52 | -13 | -48 | FALLBACK |
+| 0001193125-24-070801 | Strategy Inc | 2024-03-19T12:10:31.000Z | 2024-03-19T12:16:00.000Z | -778 | -16 | 128 | 47 | FALLBACK |
+| 0000950170-24-049829 | Strategy Inc | 2024-04-29T20:03:47.000Z | 2024-04-29T20:09:00.000Z | -117 | -38 | 75 | -548 | FALLBACK |
+| 0001554859-24-000020 | Semler Scientific, Inc. | 2024-05-28T13:13:56.000Z | 2024-05-28T13:19:00.000Z | -57 | -40 | -71 | -62 | FALLBACK |
+| 0001104659-24-069125 | Semler Scientific, Inc. | 2024-06-06T20:54:10.000Z | 2024-06-06T21:00:00.000Z | -119 | -26 | -5 | -230 | FALLBACK |
+| 0001193125-24-164014 | Strategy Inc | 2024-06-20T12:12:30.000Z | 2024-06-20T12:18:00.000Z | 143 | -97 | -230 | -405 | FALLBACK |
+| 0000950170-24-089243 | Strategy Inc | 2024-08-01T20:04:26.000Z | 2024-08-01T20:10:00.000Z | -283 | 176 | 270 | -100 | FALLBACK |
+| 0001104659-24-092635 | Semler Scientific, Inc. | 2024-08-26T12:09:57.000Z | 2024-08-26T12:15:00.000Z | 11 | -53 | -89 | -272 | FALLBACK |
+| 0001193125-24-218462 | Strategy Inc | 2024-09-13T12:01:00.000Z | 2024-09-13T12:07:00.000Z | -36 | -23 | 285 | 288 | FALLBACK |
+| 0001193125-24-222498 | Strategy Inc | 2024-09-20T13:04:52.000Z | 2024-09-20T13:10:00.000Z | 75 | -78 | -71 | -32 | FALLBACK |
+| 0001193125-24-255184 | Strategy Inc | 2024-11-12T13:01:01.000Z | 2024-11-12T13:07:00.000Z | 517 | -1 | 134 | 169 | FALLBACK |
+| 0001193125-24-260452 | Strategy Inc | 2024-11-18T13:00:30.000Z | 2024-11-18T13:06:00.000Z | -67 | -36 | 140 | 252 | FALLBACK |
+| 0001104659-24-119975 | Semler Scientific, Inc. | 2024-11-18T13:26:22.000Z | 2024-11-18T13:32:00.000Z | -120 | 13 | 201 | 201 | FALLBACK |
+| 0001104659-24-122367 | Semler Scientific, Inc. | 2024-11-25T12:05:43.000Z | 2024-11-25T12:11:00.000Z | 93 | -106 | -270 | -614 | FALLBACK |
+| 0001193125-24-264733 | Strategy Inc | 2024-11-25T13:02:29.000Z | 2024-11-25T13:08:00.000Z | 109 | -37 | -240 | -578 | FALLBACK |
+| 0001193125-24-268429 | Strategy Inc | 2024-12-02T13:00:53.000Z | 2024-12-02T13:06:00.000Z | -197 | 56 | 119 | -57 | FALLBACK |
+| 0001104659-24-125775 | Semler Scientific, Inc. | 2024-12-05T13:11:47.000Z | 2024-12-05T13:17:00.000Z | 734 | -63 | -288 | -558 | FALLBACK |
+| 0001193125-24-272923 | Strategy Inc | 2024-12-09T13:00:52.000Z | 2024-12-09T13:06:00.000Z | -141 | 55 | -61 | -131 | FALLBACK |
+| 0001193125-24-279044 | Strategy Inc | 2024-12-16T13:01:01.000Z | 2024-12-16T13:07:00.000Z | 68 | 30 | 294 | 309 | FALLBACK |
+| 0001104659-24-128691 | Semler Scientific, Inc. | 2024-12-16T13:10:02.000Z | 2024-12-16T13:16:00.000Z | 59 | -13 | 239 | 258 | FALLBACK |
+| 0001193125-24-283686 | Strategy Inc | 2024-12-23T13:01:28.000Z | 2024-12-23T13:07:00.000Z | -75 | -124 | -308 | -220 | FALLBACK |
+| 0001193125-24-286217 | Strategy Inc | 2024-12-30T13:00:58.000Z | 2024-12-30T13:06:00.000Z | -118 | -141 | -195 | 78 | FALLBACK |
+| 0001193125-25-001854 | Strategy Inc | 2025-01-06T13:00:31.000Z | 2025-01-06T13:06:00.000Z | 141 | 15 | 264 | 144 | FALLBACK |
+| 0001193125-25-005000 | Strategy Inc | 2025-01-13T13:00:16.000Z | 2025-01-13T13:06:00.000Z | -386 | -62 | 26 | 526 | FALLBACK |
+| 0001104659-25-002877 | Semler Scientific, Inc. | 2025-01-13T13:23:17.000Z | 2025-01-13T13:29:00.000Z | -351 | -100 | 30 | 444 | FALLBACK |
+| 0001193125-25-009102 | Strategy Inc | 2025-01-21T13:00:45.000Z | 2025-01-21T13:06:00.000Z | -232 | 22 | 56 | 62 | FALLBACK |
+| 0001193125-25-012671 | Strategy Inc | 2025-01-27T12:01:17.000Z | 2025-01-27T12:07:00.000Z | -551 | 123 | 151 | 365 | FALLBACK |
+| 0001104659-25-008893 | Semler Scientific, Inc. | 2025-02-04T13:06:46.000Z | 2025-02-04T13:12:00.000Z | 471 | -101 | -56 | -167 | FALLBACK |
+| 0001193125-25-023183 | Strategy Inc | 2025-02-10T12:46:40.000Z | 2025-02-10T12:52:00.000Z | 123 | 31 | -27 | 21 | FALLBACK |
+| 0000950170-25-025233 | Strategy Inc | 2025-02-24T13:00:09.000Z | 2025-02-24T13:06:00.000Z | 6 | -7 | -127 | -700 | FALLBACK |
+| 0000950170-25-039835 | Strategy Inc | 2025-03-17T12:00:10.000Z | 2025-03-17T12:06:00.000Z | 133 | -72 | 13 | -106 | FALLBACK |
+| 0000950170-25-043494 | Strategy Inc | 2025-03-24T12:00:09.000Z | 2025-03-24T12:06:00.000Z | 358 | -57 | 82 | -54 | FALLBACK |
+| 0000950170-25-047219 | Strategy Inc | 2025-03-31T12:00:08.000Z | 2025-03-31T12:06:00.000Z | -108 | 53 | 148 | 193 | FALLBACK |
+| 0000950170-25-053501 | Strategy Inc | 2025-04-14T12:00:09.000Z | 2025-04-14T12:06:00.000Z | 47 | 15 | -96 | 63 | FALLBACK |
+| 0000950170-25-056007 | Strategy Inc | 2025-04-21T12:00:09.000Z | 2025-04-21T12:06:00.000Z | 339 | -32 | 76 | 142 | FALLBACK |
+| 0001104659-25-039050 | Semler Scientific, Inc. | 2025-04-25T12:07:49.000Z | 2025-04-25T12:13:00.000Z | 215 | -100 | -20 | -102 | FALLBACK |
+| 0000950170-25-058962 | Strategy Inc | 2025-04-28T12:00:10.000Z | 2025-04-28T12:06:00.000Z | 155 | -15 | -194 | -46 | FALLBACK |
+| 0001104659-25-041864 | Semler Scientific, Inc. | 2025-04-30T12:08:08.000Z | 2025-04-30T12:14:00.000Z | 5 | -109 | -165 | 100 | FALLBACK |
+| 0000950170-25-063168 | Strategy Inc | 2025-05-05T12:00:09.000Z | 2025-05-05T12:06:00.000Z | -146 | 16 | -38 | -46 | FALLBACK |
+| 0001104659-25-044361 | Semler Scientific, Inc. | 2025-05-05T12:00:14.000Z | 2025-05-05T12:06:00.000Z | -146 | 16 | -38 | -46 | FALLBACK |
+| 0000950170-25-068580 | Strategy Inc | 2025-05-12T12:00:12.000Z | 2025-05-12T12:06:00.000Z | -86 | -11 | -157 | -35 | FALLBACK |
+| 0000950170-25-073962 | Strategy Inc | 2025-05-19T12:00:10.000Z | 2025-05-19T12:06:00.000Z | -83 | -45 | 157 | 199 | FALLBACK |
+| 0001554859-25-000024 | Semler Scientific, Inc. | 2025-05-23T12:00:12.000Z | 2025-05-23T12:06:00.000Z | -176 | -70 | -29 | 7 | FALLBACK |
+| 0000950170-25-077387 | Strategy Inc | 2025-05-27T12:00:15.000Z | 2025-05-27T12:06:00.000Z | -18 | -21 | 29 | -98 | FALLBACK |
+| 0000950170-25-080022 | Strategy Inc | 2025-06-02T12:00:07.000Z | 2025-06-02T12:06:00.000Z | -4 | -19 | 12 | 88 | FALLBACK |
+| 0001554859-25-000027 | Semler Scientific, Inc. | 2025-06-04T12:00:10.000Z | 2025-06-04T12:06:00.000Z | -20 | -40 | -6 | -59 | FALLBACK |
+| 0000950170-25-083448 | Strategy Inc | 2025-06-09T12:00:25.000Z | 2025-06-09T12:06:00.000Z | 194 | -18 | -12 | 137 | FALLBACK |
+| 0000950170-25-086545 | Strategy Inc | 2025-06-16T12:00:27.000Z | 2025-06-16T12:06:00.000Z | 181 | -38 | 40 | -140 | FALLBACK |
+| 0000950170-25-088711 | Strategy Inc | 2025-06-23T12:00:28.000Z | 2025-06-23T12:06:00.000Z | -143 | 2 | -17 | 367 | FALLBACK |
+| 0000950170-25-091211 | Strategy Inc | 2025-06-30T12:00:29.000Z | 2025-06-30T12:06:00.000Z | -76 | -30 | -44 | -127 | FALLBACK |
+| 0001554859-25-000038 | Semler Scientific, Inc. | 2025-07-07T12:00:06.000Z | 2025-07-07T12:06:00.000Z | 50 | -41 | -51 | -7 | FALLBACK |
+| 0000950170-25-095461 | Strategy Inc | 2025-07-14T11:59:29.000Z | 2025-07-14T12:05:00.000Z | 352 | -10 | -183 | -397 | FALLBACK |
+| 0001104659-25-068547 | Semler Scientific, Inc. | 2025-07-17T12:30:34.000Z | 2025-07-17T12:36:00.000Z | -66 | -15 | 39 | 107 | FALLBACK |
+| 0000950170-25-097081 | Strategy Inc | 2025-07-21T12:00:32.000Z | 2025-07-21T12:06:00.000Z | 11 | -16 | 11 | 95 | FALLBACK |
+| 0001104659-25-070236 | Semler Scientific, Inc. | 2025-07-24T12:00:36.000Z | 2025-07-24T12:06:00.000Z | 5 | -33 | 3 | -216 | FALLBACK |
+| 0001193125-25-167987 | Strategy Inc | 2025-07-29T20:04:07.000Z | 2025-07-29T20:10:00.000Z | -50 | -10 | 30 | -20 | FALLBACK |
+| 0000950170-25-106241 | Strategy Inc | 2025-08-11T11:59:27.000Z | 2025-08-11T12:05:00.000Z | 266 | -107 | -35 | -195 | FALLBACK |
+| 0000950170-25-109566 | Strategy Inc | 2025-08-18T12:00:29.000Z | 2025-08-18T12:06:00.000Z | -283 | 26 | 88 | 10 | FALLBACK |
+| 0000950170-25-111093 | Strategy Inc | 2025-08-25T11:59:28.000Z | 2025-08-25T12:05:00.000Z | -332 | -7 | 47 | -179 | FALLBACK |
+| 0001050446-25-000008 | Strategy Inc | 2025-09-02T11:59:26.000Z | 2025-09-02T12:05:00.000Z | 153 | -89 | 92 | 151 | FALLBACK |
+| 0000950170-25-113360 | Strategy Inc | 2025-09-08T11:00:49.000Z | 2025-09-08T11:06:00.000Z | 71 | -19 | 39 | 46 | FALLBACK |
+| 0001193125-25-202827 | Strategy Inc | 2025-09-15T11:59:26.000Z | 2025-09-15T12:05:00.000Z | -110 | -45 | -54 | -5 | FALLBACK |
+| 0001193125-25-210048 | Strategy Inc | 2025-09-22T11:59:29.000Z | 2025-09-22T12:05:00.000Z | -234 | -28 | -14 | -6 | FALLBACK |
+| 0001193125-25-221772 | Strategy Inc | 2025-09-29T11:59:25.000Z | 2025-09-29T12:05:00.000Z | 248 | -34 | 137 | 56 | FALLBACK |
+| 0001554859-25-000053 | Semler Scientific, Inc. | 2025-10-03T20:18:26.000Z | 2025-10-03T20:24:00.000Z | 151 | -19 | -19 | -42 | FALLBACK |
+| 0001193125-25-238132 | Strategy Inc | 2025-10-14T11:59:25.000Z | 2025-10-14T12:05:00.000Z | -366 | -58 | 95 | 30 | FALLBACK |
+| 0001193125-25-243049 | Strategy Inc | 2025-10-20T11:59:26.000Z | 2025-10-20T12:05:00.000Z | 265 | -44 | -40 | -249 | FALLBACK |
+| 0001193125-25-250751 | Strategy Inc | 2025-10-27T12:00:26.000Z | 2025-10-27T12:06:00.000Z | 180 | -35 | -51 | -120 | FALLBACK |
+| 0001193125-25-261714 | Strategy Inc | 2025-11-03T12:59:27.000Z | 2025-11-03T13:05:00.000Z | -305 | -2 | -130 | -390 | FALLBACK |
+| 0001193125-25-273310 | Strategy Inc | 2025-11-10T13:00:27.000Z | 2025-11-10T13:06:00.000Z | 377 | -26 | -114 | -191 | FALLBACK |
+| 0001193125-25-283991 | Strategy Inc | 2025-11-17T13:23:44.000Z | 2025-11-17T13:29:00.000Z | -52 | -91 | -159 | -392 | FALLBACK |
+| 0001193125-25-303157 | Strategy Inc | 2025-12-01T12:58:18.000Z | 2025-12-01T13:04:00.000Z | -554 | -22 | -191 | 98 | FALLBACK |
+| 0001193125-25-310607 | Strategy Inc | 2025-12-08T12:59:24.000Z | 2025-12-08T13:05:00.000Z | 303 | -54 | -217 | -166 | FALLBACK |
+| 0001193125-25-318468 | Strategy Inc | 2025-12-15T13:00:26.000Z | 2025-12-15T13:06:00.000Z | 26 | -24 | -389 | -290 | OBSERVED |
+| 0001193125-25-332296 | Strategy Inc | 2025-12-29T13:00:25.000Z | 2025-12-29T13:06:00.000Z | -58 | -41 | 5 | 41 | OBSERVED |
+| 0001193125-26-001550 | Strategy Inc | 2026-01-05T13:00:27.000Z | 2026-01-05T13:06:00.000Z | 190 | -43 | 56 | 65 | OBSERVED |
+| 0001193125-26-009811 | Strategy Inc | 2026-01-12T13:00:28.000Z | 2026-01-12T13:06:00.000Z | -15 | -42 | 144 | 114 | OBSERVED |
+| 0001193125-26-016002 | Strategy Inc | 2026-01-20T13:00:28.000Z | 2026-01-20T13:06:00.000Z | -196 | -14 | -107 | -262 | OBSERVED |
+| 0001193125-26-021726 | Strategy Inc | 2026-01-26T13:00:26.000Z | 2026-01-26T13:06:00.000Z | -112 | -1 | -29 | -4 | OBSERVED |
+| 0001193125-26-032731 | Strategy Inc | 2026-02-02T13:00:25.000Z | 2026-02-02T13:06:00.000Z | -57 | 4 | 128 | 36 | OBSERVED |
+| 0001193125-26-041944 | Strategy Inc | 2026-02-09T13:00:26.000Z | 2026-02-09T13:06:00.000Z | -298 | -86 | 153 | -88 | OBSERVED |
+| 0001193125-26-053105 | Strategy Inc | 2026-02-17T13:00:25.000Z | 2026-02-17T13:06:00.000Z | -266 | 35 | -53 | -83 | OBSERVED |
+| 0001193125-26-062489 | Strategy Inc | 2026-02-23T13:00:26.000Z | 2026-02-23T13:06:00.000Z | -245 | -34 | -159 | -532 | OBSERVED |
+| 0001193125-26-084264 | Strategy Inc | 2026-03-02T13:00:27.000Z | 2026-03-02T13:06:00.000Z | -50 | -89 | 507 | 165 | OBSERVED |
+| 0001193125-26-097598 | Strategy Inc | 2026-03-09T11:56:38.000Z | 2026-03-09T12:02:00.000Z | -47 | 28 | 123 | 378 | OBSERVED |
+| 0001193125-26-107263 | Strategy Inc | 2026-03-16T12:00:08.000Z | 2026-03-16T12:06:00.000Z | 238 | 20 | -73 | 27 | OBSERVED |
+| 0001193125-26-118584 | Strategy Inc | 2026-03-23T12:00:09.000Z | 2026-03-23T12:06:00.000Z | 276 | 97 | 39 | 148 | OBSERVED |
+| 0001193125-26-142925 | Strategy Inc | 2026-04-06T12:00:08.000Z | 2026-04-06T12:06:00.000Z | 393 | -50 | 17 | -198 | OBSERVED |
+| 0001193125-26-152015 | Strategy Inc | 2026-04-13T12:00:08.000Z | 2026-04-13T12:06:00.000Z | -78 | 8 | 90 | 475 | OBSERVED |
+| 0001193125-26-162756 | Strategy Inc | 2026-04-20T12:00:18.000Z | 2026-04-20T12:06:00.000Z | -58 | -31 | 15 | 133 | OBSERVED |
+| 0001193125-26-178994 | Strategy Inc | 2026-04-27T12:00:17.000Z | 2026-04-27T12:06:00.000Z | -33 | -44 | -156 | -224 | OBSERVED |
+| 0001193125-26-215754 | Strategy Inc | 2026-05-11T12:00:18.000Z | 2026-05-11T12:06:00.000Z | 46 | -24 | 0 | -79 | OBSERVED |
+| 0001193125-26-227918 | Strategy Inc | 2026-05-18T12:00:16.000Z | 2026-05-18T12:06:00.000Z | -145 | -7 | -158 | -108 | OBSERVED |
+| 0001193125-26-260709 | Strategy Inc | 2026-06-08T12:00:16.000Z | 2026-06-08T12:06:00.000Z | 130 | 122 | 149 | -27 | OBSERVED |
+| 0001193125-26-270311 | Strategy Inc | 2026-06-15T12:00:17.000Z | 2026-06-15T12:06:00.000Z | 260 | 33 | 125 | 10 | OBSERVED |
+| 0001193125-26-276717 | Strategy Inc | 2026-06-22T12:00:16.000Z | 2026-06-22T12:06:00.000Z | 77 | 22 | -36 | -384 | OBSERVED |
+| 0001193125-26-375463 | Strategy Inc | 2026-08-31T12:00:15.000Z | 2026-08-31T12:06:00.000Z | 16 | -86 | -18 | -93 | OBSERVED |
+| 0001193125-26-396093 | Strategy Inc | 2026-09-21T12:00:13.000Z | 2026-09-21T12:06:00.000Z | 548 | 14 | 58 | 79 | OBSERVED |
+| 0001193125-26-403417 | Strategy Inc | 2026-09-28T12:00:16.000Z | 2026-09-28T12:06:00.000Z | -214 | -27 | -39 | 92 | OBSERVED |
+| 0001193125-26-413164 | Strategy Inc | 2026-10-05T12:00:15.000Z | 2026-10-05T12:06:00.000Z | 103 | -37 | -133 | -10 | OBSERVED |
+| 0001193125-26-419726 | Strategy Inc | 2026-10-13T12:00:15.000Z | 2026-10-13T12:06:00.000Z | -7 | -42 | -5 | 13 | OBSERVED |
+| 0001193125-26-424688 | Strategy Inc | 2026-10-19T12:00:13.000Z | 2026-10-19T12:06:00.000Z | 38 | 11 | -98 | -140 | OBSERVED |
+| 0001193125-26-442707 | Strategy Inc | 2026-11-02T13:00:14.000Z | 2026-11-02T13:06:00.000Z | -9 | 5 | -58 | -88 | OBSERVED |
+| 0001193125-26-452693 | Strategy Inc | 2026-11-09T13:00:15.000Z | 2026-11-09T13:06:00.000Z | -140 | -71 | -18 | -107 | OBSERVED |
+| 0001193125-26-462151 | Strategy Inc | 2026-11-16T13:00:18.000Z | 2026-11-16T13:06:00.000Z | -210 | -48 | 78 | 109 | OBSERVED |
+| 0001193125-26-470961 | Strategy Inc | 2026-11-23T13:00:14.000Z | 2026-11-23T13:06:00.000Z | 81 | 243 | 79 | -156 | OBSERVED |
+| 0001193125-26-480940 | Strategy Inc | 2026-11-30T13:00:14.000Z | 2026-11-30T13:06:00.000Z | 109 | -120 | -129 | 235 | OBSERVED |
+| 0001193125-26-488929 | Strategy Inc | 2026-12-07T13:00:16.000Z | 2026-12-07T13:06:00.000Z | 78 | -87 | 31 | 99 | OBSERVED |
+| 0001193125-26-495265 | Strategy Inc | 2026-12-14T13:00:18.000Z | 2026-12-14T13:06:00.000Z | -198 | 1 | -39 | -206 | OBSERVED |
 
-## Synthetic aggregate compared with matched baseline
+## Net results versus matched baseline
 
-| Horizon | Event n | Mean net bps | Median net bps | Hit rate bps | Net sum bps | Baseline n | Baseline mean net bps | Decision rule |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| +1h | 2 | 4 | 4 | 10000 | 8 | 20 | -26 | NO_TRADABLE_EDGE (fixture only) |
-| +4h | 2 | 4 | 4 | 10000 | 8 | 20 | -26 | NO_TRADABLE_EDGE (fixture only) |
-| +24h | 2 | 4 | 4 | 10000 | 8 | 20 | -26 | NO_TRADABLE_EDGE (fixture only) |
+| Horizon | Primary n | Primary mean net bps | Primary baseline mean bps | Primary decision | Sensitivity n | Sensitivity mean net bps | Sensitivity baseline mean bps | Sensitivity decision |
+|---|---:|---:|---:|---|---:|---:|---:|---|
+| +1h | 111 | -23 | 2220 | -31 | NO_TRADABLE_EDGE | 36 | -12 | -40 | NO_TRADABLE_EDGE |
+| +4h | 111 | -2 | 2220 | -27 | NO_TRADABLE_EDGE | 36 | 2 | -9 | EDGE_CANDIDATE |
+| +24h | 111 | -24 | 2220 | -20 | NO_TRADABLE_EDGE | 36 | -24 | -66 | NO_TRADABLE_EDGE |
 
-The fixture demonstrates the arithmetic, but correctly fails the registered minimum event count (2 < 10) at every horizon. It provides no evidence about actual filings. Pre-event drift is reported separately from post-reaction returns.
+**Registered verdict:** no tradable edge demonstrated. An edge candidate requires a passing horizon in both the primary and sensitivity analyses.
 
-## Limitations and next gate
+## Data completeness
 
-No owner-reviewed accession labels or verified issuer CIKs were used. The issuer list remains a proposal with placeholders, and manual labels remain empty. The sparse synthetic series also leaves some matched baseline samples with data gaps. Repository tables are schema evidence only: hourly perp_market_bars and perp_funding_rates were introduced by migration 20261210180000_perp_market_data.sql; minute perp_mark_ticks by migration 20261213200000_perp_mark_ticks.sql. No hosted DB query or data fetch occurred; exact row coverage is unverified.
+- Missing hourly candles: 0; missing required minute candles: 0.
+- Funding observations: 8910; hourly gaps greater than one hour: 4.
+- Evidence summary with response hashes: [JSON](sec-8k-kraken-event-study-data-2026-12-16.json). Raw series remain in the local gitignored cache and are not committed. No database writes occurred.
 
-Kraken's documented 1-minute candle resolution is suitable in granularity, but history depth, timestamp meaning, gaps, funding completeness and usage rights remain unresolved in the source qualification proposal. Stop before any live SEC or market-data acquisition until Robert separately reviews and approves that source and a specific historical window. Few real BTC-purchase filings per year will leave low statistical power even after qualification.
+## Limitations
+
+Few BTC-purchase filings per year mean low statistical power. Missing marks create per-row gaps and reduce aggregate counts. The sensitivity sample is smaller and has no power to support a stable conclusion. Funding gaps invoke the pre-existing fallback in the primary study; sensitivity excludes periods without observed hourly funding.
