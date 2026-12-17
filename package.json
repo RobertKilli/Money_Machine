@@ -36,6 +36,7 @@
     "sec:edgar:8k:dry-run": "tsx --tsconfig scripts/tsconfig.json scripts/sec-edgar-8k-smoke-dry-run.ts",
     "sec:8k:kraken:acquire": "tsx --tsconfig scripts/tsconfig.json scripts/acquire-sec-8k-kraken-study-data.ts",
     "sec:edgar:8k:local-smoke": "tsx --tsconfig scripts/tsconfig.json scripts/sec-edgar-8k-local-smoke.ts",
+    "btc-trend:study:offline": "tsx --tsconfig scripts/tsconfig.json scripts/run-btc-trend-paper-study.ts",
     "test:watch": "vitest",
     "edge:build:mark-monitor": "node scripts/build-perp-mark-monitor.mjs"
   },
