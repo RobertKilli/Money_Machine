@@ -128,13 +128,17 @@
 
 ## Net results versus matched baseline
 
-| Horizon | Primary n | Primary mean net bps | Primary baseline mean bps | Primary decision | Sensitivity n | Sensitivity mean net bps | Sensitivity baseline mean bps | Sensitivity decision |
-|---|---:|---:|---:|---|---:|---:|---:|---|
-| +1h | 111 | -23 | 2220 | -31 | NO_TRADABLE_EDGE | 36 | -12 | -40 | NO_TRADABLE_EDGE |
-| +4h | 111 | -2 | 2220 | -27 | NO_TRADABLE_EDGE | 36 | 2 | -9 | EDGE_CANDIDATE |
-| +24h | 111 | -24 | 2220 | -20 | NO_TRADABLE_EDGE | 36 | -24 | -66 | NO_TRADABLE_EDGE |
+| Horizon | Primary n | Primary mean net bps | Primary baseline n | Primary baseline mean bps | Primary decision | Sensitivity n | Sensitivity mean net bps | Sensitivity baseline n | Sensitivity baseline mean bps | Sensitivity decision |
+|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---|
+| +1h | 111 | -23 | 2220 | -31 | NO_TRADABLE_EDGE | 36 | -12 | 100 | -40 | NO_TRADABLE_EDGE |
+| +4h | 111 | -2 | 2220 | -27 | NO_TRADABLE_EDGE | 36 | 2 | 100 | -9 | EDGE_CANDIDATE |
+| +24h | 111 | -24 | 2220 | -20 | NO_TRADABLE_EDGE | 36 | -24 | 100 | -66 | NO_TRADABLE_EDGE |
 
 **Registered verdict:** no tradable edge demonstrated. An edge candidate requires a passing horizon in both the primary and sensitivity analyses.
+
+**Duplicate-event note:** Strategy 0000950170-25-063168 and Semler 0001104659-25-044361 were accepted within the same minute on 2025-05-05 and share one price path; both remain in the registered primary analysis.
+
+**Duplicate-collapsed sensitivity (retaining the earlier Strategy event):** +1h n=110, mean net=-23 bps, matched baseline n=2200, mean=-31 bps (NO_TRADABLE_EDGE); +4h n=110, mean net=-1 bps, matched baseline n=2200, mean=-27 bps (NO_TRADABLE_EDGE); +24h n=110, mean net=-24 bps, matched baseline n=2200, mean=-20 bps (NO_TRADABLE_EDGE).
 
 ## Data completeness
 
