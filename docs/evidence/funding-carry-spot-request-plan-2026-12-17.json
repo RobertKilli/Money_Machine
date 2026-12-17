@@ -1,0 +1,3014 @@
+{
+  "contractVersion": "kraken-funding-carry-spot-plan/v1",
+  "owner": "Robert",
+  "planAsOf": "2026-12-17T10:58:52.000Z",
+  "preregistrationPath": "docs/superpowers/specs/2026-12-17-funding-carry-paper-study-design.md",
+  "preregistrationSha256": "6da3e84c5dcb30e7c990b35c831781bbd414794b04949898aa13d9a0e70688e9",
+  "source": "Kraken Futures public charts endpoint; offline plan only; no network requests.",
+  "product": "spot",
+  "symbol": "PF_XBTUSD",
+  "resolution": "1h",
+  "window": {
+    "from": "2025-12-10T09:00:00.000Z",
+    "lastCandleOpen": "2026-12-17T09:00:00.000Z",
+    "lastCandleClose": "2026-12-17T10:00:00.000Z",
+    "endExclusive": "2026-12-17T10:00:00.000Z"
+  },
+  "candleTimeRule": "time is interval open; price available at interval end; include only settled intervals at planAsOf.",
+  "requestRules": {
+    "requestsPerSecond": 1,
+    "resumableCache": true,
+    "rawSeriesCommitted": false,
+    "retryAllowance": 100,
+    "hardUniqueRequestCap": 373,
+    "totalAttemptCap": 473,
+    "responseSizeLimitBytes": 2097152
+  },
+  "requestCount": 373,
+  "requests": [
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1765357200&to=1765411200&count=15",
+      "from": "2025-12-10T09:00:00.000Z",
+      "toExclusive": "2025-12-11T00:00:00.000Z",
+      "expectedHourlyCandles": 15
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1765411200&to=1765497600&count=24",
+      "from": "2025-12-11T00:00:00.000Z",
+      "toExclusive": "2025-12-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1765497600&to=1765584000&count=24",
+      "from": "2025-12-12T00:00:00.000Z",
+      "toExclusive": "2025-12-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1765584000&to=1765670400&count=24",
+      "from": "2025-12-13T00:00:00.000Z",
+      "toExclusive": "2025-12-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1765670400&to=1765756800&count=24",
+      "from": "2025-12-14T00:00:00.000Z",
+      "toExclusive": "2025-12-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1765756800&to=1765843200&count=24",
+      "from": "2025-12-15T00:00:00.000Z",
+      "toExclusive": "2025-12-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1765843200&to=1765929600&count=24",
+      "from": "2025-12-16T00:00:00.000Z",
+      "toExclusive": "2025-12-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1765929600&to=1766016000&count=24",
+      "from": "2025-12-17T00:00:00.000Z",
+      "toExclusive": "2025-12-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766016000&to=1766102400&count=24",
+      "from": "2025-12-18T00:00:00.000Z",
+      "toExclusive": "2025-12-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766102400&to=1766188800&count=24",
+      "from": "2025-12-19T00:00:00.000Z",
+      "toExclusive": "2025-12-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766188800&to=1766275200&count=24",
+      "from": "2025-12-20T00:00:00.000Z",
+      "toExclusive": "2025-12-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766275200&to=1766361600&count=24",
+      "from": "2025-12-21T00:00:00.000Z",
+      "toExclusive": "2025-12-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766361600&to=1766448000&count=24",
+      "from": "2025-12-22T00:00:00.000Z",
+      "toExclusive": "2025-12-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766448000&to=1766534400&count=24",
+      "from": "2025-12-23T00:00:00.000Z",
+      "toExclusive": "2025-12-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766534400&to=1766620800&count=24",
+      "from": "2025-12-24T00:00:00.000Z",
+      "toExclusive": "2025-12-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766620800&to=1766707200&count=24",
+      "from": "2025-12-25T00:00:00.000Z",
+      "toExclusive": "2025-12-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766707200&to=1766793600&count=24",
+      "from": "2025-12-26T00:00:00.000Z",
+      "toExclusive": "2025-12-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766793600&to=1766880000&count=24",
+      "from": "2025-12-27T00:00:00.000Z",
+      "toExclusive": "2025-12-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766880000&to=1766966400&count=24",
+      "from": "2025-12-28T00:00:00.000Z",
+      "toExclusive": "2025-12-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1766966400&to=1767052800&count=24",
+      "from": "2025-12-29T00:00:00.000Z",
+      "toExclusive": "2025-12-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767052800&to=1767139200&count=24",
+      "from": "2025-12-30T00:00:00.000Z",
+      "toExclusive": "2025-12-31T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767139200&to=1767225600&count=24",
+      "from": "2025-12-31T00:00:00.000Z",
+      "toExclusive": "2026-01-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767225600&to=1767312000&count=24",
+      "from": "2026-01-01T00:00:00.000Z",
+      "toExclusive": "2026-01-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767312000&to=1767398400&count=24",
+      "from": "2026-01-02T00:00:00.000Z",
+      "toExclusive": "2026-01-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767398400&to=1767484800&count=24",
+      "from": "2026-01-03T00:00:00.000Z",
+      "toExclusive": "2026-01-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767484800&to=1767571200&count=24",
+      "from": "2026-01-04T00:00:00.000Z",
+      "toExclusive": "2026-01-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767571200&to=1767657600&count=24",
+      "from": "2026-01-05T00:00:00.000Z",
+      "toExclusive": "2026-01-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767657600&to=1767744000&count=24",
+      "from": "2026-01-06T00:00:00.000Z",
+      "toExclusive": "2026-01-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767744000&to=1767830400&count=24",
+      "from": "2026-01-07T00:00:00.000Z",
+      "toExclusive": "2026-01-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767830400&to=1767916800&count=24",
+      "from": "2026-01-08T00:00:00.000Z",
+      "toExclusive": "2026-01-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1767916800&to=1768003200&count=24",
+      "from": "2026-01-09T00:00:00.000Z",
+      "toExclusive": "2026-01-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768003200&to=1768089600&count=24",
+      "from": "2026-01-10T00:00:00.000Z",
+      "toExclusive": "2026-01-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768089600&to=1768176000&count=24",
+      "from": "2026-01-11T00:00:00.000Z",
+      "toExclusive": "2026-01-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768176000&to=1768262400&count=24",
+      "from": "2026-01-12T00:00:00.000Z",
+      "toExclusive": "2026-01-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768262400&to=1768348800&count=24",
+      "from": "2026-01-13T00:00:00.000Z",
+      "toExclusive": "2026-01-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768348800&to=1768435200&count=24",
+      "from": "2026-01-14T00:00:00.000Z",
+      "toExclusive": "2026-01-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768435200&to=1768521600&count=24",
+      "from": "2026-01-15T00:00:00.000Z",
+      "toExclusive": "2026-01-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768521600&to=1768608000&count=24",
+      "from": "2026-01-16T00:00:00.000Z",
+      "toExclusive": "2026-01-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768608000&to=1768694400&count=24",
+      "from": "2026-01-17T00:00:00.000Z",
+      "toExclusive": "2026-01-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768694400&to=1768780800&count=24",
+      "from": "2026-01-18T00:00:00.000Z",
+      "toExclusive": "2026-01-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768780800&to=1768867200&count=24",
+      "from": "2026-01-19T00:00:00.000Z",
+      "toExclusive": "2026-01-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768867200&to=1768953600&count=24",
+      "from": "2026-01-20T00:00:00.000Z",
+      "toExclusive": "2026-01-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1768953600&to=1769040000&count=24",
+      "from": "2026-01-21T00:00:00.000Z",
+      "toExclusive": "2026-01-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769040000&to=1769126400&count=24",
+      "from": "2026-01-22T00:00:00.000Z",
+      "toExclusive": "2026-01-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769126400&to=1769212800&count=24",
+      "from": "2026-01-23T00:00:00.000Z",
+      "toExclusive": "2026-01-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769212800&to=1769299200&count=24",
+      "from": "2026-01-24T00:00:00.000Z",
+      "toExclusive": "2026-01-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769299200&to=1769385600&count=24",
+      "from": "2026-01-25T00:00:00.000Z",
+      "toExclusive": "2026-01-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769385600&to=1769472000&count=24",
+      "from": "2026-01-26T00:00:00.000Z",
+      "toExclusive": "2026-01-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769472000&to=1769558400&count=24",
+      "from": "2026-01-27T00:00:00.000Z",
+      "toExclusive": "2026-01-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769558400&to=1769644800&count=24",
+      "from": "2026-01-28T00:00:00.000Z",
+      "toExclusive": "2026-01-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769644800&to=1769731200&count=24",
+      "from": "2026-01-29T00:00:00.000Z",
+      "toExclusive": "2026-01-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769731200&to=1769817600&count=24",
+      "from": "2026-01-30T00:00:00.000Z",
+      "toExclusive": "2026-01-31T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769817600&to=1769904000&count=24",
+      "from": "2026-01-31T00:00:00.000Z",
+      "toExclusive": "2026-02-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769904000&to=1769990400&count=24",
+      "from": "2026-02-01T00:00:00.000Z",
+      "toExclusive": "2026-02-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1769990400&to=1770076800&count=24",
+      "from": "2026-02-02T00:00:00.000Z",
+      "toExclusive": "2026-02-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770076800&to=1770163200&count=24",
+      "from": "2026-02-03T00:00:00.000Z",
+      "toExclusive": "2026-02-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770163200&to=1770249600&count=24",
+      "from": "2026-02-04T00:00:00.000Z",
+      "toExclusive": "2026-02-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770249600&to=1770336000&count=24",
+      "from": "2026-02-05T00:00:00.000Z",
+      "toExclusive": "2026-02-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770336000&to=1770422400&count=24",
+      "from": "2026-02-06T00:00:00.000Z",
+      "toExclusive": "2026-02-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770422400&to=1770508800&count=24",
+      "from": "2026-02-07T00:00:00.000Z",
+      "toExclusive": "2026-02-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770508800&to=1770595200&count=24",
+      "from": "2026-02-08T00:00:00.000Z",
+      "toExclusive": "2026-02-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770595200&to=1770681600&count=24",
+      "from": "2026-02-09T00:00:00.000Z",
+      "toExclusive": "2026-02-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770681600&to=1770768000&count=24",
+      "from": "2026-02-10T00:00:00.000Z",
+      "toExclusive": "2026-02-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770768000&to=1770854400&count=24",
+      "from": "2026-02-11T00:00:00.000Z",
+      "toExclusive": "2026-02-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770854400&to=1770940800&count=24",
+      "from": "2026-02-12T00:00:00.000Z",
+      "toExclusive": "2026-02-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1770940800&to=1771027200&count=24",
+      "from": "2026-02-13T00:00:00.000Z",
+      "toExclusive": "2026-02-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771027200&to=1771113600&count=24",
+      "from": "2026-02-14T00:00:00.000Z",
+      "toExclusive": "2026-02-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771113600&to=1771200000&count=24",
+      "from": "2026-02-15T00:00:00.000Z",
+      "toExclusive": "2026-02-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771200000&to=1771286400&count=24",
+      "from": "2026-02-16T00:00:00.000Z",
+      "toExclusive": "2026-02-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771286400&to=1771372800&count=24",
+      "from": "2026-02-17T00:00:00.000Z",
+      "toExclusive": "2026-02-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771372800&to=1771459200&count=24",
+      "from": "2026-02-18T00:00:00.000Z",
+      "toExclusive": "2026-02-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771459200&to=1771545600&count=24",
+      "from": "2026-02-19T00:00:00.000Z",
+      "toExclusive": "2026-02-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771545600&to=1771632000&count=24",
+      "from": "2026-02-20T00:00:00.000Z",
+      "toExclusive": "2026-02-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771632000&to=1771718400&count=24",
+      "from": "2026-02-21T00:00:00.000Z",
+      "toExclusive": "2026-02-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771718400&to=1771804800&count=24",
+      "from": "2026-02-22T00:00:00.000Z",
+      "toExclusive": "2026-02-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771804800&to=1771891200&count=24",
+      "from": "2026-02-23T00:00:00.000Z",
+      "toExclusive": "2026-02-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771891200&to=1771977600&count=24",
+      "from": "2026-02-24T00:00:00.000Z",
+      "toExclusive": "2026-02-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1771977600&to=1772064000&count=24",
+      "from": "2026-02-25T00:00:00.000Z",
+      "toExclusive": "2026-02-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772064000&to=1772150400&count=24",
+      "from": "2026-02-26T00:00:00.000Z",
+      "toExclusive": "2026-02-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772150400&to=1772236800&count=24",
+      "from": "2026-02-27T00:00:00.000Z",
+      "toExclusive": "2026-02-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772236800&to=1772323200&count=24",
+      "from": "2026-02-28T00:00:00.000Z",
+      "toExclusive": "2026-03-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772323200&to=1772409600&count=24",
+      "from": "2026-03-01T00:00:00.000Z",
+      "toExclusive": "2026-03-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772409600&to=1772496000&count=24",
+      "from": "2026-03-02T00:00:00.000Z",
+      "toExclusive": "2026-03-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772496000&to=1772582400&count=24",
+      "from": "2026-03-03T00:00:00.000Z",
+      "toExclusive": "2026-03-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772582400&to=1772668800&count=24",
+      "from": "2026-03-04T00:00:00.000Z",
+      "toExclusive": "2026-03-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772668800&to=1772755200&count=24",
+      "from": "2026-03-05T00:00:00.000Z",
+      "toExclusive": "2026-03-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772755200&to=1772841600&count=24",
+      "from": "2026-03-06T00:00:00.000Z",
+      "toExclusive": "2026-03-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772841600&to=1772928000&count=24",
+      "from": "2026-03-07T00:00:00.000Z",
+      "toExclusive": "2026-03-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1772928000&to=1773014400&count=24",
+      "from": "2026-03-08T00:00:00.000Z",
+      "toExclusive": "2026-03-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773014400&to=1773100800&count=24",
+      "from": "2026-03-09T00:00:00.000Z",
+      "toExclusive": "2026-03-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773100800&to=1773187200&count=24",
+      "from": "2026-03-10T00:00:00.000Z",
+      "toExclusive": "2026-03-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773187200&to=1773273600&count=24",
+      "from": "2026-03-11T00:00:00.000Z",
+      "toExclusive": "2026-03-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773273600&to=1773360000&count=24",
+      "from": "2026-03-12T00:00:00.000Z",
+      "toExclusive": "2026-03-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773360000&to=1773446400&count=24",
+      "from": "2026-03-13T00:00:00.000Z",
+      "toExclusive": "2026-03-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773446400&to=1773532800&count=24",
+      "from": "2026-03-14T00:00:00.000Z",
+      "toExclusive": "2026-03-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773532800&to=1773619200&count=24",
+      "from": "2026-03-15T00:00:00.000Z",
+      "toExclusive": "2026-03-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773619200&to=1773705600&count=24",
+      "from": "2026-03-16T00:00:00.000Z",
+      "toExclusive": "2026-03-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773705600&to=1773792000&count=24",
+      "from": "2026-03-17T00:00:00.000Z",
+      "toExclusive": "2026-03-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773792000&to=1773878400&count=24",
+      "from": "2026-03-18T00:00:00.000Z",
+      "toExclusive": "2026-03-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773878400&to=1773964800&count=24",
+      "from": "2026-03-19T00:00:00.000Z",
+      "toExclusive": "2026-03-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1773964800&to=1774051200&count=24",
+      "from": "2026-03-20T00:00:00.000Z",
+      "toExclusive": "2026-03-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774051200&to=1774137600&count=24",
+      "from": "2026-03-21T00:00:00.000Z",
+      "toExclusive": "2026-03-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774137600&to=1774224000&count=24",
+      "from": "2026-03-22T00:00:00.000Z",
+      "toExclusive": "2026-03-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774224000&to=1774310400&count=24",
+      "from": "2026-03-23T00:00:00.000Z",
+      "toExclusive": "2026-03-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774310400&to=1774396800&count=24",
+      "from": "2026-03-24T00:00:00.000Z",
+      "toExclusive": "2026-03-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774396800&to=1774483200&count=24",
+      "from": "2026-03-25T00:00:00.000Z",
+      "toExclusive": "2026-03-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774483200&to=1774569600&count=24",
+      "from": "2026-03-26T00:00:00.000Z",
+      "toExclusive": "2026-03-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774569600&to=1774656000&count=24",
+      "from": "2026-03-27T00:00:00.000Z",
+      "toExclusive": "2026-03-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774656000&to=1774742400&count=24",
+      "from": "2026-03-28T00:00:00.000Z",
+      "toExclusive": "2026-03-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774742400&to=1774828800&count=24",
+      "from": "2026-03-29T00:00:00.000Z",
+      "toExclusive": "2026-03-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774828800&to=1774915200&count=24",
+      "from": "2026-03-30T00:00:00.000Z",
+      "toExclusive": "2026-03-31T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1774915200&to=1775001600&count=24",
+      "from": "2026-03-31T00:00:00.000Z",
+      "toExclusive": "2026-04-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775001600&to=1775088000&count=24",
+      "from": "2026-04-01T00:00:00.000Z",
+      "toExclusive": "2026-04-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775088000&to=1775174400&count=24",
+      "from": "2026-04-02T00:00:00.000Z",
+      "toExclusive": "2026-04-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775174400&to=1775260800&count=24",
+      "from": "2026-04-03T00:00:00.000Z",
+      "toExclusive": "2026-04-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775260800&to=1775347200&count=24",
+      "from": "2026-04-04T00:00:00.000Z",
+      "toExclusive": "2026-04-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775347200&to=1775433600&count=24",
+      "from": "2026-04-05T00:00:00.000Z",
+      "toExclusive": "2026-04-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775433600&to=1775520000&count=24",
+      "from": "2026-04-06T00:00:00.000Z",
+      "toExclusive": "2026-04-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775520000&to=1775606400&count=24",
+      "from": "2026-04-07T00:00:00.000Z",
+      "toExclusive": "2026-04-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775606400&to=1775692800&count=24",
+      "from": "2026-04-08T00:00:00.000Z",
+      "toExclusive": "2026-04-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775692800&to=1775779200&count=24",
+      "from": "2026-04-09T00:00:00.000Z",
+      "toExclusive": "2026-04-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775779200&to=1775865600&count=24",
+      "from": "2026-04-10T00:00:00.000Z",
+      "toExclusive": "2026-04-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775865600&to=1775952000&count=24",
+      "from": "2026-04-11T00:00:00.000Z",
+      "toExclusive": "2026-04-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1775952000&to=1776038400&count=24",
+      "from": "2026-04-12T00:00:00.000Z",
+      "toExclusive": "2026-04-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776038400&to=1776124800&count=24",
+      "from": "2026-04-13T00:00:00.000Z",
+      "toExclusive": "2026-04-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776124800&to=1776211200&count=24",
+      "from": "2026-04-14T00:00:00.000Z",
+      "toExclusive": "2026-04-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776211200&to=1776297600&count=24",
+      "from": "2026-04-15T00:00:00.000Z",
+      "toExclusive": "2026-04-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776297600&to=1776384000&count=24",
+      "from": "2026-04-16T00:00:00.000Z",
+      "toExclusive": "2026-04-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776384000&to=1776470400&count=24",
+      "from": "2026-04-17T00:00:00.000Z",
+      "toExclusive": "2026-04-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776470400&to=1776556800&count=24",
+      "from": "2026-04-18T00:00:00.000Z",
+      "toExclusive": "2026-04-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776556800&to=1776643200&count=24",
+      "from": "2026-04-19T00:00:00.000Z",
+      "toExclusive": "2026-04-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776643200&to=1776729600&count=24",
+      "from": "2026-04-20T00:00:00.000Z",
+      "toExclusive": "2026-04-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776729600&to=1776816000&count=24",
+      "from": "2026-04-21T00:00:00.000Z",
+      "toExclusive": "2026-04-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776816000&to=1776902400&count=24",
+      "from": "2026-04-22T00:00:00.000Z",
+      "toExclusive": "2026-04-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776902400&to=1776988800&count=24",
+      "from": "2026-04-23T00:00:00.000Z",
+      "toExclusive": "2026-04-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1776988800&to=1777075200&count=24",
+      "from": "2026-04-24T00:00:00.000Z",
+      "toExclusive": "2026-04-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777075200&to=1777161600&count=24",
+      "from": "2026-04-25T00:00:00.000Z",
+      "toExclusive": "2026-04-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777161600&to=1777248000&count=24",
+      "from": "2026-04-26T00:00:00.000Z",
+      "toExclusive": "2026-04-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777248000&to=1777334400&count=24",
+      "from": "2026-04-27T00:00:00.000Z",
+      "toExclusive": "2026-04-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777334400&to=1777420800&count=24",
+      "from": "2026-04-28T00:00:00.000Z",
+      "toExclusive": "2026-04-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777420800&to=1777507200&count=24",
+      "from": "2026-04-29T00:00:00.000Z",
+      "toExclusive": "2026-04-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777507200&to=1777593600&count=24",
+      "from": "2026-04-30T00:00:00.000Z",
+      "toExclusive": "2026-05-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777593600&to=1777680000&count=24",
+      "from": "2026-05-01T00:00:00.000Z",
+      "toExclusive": "2026-05-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777680000&to=1777766400&count=24",
+      "from": "2026-05-02T00:00:00.000Z",
+      "toExclusive": "2026-05-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777766400&to=1777852800&count=24",
+      "from": "2026-05-03T00:00:00.000Z",
+      "toExclusive": "2026-05-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777852800&to=1777939200&count=24",
+      "from": "2026-05-04T00:00:00.000Z",
+      "toExclusive": "2026-05-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1777939200&to=1778025600&count=24",
+      "from": "2026-05-05T00:00:00.000Z",
+      "toExclusive": "2026-05-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778025600&to=1778112000&count=24",
+      "from": "2026-05-06T00:00:00.000Z",
+      "toExclusive": "2026-05-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778112000&to=1778198400&count=24",
+      "from": "2026-05-07T00:00:00.000Z",
+      "toExclusive": "2026-05-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778198400&to=1778284800&count=24",
+      "from": "2026-05-08T00:00:00.000Z",
+      "toExclusive": "2026-05-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778284800&to=1778371200&count=24",
+      "from": "2026-05-09T00:00:00.000Z",
+      "toExclusive": "2026-05-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778371200&to=1778457600&count=24",
+      "from": "2026-05-10T00:00:00.000Z",
+      "toExclusive": "2026-05-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778457600&to=1778544000&count=24",
+      "from": "2026-05-11T00:00:00.000Z",
+      "toExclusive": "2026-05-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778544000&to=1778630400&count=24",
+      "from": "2026-05-12T00:00:00.000Z",
+      "toExclusive": "2026-05-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778630400&to=1778716800&count=24",
+      "from": "2026-05-13T00:00:00.000Z",
+      "toExclusive": "2026-05-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778716800&to=1778803200&count=24",
+      "from": "2026-05-14T00:00:00.000Z",
+      "toExclusive": "2026-05-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778803200&to=1778889600&count=24",
+      "from": "2026-05-15T00:00:00.000Z",
+      "toExclusive": "2026-05-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778889600&to=1778976000&count=24",
+      "from": "2026-05-16T00:00:00.000Z",
+      "toExclusive": "2026-05-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1778976000&to=1779062400&count=24",
+      "from": "2026-05-17T00:00:00.000Z",
+      "toExclusive": "2026-05-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779062400&to=1779148800&count=24",
+      "from": "2026-05-18T00:00:00.000Z",
+      "toExclusive": "2026-05-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779148800&to=1779235200&count=24",
+      "from": "2026-05-19T00:00:00.000Z",
+      "toExclusive": "2026-05-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779235200&to=1779321600&count=24",
+      "from": "2026-05-20T00:00:00.000Z",
+      "toExclusive": "2026-05-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779321600&to=1779408000&count=24",
+      "from": "2026-05-21T00:00:00.000Z",
+      "toExclusive": "2026-05-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779408000&to=1779494400&count=24",
+      "from": "2026-05-22T00:00:00.000Z",
+      "toExclusive": "2026-05-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779494400&to=1779580800&count=24",
+      "from": "2026-05-23T00:00:00.000Z",
+      "toExclusive": "2026-05-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779580800&to=1779667200&count=24",
+      "from": "2026-05-24T00:00:00.000Z",
+      "toExclusive": "2026-05-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779667200&to=1779753600&count=24",
+      "from": "2026-05-25T00:00:00.000Z",
+      "toExclusive": "2026-05-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779753600&to=1779840000&count=24",
+      "from": "2026-05-26T00:00:00.000Z",
+      "toExclusive": "2026-05-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779840000&to=1779926400&count=24",
+      "from": "2026-05-27T00:00:00.000Z",
+      "toExclusive": "2026-05-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1779926400&to=1780012800&count=24",
+      "from": "2026-05-28T00:00:00.000Z",
+      "toExclusive": "2026-05-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780012800&to=1780099200&count=24",
+      "from": "2026-05-29T00:00:00.000Z",
+      "toExclusive": "2026-05-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780099200&to=1780185600&count=24",
+      "from": "2026-05-30T00:00:00.000Z",
+      "toExclusive": "2026-05-31T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780185600&to=1780272000&count=24",
+      "from": "2026-05-31T00:00:00.000Z",
+      "toExclusive": "2026-06-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780272000&to=1780358400&count=24",
+      "from": "2026-06-01T00:00:00.000Z",
+      "toExclusive": "2026-06-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780358400&to=1780444800&count=24",
+      "from": "2026-06-02T00:00:00.000Z",
+      "toExclusive": "2026-06-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780444800&to=1780531200&count=24",
+      "from": "2026-06-03T00:00:00.000Z",
+      "toExclusive": "2026-06-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780531200&to=1780617600&count=24",
+      "from": "2026-06-04T00:00:00.000Z",
+      "toExclusive": "2026-06-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780617600&to=1780704000&count=24",
+      "from": "2026-06-05T00:00:00.000Z",
+      "toExclusive": "2026-06-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780704000&to=1780790400&count=24",
+      "from": "2026-06-06T00:00:00.000Z",
+      "toExclusive": "2026-06-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780790400&to=1780876800&count=24",
+      "from": "2026-06-07T00:00:00.000Z",
+      "toExclusive": "2026-06-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780876800&to=1780963200&count=24",
+      "from": "2026-06-08T00:00:00.000Z",
+      "toExclusive": "2026-06-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1780963200&to=1781049600&count=24",
+      "from": "2026-06-09T00:00:00.000Z",
+      "toExclusive": "2026-06-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781049600&to=1781136000&count=24",
+      "from": "2026-06-10T00:00:00.000Z",
+      "toExclusive": "2026-06-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781136000&to=1781222400&count=24",
+      "from": "2026-06-11T00:00:00.000Z",
+      "toExclusive": "2026-06-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781222400&to=1781308800&count=24",
+      "from": "2026-06-12T00:00:00.000Z",
+      "toExclusive": "2026-06-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781308800&to=1781395200&count=24",
+      "from": "2026-06-13T00:00:00.000Z",
+      "toExclusive": "2026-06-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781395200&to=1781481600&count=24",
+      "from": "2026-06-14T00:00:00.000Z",
+      "toExclusive": "2026-06-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781481600&to=1781568000&count=24",
+      "from": "2026-06-15T00:00:00.000Z",
+      "toExclusive": "2026-06-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781568000&to=1781654400&count=24",
+      "from": "2026-06-16T00:00:00.000Z",
+      "toExclusive": "2026-06-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781654400&to=1781740800&count=24",
+      "from": "2026-06-17T00:00:00.000Z",
+      "toExclusive": "2026-06-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781740800&to=1781827200&count=24",
+      "from": "2026-06-18T00:00:00.000Z",
+      "toExclusive": "2026-06-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781827200&to=1781913600&count=24",
+      "from": "2026-06-19T00:00:00.000Z",
+      "toExclusive": "2026-06-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1781913600&to=1782000000&count=24",
+      "from": "2026-06-20T00:00:00.000Z",
+      "toExclusive": "2026-06-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782000000&to=1782086400&count=24",
+      "from": "2026-06-21T00:00:00.000Z",
+      "toExclusive": "2026-06-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782086400&to=1782172800&count=24",
+      "from": "2026-06-22T00:00:00.000Z",
+      "toExclusive": "2026-06-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782172800&to=1782259200&count=24",
+      "from": "2026-06-23T00:00:00.000Z",
+      "toExclusive": "2026-06-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782259200&to=1782345600&count=24",
+      "from": "2026-06-24T00:00:00.000Z",
+      "toExclusive": "2026-06-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782345600&to=1782432000&count=24",
+      "from": "2026-06-25T00:00:00.000Z",
+      "toExclusive": "2026-06-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782432000&to=1782518400&count=24",
+      "from": "2026-06-26T00:00:00.000Z",
+      "toExclusive": "2026-06-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782518400&to=1782604800&count=24",
+      "from": "2026-06-27T00:00:00.000Z",
+      "toExclusive": "2026-06-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782604800&to=1782691200&count=24",
+      "from": "2026-06-28T00:00:00.000Z",
+      "toExclusive": "2026-06-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782691200&to=1782777600&count=24",
+      "from": "2026-06-29T00:00:00.000Z",
+      "toExclusive": "2026-06-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782777600&to=1782864000&count=24",
+      "from": "2026-06-30T00:00:00.000Z",
+      "toExclusive": "2026-07-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782864000&to=1782950400&count=24",
+      "from": "2026-07-01T00:00:00.000Z",
+      "toExclusive": "2026-07-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1782950400&to=1783036800&count=24",
+      "from": "2026-07-02T00:00:00.000Z",
+      "toExclusive": "2026-07-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783036800&to=1783123200&count=24",
+      "from": "2026-07-03T00:00:00.000Z",
+      "toExclusive": "2026-07-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783123200&to=1783209600&count=24",
+      "from": "2026-07-04T00:00:00.000Z",
+      "toExclusive": "2026-07-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783209600&to=1783296000&count=24",
+      "from": "2026-07-05T00:00:00.000Z",
+      "toExclusive": "2026-07-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783296000&to=1783382400&count=24",
+      "from": "2026-07-06T00:00:00.000Z",
+      "toExclusive": "2026-07-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783382400&to=1783468800&count=24",
+      "from": "2026-07-07T00:00:00.000Z",
+      "toExclusive": "2026-07-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783468800&to=1783555200&count=24",
+      "from": "2026-07-08T00:00:00.000Z",
+      "toExclusive": "2026-07-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783555200&to=1783641600&count=24",
+      "from": "2026-07-09T00:00:00.000Z",
+      "toExclusive": "2026-07-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783641600&to=1783728000&count=24",
+      "from": "2026-07-10T00:00:00.000Z",
+      "toExclusive": "2026-07-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783728000&to=1783814400&count=24",
+      "from": "2026-07-11T00:00:00.000Z",
+      "toExclusive": "2026-07-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783814400&to=1783900800&count=24",
+      "from": "2026-07-12T00:00:00.000Z",
+      "toExclusive": "2026-07-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783900800&to=1783987200&count=24",
+      "from": "2026-07-13T00:00:00.000Z",
+      "toExclusive": "2026-07-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1783987200&to=1784073600&count=24",
+      "from": "2026-07-14T00:00:00.000Z",
+      "toExclusive": "2026-07-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784073600&to=1784160000&count=24",
+      "from": "2026-07-15T00:00:00.000Z",
+      "toExclusive": "2026-07-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784160000&to=1784246400&count=24",
+      "from": "2026-07-16T00:00:00.000Z",
+      "toExclusive": "2026-07-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784246400&to=1784332800&count=24",
+      "from": "2026-07-17T00:00:00.000Z",
+      "toExclusive": "2026-07-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784332800&to=1784419200&count=24",
+      "from": "2026-07-18T00:00:00.000Z",
+      "toExclusive": "2026-07-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784419200&to=1784505600&count=24",
+      "from": "2026-07-19T00:00:00.000Z",
+      "toExclusive": "2026-07-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784505600&to=1784592000&count=24",
+      "from": "2026-07-20T00:00:00.000Z",
+      "toExclusive": "2026-07-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784592000&to=1784678400&count=24",
+      "from": "2026-07-21T00:00:00.000Z",
+      "toExclusive": "2026-07-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784678400&to=1784764800&count=24",
+      "from": "2026-07-22T00:00:00.000Z",
+      "toExclusive": "2026-07-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784764800&to=1784851200&count=24",
+      "from": "2026-07-23T00:00:00.000Z",
+      "toExclusive": "2026-07-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784851200&to=1784937600&count=24",
+      "from": "2026-07-24T00:00:00.000Z",
+      "toExclusive": "2026-07-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1784937600&to=1785024000&count=24",
+      "from": "2026-07-25T00:00:00.000Z",
+      "toExclusive": "2026-07-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785024000&to=1785110400&count=24",
+      "from": "2026-07-26T00:00:00.000Z",
+      "toExclusive": "2026-07-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785110400&to=1785196800&count=24",
+      "from": "2026-07-27T00:00:00.000Z",
+      "toExclusive": "2026-07-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785196800&to=1785283200&count=24",
+      "from": "2026-07-28T00:00:00.000Z",
+      "toExclusive": "2026-07-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785283200&to=1785369600&count=24",
+      "from": "2026-07-29T00:00:00.000Z",
+      "toExclusive": "2026-07-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785369600&to=1785456000&count=24",
+      "from": "2026-07-30T00:00:00.000Z",
+      "toExclusive": "2026-07-31T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785456000&to=1785542400&count=24",
+      "from": "2026-07-31T00:00:00.000Z",
+      "toExclusive": "2026-08-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785542400&to=1785628800&count=24",
+      "from": "2026-08-01T00:00:00.000Z",
+      "toExclusive": "2026-08-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785628800&to=1785715200&count=24",
+      "from": "2026-08-02T00:00:00.000Z",
+      "toExclusive": "2026-08-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785715200&to=1785801600&count=24",
+      "from": "2026-08-03T00:00:00.000Z",
+      "toExclusive": "2026-08-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785801600&to=1785888000&count=24",
+      "from": "2026-08-04T00:00:00.000Z",
+      "toExclusive": "2026-08-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785888000&to=1785974400&count=24",
+      "from": "2026-08-05T00:00:00.000Z",
+      "toExclusive": "2026-08-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1785974400&to=1786060800&count=24",
+      "from": "2026-08-06T00:00:00.000Z",
+      "toExclusive": "2026-08-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786060800&to=1786147200&count=24",
+      "from": "2026-08-07T00:00:00.000Z",
+      "toExclusive": "2026-08-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786147200&to=1786233600&count=24",
+      "from": "2026-08-08T00:00:00.000Z",
+      "toExclusive": "2026-08-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786233600&to=1786320000&count=24",
+      "from": "2026-08-09T00:00:00.000Z",
+      "toExclusive": "2026-08-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786320000&to=1786406400&count=24",
+      "from": "2026-08-10T00:00:00.000Z",
+      "toExclusive": "2026-08-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786406400&to=1786492800&count=24",
+      "from": "2026-08-11T00:00:00.000Z",
+      "toExclusive": "2026-08-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786492800&to=1786579200&count=24",
+      "from": "2026-08-12T00:00:00.000Z",
+      "toExclusive": "2026-08-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786579200&to=1786665600&count=24",
+      "from": "2026-08-13T00:00:00.000Z",
+      "toExclusive": "2026-08-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786665600&to=1786752000&count=24",
+      "from": "2026-08-14T00:00:00.000Z",
+      "toExclusive": "2026-08-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786752000&to=1786838400&count=24",
+      "from": "2026-08-15T00:00:00.000Z",
+      "toExclusive": "2026-08-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786838400&to=1786924800&count=24",
+      "from": "2026-08-16T00:00:00.000Z",
+      "toExclusive": "2026-08-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1786924800&to=1787011200&count=24",
+      "from": "2026-08-17T00:00:00.000Z",
+      "toExclusive": "2026-08-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787011200&to=1787097600&count=24",
+      "from": "2026-08-18T00:00:00.000Z",
+      "toExclusive": "2026-08-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787097600&to=1787184000&count=24",
+      "from": "2026-08-19T00:00:00.000Z",
+      "toExclusive": "2026-08-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787184000&to=1787270400&count=24",
+      "from": "2026-08-20T00:00:00.000Z",
+      "toExclusive": "2026-08-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787270400&to=1787356800&count=24",
+      "from": "2026-08-21T00:00:00.000Z",
+      "toExclusive": "2026-08-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787356800&to=1787443200&count=24",
+      "from": "2026-08-22T00:00:00.000Z",
+      "toExclusive": "2026-08-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787443200&to=1787529600&count=24",
+      "from": "2026-08-23T00:00:00.000Z",
+      "toExclusive": "2026-08-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787529600&to=1787616000&count=24",
+      "from": "2026-08-24T00:00:00.000Z",
+      "toExclusive": "2026-08-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787616000&to=1787702400&count=24",
+      "from": "2026-08-25T00:00:00.000Z",
+      "toExclusive": "2026-08-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787702400&to=1787788800&count=24",
+      "from": "2026-08-26T00:00:00.000Z",
+      "toExclusive": "2026-08-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787788800&to=1787875200&count=24",
+      "from": "2026-08-27T00:00:00.000Z",
+      "toExclusive": "2026-08-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787875200&to=1787961600&count=24",
+      "from": "2026-08-28T00:00:00.000Z",
+      "toExclusive": "2026-08-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1787961600&to=1788048000&count=24",
+      "from": "2026-08-29T00:00:00.000Z",
+      "toExclusive": "2026-08-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788048000&to=1788134400&count=24",
+      "from": "2026-08-30T00:00:00.000Z",
+      "toExclusive": "2026-08-31T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788134400&to=1788220800&count=24",
+      "from": "2026-08-31T00:00:00.000Z",
+      "toExclusive": "2026-09-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788220800&to=1788307200&count=24",
+      "from": "2026-09-01T00:00:00.000Z",
+      "toExclusive": "2026-09-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788307200&to=1788393600&count=24",
+      "from": "2026-09-02T00:00:00.000Z",
+      "toExclusive": "2026-09-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788393600&to=1788480000&count=24",
+      "from": "2026-09-03T00:00:00.000Z",
+      "toExclusive": "2026-09-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788480000&to=1788566400&count=24",
+      "from": "2026-09-04T00:00:00.000Z",
+      "toExclusive": "2026-09-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788566400&to=1788652800&count=24",
+      "from": "2026-09-05T00:00:00.000Z",
+      "toExclusive": "2026-09-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788652800&to=1788739200&count=24",
+      "from": "2026-09-06T00:00:00.000Z",
+      "toExclusive": "2026-09-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788739200&to=1788825600&count=24",
+      "from": "2026-09-07T00:00:00.000Z",
+      "toExclusive": "2026-09-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788825600&to=1788912000&count=24",
+      "from": "2026-09-08T00:00:00.000Z",
+      "toExclusive": "2026-09-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788912000&to=1788998400&count=24",
+      "from": "2026-09-09T00:00:00.000Z",
+      "toExclusive": "2026-09-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1788998400&to=1789084800&count=24",
+      "from": "2026-09-10T00:00:00.000Z",
+      "toExclusive": "2026-09-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789084800&to=1789171200&count=24",
+      "from": "2026-09-11T00:00:00.000Z",
+      "toExclusive": "2026-09-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789171200&to=1789257600&count=24",
+      "from": "2026-09-12T00:00:00.000Z",
+      "toExclusive": "2026-09-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789257600&to=1789344000&count=24",
+      "from": "2026-09-13T00:00:00.000Z",
+      "toExclusive": "2026-09-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789344000&to=1789430400&count=24",
+      "from": "2026-09-14T00:00:00.000Z",
+      "toExclusive": "2026-09-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789430400&to=1789516800&count=24",
+      "from": "2026-09-15T00:00:00.000Z",
+      "toExclusive": "2026-09-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789516800&to=1789603200&count=24",
+      "from": "2026-09-16T00:00:00.000Z",
+      "toExclusive": "2026-09-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789603200&to=1789689600&count=24",
+      "from": "2026-09-17T00:00:00.000Z",
+      "toExclusive": "2026-09-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789689600&to=1789776000&count=24",
+      "from": "2026-09-18T00:00:00.000Z",
+      "toExclusive": "2026-09-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789776000&to=1789862400&count=24",
+      "from": "2026-09-19T00:00:00.000Z",
+      "toExclusive": "2026-09-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789862400&to=1789948800&count=24",
+      "from": "2026-09-20T00:00:00.000Z",
+      "toExclusive": "2026-09-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1789948800&to=1790035200&count=24",
+      "from": "2026-09-21T00:00:00.000Z",
+      "toExclusive": "2026-09-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790035200&to=1790121600&count=24",
+      "from": "2026-09-22T00:00:00.000Z",
+      "toExclusive": "2026-09-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790121600&to=1790208000&count=24",
+      "from": "2026-09-23T00:00:00.000Z",
+      "toExclusive": "2026-09-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790208000&to=1790294400&count=24",
+      "from": "2026-09-24T00:00:00.000Z",
+      "toExclusive": "2026-09-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790294400&to=1790380800&count=24",
+      "from": "2026-09-25T00:00:00.000Z",
+      "toExclusive": "2026-09-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790380800&to=1790467200&count=24",
+      "from": "2026-09-26T00:00:00.000Z",
+      "toExclusive": "2026-09-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790467200&to=1790553600&count=24",
+      "from": "2026-09-27T00:00:00.000Z",
+      "toExclusive": "2026-09-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790553600&to=1790640000&count=24",
+      "from": "2026-09-28T00:00:00.000Z",
+      "toExclusive": "2026-09-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790640000&to=1790726400&count=24",
+      "from": "2026-09-29T00:00:00.000Z",
+      "toExclusive": "2026-09-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790726400&to=1790812800&count=24",
+      "from": "2026-09-30T00:00:00.000Z",
+      "toExclusive": "2026-10-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790812800&to=1790899200&count=24",
+      "from": "2026-10-01T00:00:00.000Z",
+      "toExclusive": "2026-10-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790899200&to=1790985600&count=24",
+      "from": "2026-10-02T00:00:00.000Z",
+      "toExclusive": "2026-10-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1790985600&to=1791072000&count=24",
+      "from": "2026-10-03T00:00:00.000Z",
+      "toExclusive": "2026-10-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791072000&to=1791158400&count=24",
+      "from": "2026-10-04T00:00:00.000Z",
+      "toExclusive": "2026-10-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791158400&to=1791244800&count=24",
+      "from": "2026-10-05T00:00:00.000Z",
+      "toExclusive": "2026-10-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791244800&to=1791331200&count=24",
+      "from": "2026-10-06T00:00:00.000Z",
+      "toExclusive": "2026-10-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791331200&to=1791417600&count=24",
+      "from": "2026-10-07T00:00:00.000Z",
+      "toExclusive": "2026-10-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791417600&to=1791504000&count=24",
+      "from": "2026-10-08T00:00:00.000Z",
+      "toExclusive": "2026-10-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791504000&to=1791590400&count=24",
+      "from": "2026-10-09T00:00:00.000Z",
+      "toExclusive": "2026-10-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791590400&to=1791676800&count=24",
+      "from": "2026-10-10T00:00:00.000Z",
+      "toExclusive": "2026-10-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791676800&to=1791763200&count=24",
+      "from": "2026-10-11T00:00:00.000Z",
+      "toExclusive": "2026-10-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791763200&to=1791849600&count=24",
+      "from": "2026-10-12T00:00:00.000Z",
+      "toExclusive": "2026-10-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791849600&to=1791936000&count=24",
+      "from": "2026-10-13T00:00:00.000Z",
+      "toExclusive": "2026-10-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1791936000&to=1792022400&count=24",
+      "from": "2026-10-14T00:00:00.000Z",
+      "toExclusive": "2026-10-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792022400&to=1792108800&count=24",
+      "from": "2026-10-15T00:00:00.000Z",
+      "toExclusive": "2026-10-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792108800&to=1792195200&count=24",
+      "from": "2026-10-16T00:00:00.000Z",
+      "toExclusive": "2026-10-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792195200&to=1792281600&count=24",
+      "from": "2026-10-17T00:00:00.000Z",
+      "toExclusive": "2026-10-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792281600&to=1792368000&count=24",
+      "from": "2026-10-18T00:00:00.000Z",
+      "toExclusive": "2026-10-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792368000&to=1792454400&count=24",
+      "from": "2026-10-19T00:00:00.000Z",
+      "toExclusive": "2026-10-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792454400&to=1792540800&count=24",
+      "from": "2026-10-20T00:00:00.000Z",
+      "toExclusive": "2026-10-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792540800&to=1792627200&count=24",
+      "from": "2026-10-21T00:00:00.000Z",
+      "toExclusive": "2026-10-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792627200&to=1792713600&count=24",
+      "from": "2026-10-22T00:00:00.000Z",
+      "toExclusive": "2026-10-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792713600&to=1792800000&count=24",
+      "from": "2026-10-23T00:00:00.000Z",
+      "toExclusive": "2026-10-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792800000&to=1792886400&count=24",
+      "from": "2026-10-24T00:00:00.000Z",
+      "toExclusive": "2026-10-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792886400&to=1792972800&count=24",
+      "from": "2026-10-25T00:00:00.000Z",
+      "toExclusive": "2026-10-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1792972800&to=1793059200&count=24",
+      "from": "2026-10-26T00:00:00.000Z",
+      "toExclusive": "2026-10-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793059200&to=1793145600&count=24",
+      "from": "2026-10-27T00:00:00.000Z",
+      "toExclusive": "2026-10-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793145600&to=1793232000&count=24",
+      "from": "2026-10-28T00:00:00.000Z",
+      "toExclusive": "2026-10-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793232000&to=1793318400&count=24",
+      "from": "2026-10-29T00:00:00.000Z",
+      "toExclusive": "2026-10-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793318400&to=1793404800&count=24",
+      "from": "2026-10-30T00:00:00.000Z",
+      "toExclusive": "2026-10-31T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793404800&to=1793491200&count=24",
+      "from": "2026-10-31T00:00:00.000Z",
+      "toExclusive": "2026-11-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793491200&to=1793577600&count=24",
+      "from": "2026-11-01T00:00:00.000Z",
+      "toExclusive": "2026-11-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793577600&to=1793664000&count=24",
+      "from": "2026-11-02T00:00:00.000Z",
+      "toExclusive": "2026-11-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793664000&to=1793750400&count=24",
+      "from": "2026-11-03T00:00:00.000Z",
+      "toExclusive": "2026-11-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793750400&to=1793836800&count=24",
+      "from": "2026-11-04T00:00:00.000Z",
+      "toExclusive": "2026-11-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793836800&to=1793923200&count=24",
+      "from": "2026-11-05T00:00:00.000Z",
+      "toExclusive": "2026-11-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1793923200&to=1794009600&count=24",
+      "from": "2026-11-06T00:00:00.000Z",
+      "toExclusive": "2026-11-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794009600&to=1794096000&count=24",
+      "from": "2026-11-07T00:00:00.000Z",
+      "toExclusive": "2026-11-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794096000&to=1794182400&count=24",
+      "from": "2026-11-08T00:00:00.000Z",
+      "toExclusive": "2026-11-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794182400&to=1794268800&count=24",
+      "from": "2026-11-09T00:00:00.000Z",
+      "toExclusive": "2026-11-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794268800&to=1794355200&count=24",
+      "from": "2026-11-10T00:00:00.000Z",
+      "toExclusive": "2026-11-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794355200&to=1794441600&count=24",
+      "from": "2026-11-11T00:00:00.000Z",
+      "toExclusive": "2026-11-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794441600&to=1794528000&count=24",
+      "from": "2026-11-12T00:00:00.000Z",
+      "toExclusive": "2026-11-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794528000&to=1794614400&count=24",
+      "from": "2026-11-13T00:00:00.000Z",
+      "toExclusive": "2026-11-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794614400&to=1794700800&count=24",
+      "from": "2026-11-14T00:00:00.000Z",
+      "toExclusive": "2026-11-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794700800&to=1794787200&count=24",
+      "from": "2026-11-15T00:00:00.000Z",
+      "toExclusive": "2026-11-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794787200&to=1794873600&count=24",
+      "from": "2026-11-16T00:00:00.000Z",
+      "toExclusive": "2026-11-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794873600&to=1794960000&count=24",
+      "from": "2026-11-17T00:00:00.000Z",
+      "toExclusive": "2026-11-18T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1794960000&to=1795046400&count=24",
+      "from": "2026-11-18T00:00:00.000Z",
+      "toExclusive": "2026-11-19T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795046400&to=1795132800&count=24",
+      "from": "2026-11-19T00:00:00.000Z",
+      "toExclusive": "2026-11-20T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795132800&to=1795219200&count=24",
+      "from": "2026-11-20T00:00:00.000Z",
+      "toExclusive": "2026-11-21T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795219200&to=1795305600&count=24",
+      "from": "2026-11-21T00:00:00.000Z",
+      "toExclusive": "2026-11-22T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795305600&to=1795392000&count=24",
+      "from": "2026-11-22T00:00:00.000Z",
+      "toExclusive": "2026-11-23T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795392000&to=1795478400&count=24",
+      "from": "2026-11-23T00:00:00.000Z",
+      "toExclusive": "2026-11-24T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795478400&to=1795564800&count=24",
+      "from": "2026-11-24T00:00:00.000Z",
+      "toExclusive": "2026-11-25T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795564800&to=1795651200&count=24",
+      "from": "2026-11-25T00:00:00.000Z",
+      "toExclusive": "2026-11-26T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795651200&to=1795737600&count=24",
+      "from": "2026-11-26T00:00:00.000Z",
+      "toExclusive": "2026-11-27T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795737600&to=1795824000&count=24",
+      "from": "2026-11-27T00:00:00.000Z",
+      "toExclusive": "2026-11-28T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795824000&to=1795910400&count=24",
+      "from": "2026-11-28T00:00:00.000Z",
+      "toExclusive": "2026-11-29T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795910400&to=1795996800&count=24",
+      "from": "2026-11-29T00:00:00.000Z",
+      "toExclusive": "2026-11-30T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1795996800&to=1796083200&count=24",
+      "from": "2026-11-30T00:00:00.000Z",
+      "toExclusive": "2026-12-01T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796083200&to=1796169600&count=24",
+      "from": "2026-12-01T00:00:00.000Z",
+      "toExclusive": "2026-12-02T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796169600&to=1796256000&count=24",
+      "from": "2026-12-02T00:00:00.000Z",
+      "toExclusive": "2026-12-03T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796256000&to=1796342400&count=24",
+      "from": "2026-12-03T00:00:00.000Z",
+      "toExclusive": "2026-12-04T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796342400&to=1796428800&count=24",
+      "from": "2026-12-04T00:00:00.000Z",
+      "toExclusive": "2026-12-05T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796428800&to=1796515200&count=24",
+      "from": "2026-12-05T00:00:00.000Z",
+      "toExclusive": "2026-12-06T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796515200&to=1796601600&count=24",
+      "from": "2026-12-06T00:00:00.000Z",
+      "toExclusive": "2026-12-07T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796601600&to=1796688000&count=24",
+      "from": "2026-12-07T00:00:00.000Z",
+      "toExclusive": "2026-12-08T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796688000&to=1796774400&count=24",
+      "from": "2026-12-08T00:00:00.000Z",
+      "toExclusive": "2026-12-09T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796774400&to=1796860800&count=24",
+      "from": "2026-12-09T00:00:00.000Z",
+      "toExclusive": "2026-12-10T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796860800&to=1796947200&count=24",
+      "from": "2026-12-10T00:00:00.000Z",
+      "toExclusive": "2026-12-11T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1796947200&to=1797033600&count=24",
+      "from": "2026-12-11T00:00:00.000Z",
+      "toExclusive": "2026-12-12T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1797033600&to=1797120000&count=24",
+      "from": "2026-12-12T00:00:00.000Z",
+      "toExclusive": "2026-12-13T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1797120000&to=1797206400&count=24",
+      "from": "2026-12-13T00:00:00.000Z",
+      "toExclusive": "2026-12-14T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1797206400&to=1797292800&count=24",
+      "from": "2026-12-14T00:00:00.000Z",
+      "toExclusive": "2026-12-15T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1797292800&to=1797379200&count=24",
+      "from": "2026-12-15T00:00:00.000Z",
+      "toExclusive": "2026-12-16T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1797379200&to=1797465600&count=24",
+      "from": "2026-12-16T00:00:00.000Z",
+      "toExclusive": "2026-12-17T00:00:00.000Z",
+      "expectedHourlyCandles": 24
+    },
+    {
+      "method": "GET",
+      "host": "futures.kraken.com",
+      "pathAndQuery": "/api/charts/v1/spot/PF_XBTUSD/1h?from=1797465600&to=1797501600&count=10",
+      "from": "2026-12-17T00:00:00.000Z",
+      "toExclusive": "2026-12-17T10:00:00.000Z",
+      "expectedHourlyCandles": 10
+    }
+  ]
+}
