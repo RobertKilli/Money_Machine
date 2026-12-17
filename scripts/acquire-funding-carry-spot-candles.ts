@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseKrakenMarkCandles, type StoredMarkBar } from "../src/application/futures/kraken-perp-parser";
-import { createAcquisitionProgress, recordInitialAttempt, recordRetryAttempt, runWithSingleRetry, KrakenHttpStatusError, type AcquisitionProgressV2 } from "../src/domain/research/kraken-acquisition-retry-state";
+import { createFundingCarryAcquisitionProgress, recordFundingCarryInitialAttempt, recordFundingCarryRetryAttempt, runFundingCarryWithSingleRetry, FundingCarryHttpStatusError, type FundingCarryAcquisitionProgress } from "../src/domain/research/funding-carry-acquisition-progress";
 
 interface SpotPlanRequest {
   readonly method: "GET";
@@ -117,7 +117,7 @@ function parseCached(request: SpotPlanRequest): { envelope: CacheEnvelope; hash:
   return { envelope, hash: sha(bytes), bars: parsed.bars };
 }
 
-function saveProgress(progress: AcquisitionProgressV2): void {
+function saveProgress(progress: FundingCarryAcquisitionProgress): void {
   mkdirSync(dirname(PROGRESS_PATH), { recursive: true });
   const temporary = `${PROGRESS_PATH}.tmp`;
   writeFileSync(temporary, `${JSON.stringify(progress, null, 2)}\n`, "utf8");
@@ -142,15 +142,15 @@ function loadAndValidateCache(): Map<string, { envelope: CacheEnvelope; hash: st
   return cache;
 }
 
-function loadProgress(cached: ReadonlyMap<string, unknown>): AcquisitionProgressV2 {
-  const fresh = createAcquisitionProgress(REQUESTS.length, APPROVAL.retryAllowance, PLAN_FILE_SHA, APPROVAL.approvedPlanSha256);
+function loadProgress(cached: ReadonlyMap<string, unknown>): FundingCarryAcquisitionProgress {
+  const fresh = createFundingCarryAcquisitionProgress(REQUESTS.length, APPROVAL.retryAllowance, PLAN_FILE_SHA, APPROVAL.approvedPlanSha256);
   if (!existsSync(PROGRESS_PATH)) {
     if (cached.size !== 0) fail("CACHE_EXISTS_WITHOUT_PROGRESS_RECORD");
     return fresh;
   }
-  const progress = JSON.parse(readFileSync(PROGRESS_PATH, "utf8")) as AcquisitionProgressV2;
+  const progress = JSON.parse(readFileSync(PROGRESS_PATH, "utf8")) as FundingCarryAcquisitionProgress;
   const counters = [progress.plannedUniqueRequestCount, progress.initialUniqueRequestsStarted, progress.successfulUniqueResponses, progress.failedAttemptCount, progress.retryAllowance, progress.retryAttemptsUsed, progress.totalNetworkAttempts];
-  if (progress.contractVersion !== "kraken-sec-8k-acquisition-progress/v2" || progress.plannedUniqueRequestCount !== REQUESTS.length || progress.retryAllowance !== APPROVAL.retryAllowance ||
+  if (progress.contractVersion !== "kraken-funding-carry-acquisition-progress/v1" || progress.plannedUniqueRequestCount !== REQUESTS.length || progress.retryAllowance !== APPROVAL.retryAllowance ||
       counters.some((value) => !Number.isSafeInteger(value) || value < 0) ||
       progress.planFileSha256 !== PLAN_FILE_SHA || progress.requestPlanSha256 !== APPROVAL.approvedPlanSha256 || progress.initialUniqueRequestsStarted < 0 || progress.initialUniqueRequestsStarted > REQUESTS.length ||
       progress.retryAttemptsUsed < 0 || progress.retryAttemptsUsed > APPROVAL.retryAllowance || progress.totalNetworkAttempts !== progress.initialUniqueRequestsStarted + progress.retryAttemptsUsed ||
@@ -193,10 +193,10 @@ async function main(): Promise<void> {
     if (progress.totalNetworkAttempts >= APPROVAL.totalAttemptCap || (previouslyStarted && progress.retryAttemptsUsed >= progress.retryAllowance)) fail("REQUEST_OR_RETRY_CAP_REACHED");
 
     let operationAttempt = 0;
-    const result = await runWithSingleRetry(async () => {
+    const result = await runFundingCarryWithSingleRetry(async () => {
       operationAttempt += 1;
       await waitUntilAllowed();
-      progress = previouslyStarted || operationAttempt > 1 ? recordRetryAttempt(progress) : recordInitialAttempt(progress);
+      progress = previouslyStarted || operationAttempt > 1 ? recordFundingCarryRetryAttempt(progress) : recordFundingCarryInitialAttempt(progress);
       progress = Object.freeze({ ...progress, lastRequestStartedAt: Date.now(), pendingRetryUrl: requestUrl(request) });
       saveProgress(progress);
       const response = await fetch(requestUrl(request), {
@@ -207,7 +207,7 @@ async function main(): Promise<void> {
       });
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (bytes.byteLength > APPROVAL.maxResponseBytes) throw new Error("RESPONSE_SIZE_LIMIT");
-      if (!response.ok) throw new KrakenHttpStatusError(response.status);
+      if (!response.ok) throw new FundingCarryHttpStatusError(response.status);
       const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       return { status: response.status, contentType: response.headers.get("content-type"), fetchedAt: Date.now(), body };
     }, {
