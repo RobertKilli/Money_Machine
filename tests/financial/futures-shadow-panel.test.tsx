@@ -33,6 +33,9 @@ const btc: FuturesShadowInstrumentView = {
   scoreboardAll: { ...emptyBoard, total: 140, scoredDirectional: 60, hits: 31, hitRateBps: "5166", sumNetBps: "200", netExpectancyBps: "3", maxDrawdownBps: "90" },
 };
 const full: FuturesShadowStatusReadModel = {
+  v3: { status: "ACTIVE", activationTime: "2026-12-17T17:00:00.000Z", warmupPlanSha256: "a".repeat(64), warmupRowCount: 2904,
+    firstForwardFillTime: null, fixedCapitalAtoms: null, weekly: [{ weekStart: "2026-12-14T00:00:00.000Z", strategy: "T1",
+      meanExposurePercentMicro: "100000000", maximumExposurePercentMicro: "110000000", maximumDrawdownScaled: "5000000" }] },
   ...empty,
   lastRun: { startedAt: "2026-12-10T11:07:00.000Z", finishedAt: "2026-12-10T11:07:05.000Z", outcome: "OK" },
   instruments: [btc, empty.instruments[1]],
@@ -65,6 +68,9 @@ describe("futures shadow panel", () => {
     expect(html).toContain("8.2 min");
     expect(html).toContain("observed");
     expect(html).toContain("simulering");
+    expect(html).toContain("BTC trend v3 · paper only");
+    expect(html).toContain("Warm-up plan SHA-256");
+    expect(html).toContain("Mean exposure");
   });
 
   it("keeps the helpers honest", () => {

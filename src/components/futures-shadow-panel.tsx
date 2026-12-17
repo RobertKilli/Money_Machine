@@ -151,6 +151,16 @@ export function FuturesShadowPanelView({ model, view, onViewChange }: { model: F
     <SimulationNotice />
     {view === "AVANSERT" && <p className="text-xs text-[var(--muted)]">Last run: {model.lastRun ? `${model.lastRun.outcome} · ${model.lastRun.startedAt}` : "none"} · generated {model.generatedAt}</p>}
     {view === "AVANSERT" && <MarkMonitorLines rows={model.markMonitor} />}
+    {view === "AVANSERT" && model.v3 && <section aria-label="BTC trend v3 paper phase" className="rounded-2xl border border-[var(--border)] p-5">
+      <h3 className="font-semibold">BTC trend v3 · paper only</h3>
+      <p className="mt-1 text-sm text-[var(--muted)]">Phase: {model.v3.status}{model.v3.activationTime ? ` · activation ${model.v3.activationTime}` : ""}</p>
+      {model.v3.warmupPlanSha256 && <p className="mt-1 break-all text-xs text-[var(--muted)]">Warm-up plan SHA-256: {model.v3.warmupPlanSha256} · rows {model.v3.warmupRowCount}</p>}
+      {model.v3.weekly.length > 0 && <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-xs"><thead><tr><th className="py-1">UTC week</th><th>Run</th><th>Mean exposure</th><th>Max exposure</th><th>Max drawdown (scaled)</th></tr></thead>
+          <tbody>{model.v3.weekly.map((row) => <tr key={`${row.weekStart}-${row.strategy}`}><td className="py-1">{row.weekStart}</td><td>{row.strategy}</td>
+            <td>{row.meanExposurePercentMicro}</td><td>{row.maximumExposurePercentMicro}</td><td>{row.maximumDrawdownScaled}</td></tr>)}</tbody></table>
+      </div>}
+    </section>}
     <div className="grid gap-6 lg:grid-cols-2">
       {model.instruments.map((instrument) => view === "NYBEGYNNER"
         ? <NewbieCard key={instrument.instrumentId} view={instrument} />

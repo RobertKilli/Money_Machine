@@ -1,6 +1,7 @@
 import { price } from "@/domain/financial/price";
 import { observedEntryMinute, observedExitMinute, scoreObservedPrediction, scorePrediction, type MinuteMark } from "@/domain/futures/directional-scoring";
 import { predictDirection } from "@/domain/futures/directional-signal";
+import { runDirectionalSignalV3 } from "@/domain/futures/directional-signal-v3";
 import type { MarkBar } from "@/domain/futures/mark-bars";
 import { BAR_INTERVAL_MS, DIRECTIONAL_SIGNAL_PARAMS, DIRECTIONAL_SIGNAL_V2, type DirectionalInstrumentId } from "@/domain/futures/policies";
 import type { KrakenPerpSource } from "@/infrastructure/futures/kraken-perp-transport";
@@ -25,6 +26,8 @@ export interface TickInstrumentReport {
   /** directional-signal/v2 counts; absent when the v2 phase did not run. */
   readonly v2PredictionsInserted?: number;
   readonly v2ScoresInserted?: number;
+  /** directional-signal/v3 rows; absent when the owner has not applied its migration. */
+  readonly v3AccountingRowsInserted?: number;
 }
 
 export interface TickReport {
@@ -94,6 +97,12 @@ export async function runFuturesShadowTick(deps: ShadowTickDeps): Promise<TickRe
         (error: unknown) => ({ ...v1, status: `${v1.status}:V2_FAILED_${safeReason(error)}` }),
       );
     }
+    if (instrumentId === "BTC-USD-PERP" && reports[instrumentId].status.startsWith("OK")) {
+      const current = reports[instrumentId];
+      reports[instrumentId] = await tickInstrumentV3(deps).then((v3) => ({ ...current,
+        status: `${current.status}${v3 ? `:V3_${v3.status}` : ""}`, ...(v3 ? { v3AccountingRowsInserted: v3.rowsInserted } : {}) }),
+      (error: unknown) => ({ ...current, status: `${current.status}:V3_FAILED_${safeReason(error)}` }));
+    }
   }
 
   const okCount = Object.values(reports).filter((report) => report.status.startsWith("OK")).length;
@@ -101,6 +110,32 @@ export async function runFuturesShadowTick(deps: ShadowTickDeps): Promise<TickRe
   const statuses = Object.fromEntries(Object.entries(reports).map(([id, report]) => [id, report.status]));
   await deps.store.runExclusive((session) => session.finishRun(runId, outcome, statuses, deps.now()));
   return Object.freeze({ runId, outcome, instruments: Object.freeze(reports) });
+}
+
+/** Isolated BTC-only T1 shadow replay. It runs after v1/v2 and can only append to v3 tables. */
+async function tickInstrumentV3(deps: ShadowTickDeps): Promise<{ status: string; rowsInserted: number } | null> {
+  if (!deps.store.runExclusive) return null;
+  const asOf = Math.floor(deps.now() / BAR_INTERVAL_MS) * BAR_INTERVAL_MS;
+  return deps.store.runExclusive(async (session) => {
+    if (!session.directionalSignalV3Phase || !session.loadDirectionalSignalV3WarmupBars ||
+        !session.appendDirectionalSignalV3Accounting || !session.setDirectionalSignalV3Verdict) return null;
+    const phase = await session.directionalSignalV3Phase();
+    if (!phase || phase.status !== "ACTIVE" || phase.activationTime === null || asOf <= phase.activationTime) return null;
+    const [warmup, forward, funding] = await Promise.all([
+      session.loadDirectionalSignalV3WarmupBars(), session.loadBars("BTC-USD-PERP", phase.activationTime), session.loadFunding("BTC-USD-PERP", phase.activationTime),
+    ]);
+    const result = runDirectionalSignalV3({
+      activationTime: phase.activationTime,
+      warmupHours: warmup.map((bar) => ({ openTime: bar.openTime, closeTime: bar.closeTime, closePriceAtoms: bar.closePriceAtoms })),
+      forwardHours: forward.map((bar) => ({ openTime: bar.openTime, closeTime: bar.closeTime, closePriceAtoms: bar.closePriceAtoms })),
+      funding: funding.map((event) => ({ fundingTime: event.fundingTime, ratePpm: event.ratePpm })), asOf,
+    });
+    const newPoints = result.hourlyAccounting.filter((point) => phase.lastAccountedCloseTime === null || point.closeTime > phase.lastAccountedCloseTime);
+    await session.appendDirectionalSignalV3Accounting(newPoints);
+    const status = result.status === "CHECKPOINT_DATA_MISSING" ? "ACTIVE" : result.status;
+    await session.setDirectionalSignalV3Verdict(status, result.firstForwardFillTime, result.fixedCapitalMinor, asOf);
+    return { status: result.status, rowsInserted: newPoints.length };
+  });
 }
 
 async function tickInstrument(deps: ShadowTickDeps, instrumentId: DirectionalInstrumentId, runId: string): Promise<TickInstrumentReport> {

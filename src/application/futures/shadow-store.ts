@@ -3,6 +3,7 @@ import type { ScoredPrediction } from "@/domain/futures/directional-scoring";
 import type { FundingEvent } from "@/domain/futures/mark-bars";
 import type { DirectionalInstrumentId } from "@/domain/futures/policies";
 import type { StoredMarkBar } from "./kraken-perp-parser";
+import type { DirectionalSignalV3AccountingPoint } from "@/domain/futures/directional-signal-v3";
 
 export type PredictionMode = "LIVE" | "BACKFILL";
 export type ShadowRunOutcome = "OK" | "PARTIAL" | "FAILED";
@@ -15,6 +16,12 @@ export interface StoredPrediction {
   readonly mode: PredictionMode;
   /** When the prediction was actually made (LIVE only); null for BACKFILL and for rows before directional-scoring/v2. */
   readonly observedAt: number | null;
+}
+
+export interface DirectionalSignalV3PhaseState {
+  readonly status: "DISABLED" | "ACTIVE" | "NOT_CONFIRMED_STOPPED" | "CANDIDATE_FINAL" | "NOT_CONFIRMED_FINAL";
+  readonly activationTime: number | null;
+  readonly lastAccountedCloseTime: number | null;
 }
 
 /** One exclusive tick session; every write in it commits together or not at all. */
@@ -37,6 +44,11 @@ export interface ShadowStoreSession {
   insertPredictionV2(prediction: DirectionalPrediction, runId: string, observedAt: number): Promise<void>;
   unscoredPredictionsV2(instrumentId: DirectionalInstrumentId): Promise<readonly StoredPrediction[]>;
   insertScoreV2(scored: ScoredPrediction): Promise<void>;
+  /** Optional until the owner applies the isolated v3 migration. */
+  directionalSignalV3Phase?(): Promise<DirectionalSignalV3PhaseState | null>;
+  loadDirectionalSignalV3WarmupBars?(): Promise<readonly StoredMarkBar[]>;
+  appendDirectionalSignalV3Accounting?(points: readonly DirectionalSignalV3AccountingPoint[]): Promise<void>;
+  setDirectionalSignalV3Verdict?(status: DirectionalSignalV3PhaseState["status"], fillTime: number | null, capitalAtoms: bigint | null, eventTime: number): Promise<void>;
 }
 
 export interface ShadowStore {

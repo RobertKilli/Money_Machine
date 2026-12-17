@@ -8,6 +8,26 @@ export interface FuturesShadowStatusReadModel {
   readonly instruments: readonly FuturesShadowInstrumentView[];
   /** Per-minute mark-price health (perp-mark-monitor/v1). Shown in the advanced view only. */
   readonly markMonitor: readonly FuturesMarkMonitorView[];
+  /** Isolated BTC T1 forward phase; null while the additive v3 migration is absent. */
+  readonly v3?: FuturesShadowV3View | null;
+}
+
+export interface FuturesShadowV3View {
+  readonly status: "DISABLED" | "ACTIVE" | "NOT_CONFIRMED_STOPPED" | "CANDIDATE_FINAL" | "NOT_CONFIRMED_FINAL";
+  readonly activationTime: string | null;
+  readonly warmupPlanSha256: string | null;
+  readonly warmupRowCount: number | null;
+  readonly firstForwardFillTime: string | null;
+  readonly fixedCapitalAtoms: string | null;
+  readonly weekly: readonly FuturesShadowV3WeekView[];
+}
+
+export interface FuturesShadowV3WeekView {
+  readonly weekStart: string;
+  readonly strategy: "T1" | "B";
+  readonly meanExposurePercentMicro: string;
+  readonly maximumExposurePercentMicro: string;
+  readonly maximumDrawdownScaled: string;
 }
 
 export interface FuturesMarkMonitorView {

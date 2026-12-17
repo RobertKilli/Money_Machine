@@ -344,6 +344,16 @@ Fewer than 97 available bars gives `FLAT / INSUFFICIENT_HISTORY`. v2 stores LIVE
 Hourly decisions with a 24-hour hold overlap, so the gate result is shown next to the count of non-overlapping
 24-hour windows and means "not yet disproved", never "proved".
 
+### `directional-signal/v3` — BTC T1 forward shadow
+
+This is a separate BTC-only forward shadow track, not a change to v1 or v2. At each 00:00Z UTC signal time, compare the previous complete UTC day's 23:00 candle close with exact calendar-day anchors 20, 60 and 120 days earlier. The T1 target is their mean, represented as −3, −1, +1 or +3 thirds of one fixed BTC quantity. Fill target changes at the close of the 00:00–01:00Z candle. Hold the current target when the signal day or any anchor is unavailable; skip an update when its fill candle is missing. Start flat until the first complete signal window.
+
+One fixed BTC quantity is sized at its first forward fill; that initial mark notional is fixed capital. Do not rebalance for price changes. The matched benchmark holds the same quantity. Charge the existing `directional-cost/v2` 13 bps per side on absolute traded quantity. Apply observed hourly funding whenever present; use and flag the existing 13 ppm hourly fallback only for an absent slot. Pre-activation hourly bars may be used solely for the signal warm-up and never for P&L or decision metrics.
+
+Activation is aligned to the next UTC hour boundary and stays disabled until explicit owner activation. At exactly 90 days, stop only if hourly net-equity drawdown exceeds 50% of fixed capital or net return is below −20%; this can only end as `NOT_CONFIRMED`. Otherwise continue to exactly day 365, with no extension. The forward candidate rule requires annualised net return >4%, return/volatility above the matched buy-and-hold benchmark, lower max drawdown than that benchmark, positive net return in at least two activation-relative quarters `[0,91)`, `[91,182)`, `[182,273)`, `[273,365]` days, and positive net return in at least two of three single-lookback runs (20/60/120) sharing T1's first forward fill and fixed quantity. Any failed condition is `NOT_CONFIRMED`.
+
+Each hourly runner tick computes the evaluation from forward-only v3 rows. The 121-day warm-up comes from a separate owner-run, hash-pinned Kraken public mark-candle acquisition: 121 daily requests, one per UTC day, each capped at 24 hourly candles, 1 request/second, 100 retries (221 total attempts), resumable local cache. The exact plan hash must be approved before acquisition. Persist warm-up bars separately with append-only guards, RLS and no client grants; record the plan hash and row count at activation and refuse activation if any required anchor is absent. Weekly dashboard exposure and drawdown are informational only. No scheduler files or scheduler gates change.
+
 ### `directional-cost/v2`
 
 `directional-cost/v1` (8-hour fallback) was superseded on 2026-12-10 before any
