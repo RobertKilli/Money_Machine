@@ -163,7 +163,7 @@ const singleRows = [
 ].map(([name, item]) => `| ${name} | ${percentFromBpsMicro((item as typeof result.T1).netReturnBpsMicro)} | ${percentFromBpsMicro((item as typeof result.T1).annualisedReturnBpsMicro)} | ${String((item as typeof result.T1).positionChanges)} |`).join("\n");
 const report = `# BTC trend-following paper study — offline results
 
-**Status:** completed from the approved SEC 8-K cached Kraken responses; offline only.  
+**Status:** completed from the approved SEC 8-K cached Kraken responses; offline only.
 **No new acquisition:** zero network requests. PAPER_ONLY remains on.
 
 ## Preregistration and coverage

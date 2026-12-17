@@ -1,6 +1,6 @@
 # BTC trend-following paper study — offline results
 
-**Status:** completed from the approved SEC 8-K cached Kraken responses; offline only.  
+**Status:** completed from the approved SEC 8-K cached Kraken responses; offline only.
 **No new acquisition:** zero network requests. PAPER_ONLY remains on.
 
 ## Preregistration and coverage
