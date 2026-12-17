@@ -191,15 +191,43 @@ function trailingFundingMeanBps(events: readonly FundingEvent[], decisionTime: n
   return (ratePpm * HOURS_PER_YEAR * BPS) / (BigInt(recent.length) * PPM);
 }
 
-function trailingFundingDecision(events: readonly FundingEvent[], decisionTime: number, holding: boolean): boolean {
-  const startExclusive = decisionTime - HOURS_PER_WINDOW * HOUR_MS;
-  const recent = events.filter((event) => event.fundingTime > startExclusive && event.fundingTime <= decisionTime);
-  if (recent.length < MIN_OBSERVED_HOURS) return holding;
-  const rateSum = recent.reduce((sum, event) => sum + event.ratePpm, 0n);
-  const left = rateSum * HOURS_PER_YEAR * BPS;
-  const right = S1_ENTRY_THRESHOLD_BPS * BigInt(recent.length) * PPM;
-  if (!holding) return left > right;
-  return !(rateSum < 0n);
+interface FundingWindowSignal {
+  readonly observedHours: number;
+  readonly rateSumPpm: bigint;
+}
+
+function createFundingWindowCursor(events: readonly FundingEvent[]): (decisionTime: number) => FundingWindowSignal {
+  let next = 0;
+  let head = 0;
+  let rateSumPpm = 0n;
+  const active: FundingEvent[] = [];
+  return (decisionTime) => {
+    const startExclusive = decisionTime - HOURS_PER_WINDOW * HOUR_MS;
+    while (next < events.length && events[next]!.fundingTime <= decisionTime) {
+      const event = events[next++]!;
+      if (event.fundingTime > startExclusive) {
+        active.push(event);
+        rateSumPpm += event.ratePpm;
+      }
+    }
+    while (head < active.length && active[head]!.fundingTime <= startExclusive) {
+      rateSumPpm -= active[head]!.ratePpm;
+      head += 1;
+    }
+    if (head > 1024 && head * 2 > active.length) {
+      active.splice(0, head);
+      head = 0;
+    }
+    return Object.freeze({ observedHours: active.length - head, rateSumPpm });
+  };
+}
+
+function fundingWindowHolds(signal: FundingWindowSignal, holding: boolean): boolean {
+  if (signal.observedHours < MIN_OBSERVED_HOURS) return holding;
+  if (!holding) {
+    return signal.rateSumPpm * HOURS_PER_YEAR * BPS > S1_ENTRY_THRESHOLD_BPS * BigInt(signal.observedHours) * PPM;
+  }
+  return signal.rateSumPpm >= 0n;
 }
 
 function createPosition(hour: FundingCarryHour, unitQuantityAtoms: bigint, state: MutableResult): { readonly position: Position; readonly entryCostMinor: bigint } {
@@ -228,17 +256,19 @@ function addMonthly(months: Record<string, bigint>, timestamp: number, delta: bi
   months[key] = (months[key] ?? 0n) + delta;
 }
 
-function addFunding(position: Position, events: readonly FundingEvent[], afterExclusive: number, throughInclusive: number, currentMark: bigint, state: MutableResult): bigint {
+function addFunding(position: Position, events: readonly FundingEvent[], afterExclusive: number, throughInclusive: number, currentMark: bigint, state: MutableResult, fromIndex: number): { readonly delta: bigint; readonly nextIndex: number } {
   let delta = 0n;
-  for (const event of events) {
-    if (event.fundingTime <= afterExclusive || event.fundingTime > throughInclusive) continue;
+  let index = fromIndex;
+  while (index < events.length && events[index]!.fundingTime <= afterExclusive) index += 1;
+  while (index < events.length && events[index]!.fundingTime <= throughInclusive) {
+    const event = events[index++]!;
     const notional = notionalMinor(position.shortQuantityAtoms, currentMark, "FLOOR");
     const pnl = shortFundingPnlMinor(notional, event.ratePpm);
     position.marginBalanceMinor += pnl;
     state.fundingPnlMinor += pnl;
     delta += pnl;
   }
-  return delta;
+  return Object.freeze({ delta, nextIndex: index });
 }
 
 function rebalance(position: Position, hour: FundingCarryHour, state: MutableResult): bigint {
@@ -299,22 +329,24 @@ function simulateStrategy(
     maxDrawdownMinor: 0n, liquidationFlag: false, rebalanceFailure: false, monthlyNetPnlMinor: {},
   };
   const orderedFunding = [...input.funding].sort((a, b) => a.fundingTime - b.fundingTime);
+  const fundingSignalAt = strategy === "S1" ? createFundingWindowCursor(orderedFunding) : null;
   let position: Position | null = null;
   let previousSpot: bigint | null = null;
   let previousMark: bigint | null = null;
   let netPnl = 0n;
+  let fundingIndex = 0;
   const pnlPath: bigint[] = [];
 
   for (const [index, hour] of hours.entries()) {
     let hourlyDelta = 0n;
-    const signalHolding = strategy === "S0" ? true : position !== null;
+    const signal = fundingSignalAt?.(hour.closeTime);
     if (strategy === "S0" && position === null) {
       const opened = createPosition(hour, unitQuantity, state);
       position = opened.position;
       hourlyDelta -= opened.entryCostMinor;
       state.entries += 1;
     } else if (strategy === "S1") {
-      const shouldHold = trailingFundingDecision(orderedFunding, hour.closeTime, signalHolding);
+      const shouldHold = fundingWindowHolds(signal!, false);
       if (position === null && shouldHold) {
         const opened = createPosition(hour, unitQuantity, state);
         position = opened.position;
@@ -332,14 +364,15 @@ function simulateStrategy(
     }
 
     if (position !== null) {
-      const fundingDelta = addFunding(position, orderedFunding, position.enteredAt, hour.closeTime, hour.perpMarkPriceAtoms, state);
-      hourlyDelta += fundingDelta;
+      const fundingResult = addFunding(position, orderedFunding, position.enteredAt, hour.closeTime, hour.perpMarkPriceAtoms, state, fundingIndex);
+      fundingIndex = fundingResult.nextIndex;
+      hourlyDelta += fundingResult.delta;
       const currentNotional = notionalMinor(position.shortQuantityAtoms, hour.perpMarkPriceAtoms, "CEILING");
       const marginEquity = currentMarginEquityMinor(position, hour.perpMarkPriceAtoms);
       if (marginEquity * BPS < currentNotional * LIQUIDATION_FLAG_BPS) state.liquidationFlag = true;
 
       if (strategy === "S1") {
-        const shouldHold = trailingFundingDecision(orderedFunding, hour.closeTime, true);
+        const shouldHold = fundingWindowHolds(signal!, true);
         if (!shouldHold) {
           hourlyDelta += closePosition(position, hour, state);
           position = null;
