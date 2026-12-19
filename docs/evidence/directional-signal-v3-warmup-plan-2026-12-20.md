@@ -13,6 +13,16 @@ Paper/shadow research only. No orders, keys, account endpoints or trading. This 
 | Enforcement | `REVOKED_BTC_TREND_V3_WARMUP_PLANS` in `src/domain/futures/btc-trend-v3-warmup-plan.ts`. `assertBtcTrendV3WarmupPlanApproved` throws `WARMUP_PLAN_REVOKED`. Both `futures:shadow:v3:warmup:acquire` and `futures:shadow:v3:activate` call it before any network or database access. |
 | History | The plan file stays in the gitignored cache. Nothing was deleted. The plan is still reproducible from its activation hour. |
 
+## Second revoked plan
+
+| Field | Value |
+| --- | --- |
+| Plan SHA-256 | `0c66a2962738b79abb1d0800f378d2b1cbfe36611828cc17fb588a560f526dca` |
+| Activation hour | 2026-12-17T16:00:00Z |
+| Revoked on | 2026-12-19 |
+| Reason | The activation hour is in the past and the plan was superseded. Warm-up and activation were never run. |
+| Enforcement | Same revocation list and `WARMUP_PLAN_REVOKED` guard as above. The plan file stays in the gitignored cache. |
+
 ## Replacement plan (plan only, zero network requests)
 
 | Field | Value |

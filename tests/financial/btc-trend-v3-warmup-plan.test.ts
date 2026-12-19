@@ -51,6 +51,14 @@ describe("BTC trend v3 warm-up request plan", () => {
       expect(buildBtcTrendV3WarmupPlan("2026-12-18T10:00:00.000Z").requestPlanSha256).toBe(revokedHash);
     });
 
+    it("records the 2026-12-17T16:00Z plan as revoked and still reproduces its hash", () => {
+      const hash = "0c66a2962738b79abb1d0800f378d2b1cbfe36611828cc17fb588a560f526dca";
+      expect(REVOKED_BTC_TREND_V3_WARMUP_PLANS[hash]?.revokedOn).toBe("2026-12-19");
+      const plan = buildBtcTrendV3WarmupPlan("2026-12-17T16:00:00.000Z");
+      expect(plan.requestPlanSha256).toBe(hash);
+      expect(() => assertBtcTrendV3WarmupPlanApproved(plan, hash)).toThrow("WARMUP_PLAN_REVOKED");
+    });
+
     it("refuses the revoked plan even with its exact hash, while a new activation hour is approvable", () => {
       const revoked = buildBtcTrendV3WarmupPlan("2026-12-18T10:00:00.000Z");
       expect(() => assertBtcTrendV3WarmupPlanApproved(revoked, revokedHash)).toThrow("WARMUP_PLAN_REVOKED");
