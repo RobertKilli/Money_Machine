@@ -74,7 +74,21 @@ export function buildBtcTrendV3WarmupPlan(activationHourIsoUtc: string): BtcTren
   return Object.freeze({ ...payload, requestPlanSha256: sha256(JSON.stringify(payload)) });
 }
 
+/**
+ * Plans that must never be acquired or activated again. History is kept: the plan files stay in the
+ * gitignored cache and the revocation record lives in docs/evidence. Fail-closed in both owner-run commands.
+ */
+export const REVOKED_BTC_TREND_V3_WARMUP_PLANS: Readonly<Record<string, { readonly revokedOn: string; readonly reason: string }>> = Object.freeze({
+  "83749fc5b42272d6aa9161db5b4442e6a9a08116209497063e643b464f2e3af9": Object.freeze({
+    revokedOn: "2026-12-19",
+    reason: "Activation hour 2026-12-18T10:00:00Z was missed; warm-up and activation were never run.",
+  }),
+});
+
 export function assertBtcTrendV3WarmupPlanApproved(plan: BtcTrendV3WarmupPlan, approvedPlanSha256: string): void {
+  if (Object.hasOwn(REVOKED_BTC_TREND_V3_WARMUP_PLANS, approvedPlanSha256) || Object.hasOwn(REVOKED_BTC_TREND_V3_WARMUP_PLANS, plan.requestPlanSha256)) {
+    throw new Error("WARMUP_PLAN_REVOKED");
+  }
   if (!/^[0-9a-f]{64}$/.test(approvedPlanSha256) || approvedPlanSha256 !== plan.requestPlanSha256 ||
       plan.contractVersion !== "btc-trend-v3-warmup-plan/v1" || plan.plannedRequestCount !== 121 || plan.hardRequestCap !== 121 ||
       plan.retryAllowance !== 100 || plan.totalAttemptCap !== 221 || plan.plannedHourlyRows !== 2904 || plan.requests.length !== plan.hardRequestCap ||
