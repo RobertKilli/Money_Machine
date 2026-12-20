@@ -108,3 +108,9 @@
 - [ ] Commit and push the implementation onto `research/directional-signal-v3-shadow-pr`; update PR #143 while keeping it draft.
 - [ ] Report the exact owner-run `psql` activation command with next-hour alignment and note that it should be run only after the migration is applied by the owner.
 - [ ] Report the exact plan-generation command, unique request count and actual plan SHA when an activation hour is selected; do not fetch until Robert approves that exact hash.
+
+## Revocation notice (2026-12-19)
+
+Warm-up plan `83749fc5b42272d6aa9161db5b4442e6a9a08116209497063e643b464f2e3af9` (activation hour 2026-12-18T10:00:00Z) is revoked because that hour was missed and neither warm-up nor activation ran. The acquisition and activation commands refuse it with `WARMUP_PLAN_REVOKED`. The replacement plan for activation hour 2026-12-20T10:00:00Z is recorded in `docs/evidence/directional-signal-v3-warmup-plan-2026-12-20.md`.
+
+Warm-up plan `0c66a2962738b79abb1d0800f378d2b1cbfe36611828cc17fb588a560f526dca` (activation hour 2026-12-17T16:00:00Z) was also revoked on 2026-12-19 for the same reason.

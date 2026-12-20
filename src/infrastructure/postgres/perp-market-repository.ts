@@ -1,7 +1,7 @@
 import postgres, { type Sql, type TransactionSql } from "postgres";
 import { FUTURES_SHADOW_FRESH_MS, FUTURES_SHADOW_RECENT_LIMIT, type FuturesShadowV2View, type FuturesShadowV3View, type FuturesShadowPredictionView, type FuturesShadowScoreboardView, type FuturesShadowStatusReadModel } from "@/application/futures/futures-shadow-status";
 import { KRAKEN_PERP_PARSER_VERSION, type StoredMarkBar } from "@/application/futures/kraken-perp-parser";
-import type { DirectionalSignalV3PhaseState, PredictionMode, ShadowRunOutcome, ShadowStore, ShadowStoreSession, StoredPrediction } from "@/application/futures/shadow-store";
+import type { DirectionalSignalV3ActivationInput, DirectionalSignalV3PhaseState, PredictionMode, ShadowRunOutcome, ShadowStore, ShadowStoreSession, StoredPrediction } from "@/application/futures/shadow-store";
 import type { DirectionalSignalV3AccountingPoint } from "@/domain/futures/directional-signal-v3";
 import { loadMarkHealth } from "@/infrastructure/postgres/perp-mark-tick-repository";
 import { buildScoreboard, countIndependentWindows, F1_GATE_MIN_SCORED_DIRECTIONAL, type DirectionalScoreboard } from "@/domain/futures/directional-scoreboard";
@@ -184,6 +184,38 @@ class PostgresShadowSession implements ShadowStoreSession {
       from public.perp_shadow_v3_phase p where p.singleton = true`;
     return phase ? Object.freeze({ status: phase.status, activationTime: phase.activation_time?.getTime() ?? null,
       lastAccountedCloseTime: phase.last_close?.getTime() ?? null }) : null;
+  }
+
+  async v3ActivationAttemptedSince(sinceMs: number, excludeRunId: string): Promise<boolean> {
+    const [row] = await this.tx<{ attempted: boolean }[]>`
+      select exists (select 1 from public.perp_shadow_runs
+        where started_at >= ${new Date(sinceMs)} and id <> ${excludeRunId}
+          and instrument_status::text like '%V3_ACTIVATION_ATTEMPT%') as attempted`;
+    return row?.attempted === true;
+  }
+
+  async markV3ActivationAttempt(runId: string): Promise<void> {
+    // An unfinished run may be updated once; finishRun later replaces this with the status that carries the same marker text.
+    await this.tx`update public.perp_shadow_runs set instrument_status = ${this.tx.json({ V3_ACTIVATION_ATTEMPT: "STARTED" })}
+      where id = ${runId} and finished_at is null`;
+  }
+
+  async activateDirectionalSignalV3(input: DirectionalSignalV3ActivationInput): Promise<void> {
+    const [phase] = await this.tx<{ status: string; activation_time: Date | null }[]>`
+      select status, activation_time from public.perp_shadow_v3_phase where singleton = true for update`;
+    if (!phase || phase.status !== "DISABLED" || phase.activation_time !== null) throw new Error("V3_PHASE_NOT_DISABLED");
+    const rows = input.rows.map((row) => ({ o: new Date(row.openTime).toISOString(), c: new Date(row.closeTime).toISOString(), p: row.closePriceAtoms.toString() }));
+    // One statement for all 2,904 rows; the table's append-only guard and primary key reject any duplicate hour.
+    await this.tx`insert into public.perp_shadow_v3_warmup_bars(open_time, close_time, close_price_atoms, price_scale, plan_sha256)
+      select (e->>'o')::timestamptz, (e->>'c')::timestamptz, (e->>'p')::numeric, 2, ${input.planSha256}
+      from jsonb_array_elements(${this.tx.json(rows as never)}) as e`;
+    const updated = await this.tx<{ singleton: boolean }[]>`
+      update public.perp_shadow_v3_phase set status = 'ACTIVE', activation_time = ${new Date(input.activationTime)},
+        warmup_plan_sha256 = ${input.planSha256}, warmup_row_count = ${input.rows.length}, updated_at = now()
+      where singleton = true and status = 'DISABLED' and activation_time is null returning singleton`;
+    if (updated.length !== 1) throw new Error("V3_PHASE_NOT_DISABLED");
+    await this.tx`insert into public.perp_shadow_v3_events(event_time, event_type, details)
+      values (${new Date(input.activationTime)}, 'ACTIVATED', ${this.tx.json({ planSha256: input.planSha256, rowCount: input.rows.length, mode: "AUTOMATIC_AMENDMENT_2" })})`;
   }
 
   async loadDirectionalSignalV3WarmupBars(): Promise<readonly StoredMarkBar[]> {

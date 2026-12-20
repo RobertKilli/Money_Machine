@@ -24,6 +24,19 @@ export interface DirectionalSignalV3PhaseState {
   readonly lastAccountedCloseTime: number | null;
 }
 
+/** One validated warm-up hour to persist with an automatic activation. */
+export interface DirectionalSignalV3WarmupRow {
+  readonly openTime: number;
+  readonly closeTime: number;
+  readonly closePriceAtoms: bigint;
+}
+
+export interface DirectionalSignalV3ActivationInput {
+  readonly activationTime: number;
+  readonly planSha256: string;
+  readonly rows: readonly DirectionalSignalV3WarmupRow[];
+}
+
 /** One exclusive tick session; every write in it commits together or not at all. */
 export interface ShadowStoreSession {
   startRun(at: number): Promise<string>;
@@ -48,6 +61,15 @@ export interface ShadowStoreSession {
   directionalSignalV3Phase?(): Promise<DirectionalSignalV3PhaseState | null>;
   loadDirectionalSignalV3WarmupBars?(): Promise<readonly StoredMarkBar[]>;
   appendDirectionalSignalV3Accounting?(points: readonly DirectionalSignalV3AccountingPoint[]): Promise<void>;
+  /** True when another run that started at or after `sinceMs` already attempted an automatic v3 activation. */
+  v3ActivationAttemptedSince?(sinceMs: number, excludeRunId: string): Promise<boolean>;
+  /** Marks this unfinished run as an activation attempt so a later run in the same hour sees it, even after a crash. */
+  markV3ActivationAttempt?(runId: string): Promise<void>;
+  /**
+   * Atomically persists the warm-up rows, activates the phase and appends the ACTIVATED event. Throws
+   * V3_PHASE_NOT_DISABLED, without writing, unless the phase row is still DISABLED with no activation time.
+   */
+  activateDirectionalSignalV3?(input: DirectionalSignalV3ActivationInput): Promise<void>;
   setDirectionalSignalV3Verdict?(status: DirectionalSignalV3PhaseState["status"], fillTime: number | null, capitalAtoms: bigint | null, eventTime: number): Promise<void>;
 }
 

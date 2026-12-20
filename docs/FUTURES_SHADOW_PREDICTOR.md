@@ -139,3 +139,12 @@ design in `docs/superpowers/specs/2026-12-14-directional-signal-v2-design.md`.
   windows. The newbie view is unchanged.
 - **Check:** `select instrument_id, count(*) from public.perp_shadow_v2_predictions group by 1;` should grow by one
   per instrument per hour once there are 97 contiguous stored bars.
+
+## directional-signal/v3 automatic activation (amendment 2)
+
+The hourly tick can warm up and activate the v3 BTC phase itself, but only when
+`config/futures/v3-activation-approval.json` says `OWNER_APPROVED` (a merged PR) and the phase is still `DISABLED`.
+It runs after v1/v2, fetches the 121 planned daily `PF_XBTUSD` mark requests at 1 request/second (retry allowance 100,
+200-second attempt deadline, once per UTC clock hour) and activates in one transaction at the next UTC hour boundary.
+Any failure leaves the phase `DISABLED` and adds only a `:V3_ACTIVATION_…` status note. See
+[amendment 2](superpowers/specs/2026-12-20-directional-signal-v3-amendment-2.md). Paper only; no orders or account endpoints.

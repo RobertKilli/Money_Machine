@@ -1,0 +1,15 @@
+{
+  "contractVersion": "v3-activation-approval/v1",
+  "status": "OWNER_APPROVED",
+  "approvalDate": "2026-12-20",
+  "amendmentSha256": "1f09062238fbf3caab32487bf21338979ef7ad24f6313749044c65a7b3ddd4e9",
+  "rules": {
+    "instrument": "PF_XBTUSD",
+    "candleInterval": "1h",
+    "warmupCompleteUtcDays": 121,
+    "requestCap": 121,
+    "retryAllowance": 100,
+    "maxRequestsPerSecond": 1,
+    "source": "https://futures.kraken.com/api/charts/v1/mark/PF_XBTUSD/1h"
+  }
+}

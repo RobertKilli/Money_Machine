@@ -6,6 +6,8 @@ import type { ScoredPrediction } from "@/domain/futures/directional-scoring";
 import type { FundingEvent } from "@/domain/futures/mark-bars";
 import type { DirectionalInstrumentId } from "@/domain/futures/policies";
 import type { KrakenPerpFetchResult, KrakenPerpSource } from "@/infrastructure/futures/kraken-perp-transport";
+import type { V3ActivationApprovalState } from "@/domain/futures/btc-trend-v3-auto-activation";
+import { buildBtcTrendV3WarmupPlan } from "@/domain/futures/btc-trend-v3-warmup-plan";
 
 const H = 3_600_000;
 const T0 = Date.UTC(2026, 11, 1);
@@ -17,12 +19,18 @@ class MemoryStore implements ShadowStore {
   scores = new Map<string, ScoredPrediction>();
   predictionsV2 = new Map<string, StoredPrediction>();
   scoresV2 = new Map<string, ScoredPrediction>();
-  runs: { id: string; outcome?: string }[] = [];
+  runs: { id: string; startedAt: number; outcome?: string; statuses?: Record<string, string>; marker?: boolean }[] = [];
   failV2 = false;
   failV3 = false;
+  /** In-memory v3 phase, warm-up rows and events, standing in for the owner-applied migration. */
+  v3Enabled = false;
+  failActivation = false;
+  phase: { status: "DISABLED" | "ACTIVE"; activationTime: number | null; planSha: string | null; rowCount: number | null } = { status: "DISABLED", activationTime: null, planSha: null, rowCount: null };
+  warmup: { openTime: number; closeTime: number; closePriceAtoms: bigint }[] = [];
+  events: { type: string; planSha: string }[] = [];
 
   async runExclusive<T>(fn: (session: ShadowStoreSession) => Promise<T>): Promise<T> {
-    const snapshot = { bars: new Map(this.bars), funding: new Map(this.funding), predictions: new Map(this.predictions), scores: new Map(this.scores), predictionsV2: new Map(this.predictionsV2), scoresV2: new Map(this.scoresV2) };
+    const snapshot = { phase: { ...this.phase }, warmup: [...this.warmup], events: [...this.events], bars: new Map(this.bars), funding: new Map(this.funding), predictions: new Map(this.predictions), scores: new Map(this.scores), predictionsV2: new Map(this.predictionsV2), scoresV2: new Map(this.scoresV2) };
     try {
       return await fn(this.session());
     } catch (error) {
@@ -34,8 +42,8 @@ class MemoryStore implements ShadowStore {
   private session(): ShadowStoreSession {
     const key = (instrumentId: string, time: number) => `${instrumentId}|${time}`;
     const session: ShadowStoreSession = {
-      startRun: async () => { const id = `run-${this.runs.length + 1}`; this.runs.push({ id }); return id; },
-      finishRun: async (runId, outcome) => { this.runs.find((run) => run.id === runId)!.outcome = outcome; },
+      startRun: async (at) => { const id = `run-${this.runs.length + 1}`; this.runs.push({ id, startedAt: at }); return id; },
+      finishRun: async (runId, outcome, statuses) => { const run = this.runs.find((item) => item.id === runId)!; run.outcome = outcome; run.statuses = { ...statuses }; },
       insertBars: async (bars) => {
         let inserted = 0;
         for (const bar of bars) {
@@ -80,6 +88,24 @@ class MemoryStore implements ShadowStore {
         .filter(([id, item]) => item.prediction.instrumentId === instrumentId && !this.scoresV2.has(id)).map(([, item]) => item),
       insertScoreV2: async (scored) => { this.scoresV2.set(key(scored.prediction.instrumentId, scored.prediction.decisionBarCloseTime!), scored); },
     };
+    if (this.v3Enabled) {
+      Object.assign(session, {
+        directionalSignalV3Phase: async () => ({ status: this.phase.status, activationTime: this.phase.activationTime, lastAccountedCloseTime: null }),
+        loadDirectionalSignalV3WarmupBars: async () => [],
+        appendDirectionalSignalV3Accounting: async () => undefined,
+        setDirectionalSignalV3Verdict: async () => undefined,
+        v3ActivationAttemptedSince: async (since: number, exclude: string) => this.runs.some((run) => run.id !== exclude && run.startedAt >= since &&
+          (run.marker === true || JSON.stringify(run.statuses ?? {}).includes("V3_ACTIVATION_ATTEMPT"))),
+        markV3ActivationAttempt: async (runId: string) => { this.runs.find((run) => run.id === runId)!.marker = true; },
+        activateDirectionalSignalV3: async (input: { activationTime: number; planSha256: string; rows: { openTime: number; closeTime: number; closePriceAtoms: bigint }[] }) => {
+          if (this.failActivation) throw new Error("V3_ACTIVATION_STORE_DOWN: connect secret-host");
+          if (this.phase.status !== "DISABLED" || this.phase.activationTime !== null) throw new Error("V3_PHASE_NOT_DISABLED");
+          this.warmup.push(...input.rows);
+          this.phase = { status: "ACTIVE", activationTime: input.activationTime, planSha: input.planSha256, rowCount: input.rows.length };
+          this.events.push({ type: "ACTIVATED", planSha: input.planSha256 });
+        },
+      });
+    }
     return this.failV3 ? Object.assign(session, {
       directionalSignalV3Phase: async () => { throw new Error("V3_STORE_DOWN"); },
       loadDirectionalSignalV3WarmupBars: async () => [],
@@ -94,11 +120,11 @@ class MemoryStore implements ShadowStore {
 }
 
 /** Kraken-shaped candles: one per hour from T0, rising 5 bps per hour; `overrides` replaces closes by hour index. */
-function candlesJson(hours: number, options: { skip?: number[]; overrides?: Record<number, string> } = {}) {
+function candlesJson(hours: number, options: { skip?: number[]; overrides?: Record<number, string>; start?: number } = {}) {
   const candles = [];
   let price = 100_000;
   for (let i = 0; i < hours; i += 1) {
-    if (!options.skip?.includes(i)) candles.push({ time: T0 + i * H, open: "0", high: "0", low: "0", close: options.overrides?.[i] ?? price.toFixed(2), volume: 1 });
+    if (!options.skip?.includes(i)) candles.push({ time: (options.start ?? T0) + i * H, open: "0", high: "0", low: "0", close: options.overrides?.[i] ?? price.toFixed(2), volume: 1 });
     price *= 1.0005;
   }
   return { candles, more_candles: false };
@@ -312,5 +338,173 @@ describe("runFuturesShadowTick", () => {
       expect(store.predictionsV2.size).toBeGreaterThan(0);
       expect(report.instruments["BTC-USD-PERP"].status).toContain(":V3_FAILED_V3_STORE_DOWN");
     });
+  });
+});
+
+describe("directional-signal/v3 automatic warm-up and activation (amendment 2)", () => {
+  const APPROVED: V3ActivationApprovalState = { status: "OWNER_APPROVED", approvalDate: "2026-12-20" };
+  const BTC: DirectionalInstrumentId[] = ["BTC-USD-PERP"];
+  const NOW = Date.UTC(2026, 11, 5, 9, 7); // 09:07Z, so the activation hour is 10:00Z the same day
+  const hourFloor = (time: number) => Math.floor(time / H) * H;
+
+  /** A Kraken daily-day response for a planned path: 24 hourly candles at exact times. */
+  function dayJson(path: string, hours = 24) {
+    const from = Number(/from=(\d+)/.exec(path)![1]);
+    return { candles: Array.from({ length: hours }, (_, i) => ({ time: from * 1000 + i * H, open: "0", high: "0", low: "0", close: "100000.00", volume: 1 })), more_candles: false };
+  }
+
+  /** `behave(path, callNumber)` picks "ok", "fail" (HTTP error) or "short" (23 candles) per call. */
+  function source(clock: { t: number }, behave: (path: string, call: number) => "ok" | "fail" | "short" = () => "ok", advanceMsPerFetch = 0, anchor = NOW) {
+    const paths: string[] = [];
+    // One price series for the whole test, anchored at `anchor`, so hourly candles never revise earlier ones.
+    const start = hourFloor(anchor) - 72 * H;
+    const base = fakeSource({ "BTC-USD-PERP": { candles: candlesJson(Math.floor((clock.t - start) / H) + 1, { start }) } }, () => clock.t);
+    const src: KrakenPerpSource = {
+      ...base,
+      fetchPlannedBtcMarkDay: async (path) => {
+        paths.push(path);
+        clock.t += advanceMsPerFetch;
+        const verdict = behave(path, paths.length);
+        if (verdict === "fail") return { status: "FAILED", reason: "HTTP_STATUS" };
+        return { status: "OK", json: dayJson(path, verdict === "short" ? 23 : 24), fetchedAt: clock.t };
+      },
+    };
+    return { src, paths };
+  }
+
+  const runTick = (store: MemoryStore, src: KrakenPerpSource, clock: { t: number }, approval: V3ActivationApprovalState | null | undefined) =>
+    runFuturesShadowTick({ source: src, store, now: () => clock.t, instruments: BTC, v3ActivationApproval: approval });
+  const newStore = () => { const store = new MemoryStore(); store.v3Enabled = true; return store; };
+
+  it.each([undefined, null, { status: "NOT_APPROVED" } as V3ActivationApprovalState])("takes no action and makes no request when the approval is missing or not approved (%j)", async (approval) => {
+    const store = newStore();
+    const clock = { t: NOW };
+    const { src, paths } = source(clock);
+    const report = await runTick(store, src, clock, approval);
+    expect(report.outcome).toBe("OK");
+    expect(paths).toHaveLength(0);
+    expect(store.phase.status).toBe("DISABLED");
+    expect(store.runs.some((run) => run.marker)).toBe(false);
+    expect(report.instruments["BTC-USD-PERP"].status).not.toContain("V3_ACTIVATION");
+  });
+
+  it("treats an invalid approval file as not approved, adds only a fixed-code note and fetches nothing", async () => {
+    const store = newStore();
+    const clock = { t: NOW };
+    const { src, paths } = source(clock);
+    const report = await runTick(store, src, clock, { status: "INVALID", code: "APPROVAL_AMENDMENT_HASH_MISMATCH" });
+    expect(report.outcome).toBe("OK");
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":V3_ACTIVATION_SKIPPED_APPROVAL_AMENDMENT_HASH_MISMATCH");
+    expect(paths).toHaveLength(0);
+    expect(store.phase.status).toBe("DISABLED");
+  });
+
+  it("warms up with the exact 121 planned requests and activates at the next hour boundary, after v1 and v2 ran", async () => {
+    const store = newStore();
+    const clock = { t: NOW };
+    const { src, paths } = source(clock);
+    const report = await runTick(store, src, clock, APPROVED);
+    const activationHour = Date.UTC(2026, 11, 5, 10);
+    const plan = buildBtcTrendV3WarmupPlan(new Date(activationHour).toISOString());
+    expect(report.outcome).toBe("OK");
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":V3_ACTIVATION_ATTEMPT_ACTIVATED");
+    expect(paths).toEqual(plan.requests.map((request) => request.url));
+    expect(store.phase).toEqual({ status: "ACTIVE", activationTime: activationHour, planSha: plan.requestPlanSha256, rowCount: 2904 });
+    expect(store.warmup).toHaveLength(2904);
+    expect(store.warmup[0]!.openTime).toBe(plan.fromUtc);
+    expect(store.events).toEqual([{ type: "ACTIVATED", planSha: plan.requestPlanSha256 }]);
+    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(1); // v1 still made its decision
+  });
+
+  it("never activates twice: later ticks in the same and later hours change nothing and fetch nothing", async () => {
+    const store = newStore();
+    const clock = { t: NOW };
+    const first = source(clock);
+    await runTick(store, first.src, clock, APPROVED);
+    const snapshot = JSON.stringify({ phase: store.phase, warmup: store.warmup.length, events: store.events });
+    for (const t of [NOW + 6 * 60_000, NOW + H, NOW + 5 * H]) {
+      clock.t = t;
+      const next = source(clock);
+      const report = await runTick(store, next.src, clock, APPROVED);
+      expect(report.outcome).toBe("OK");
+      expect(next.paths).toHaveLength(0);
+    }
+    expect(JSON.stringify({ phase: store.phase, warmup: store.warmup.length, events: store.events })).toBe(snapshot);
+    await expect(store.runExclusive((session) => session.activateDirectionalSignalV3!({ activationTime: NOW + 3 * H, planSha256: "a".repeat(64), rows: [] }))).rejects.toThrow("V3_PHASE_NOT_DISABLED");
+  });
+
+  it("leaves the phase DISABLED when warm-up fails, tries at most once per hour, and succeeds on the next hour", async () => {
+    const store = newStore();
+    const clock = { t: NOW };
+    const failing = source(clock, () => "fail");
+    const report = await runTick(store, failing.src, clock, APPROVED);
+    expect(report.outcome).toBe("OK"); // v1/v2 unaffected
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":V3_ACTIVATION_ATTEMPT_FAILED_WARMUP_RETRY_ALLOWANCE_EXHAUSTED");
+    expect(failing.paths).toHaveLength(101); // first request plus the 100-retry allowance, never the 221 total
+    expect(new Set(failing.paths).size).toBe(1);
+    expect(store.phase.status).toBe("DISABLED");
+    expect(store.warmup).toHaveLength(0);
+
+    clock.t = NOW + 6 * 60_000; // the second tick in the same clock hour must not try again
+    const sameHour = source(clock);
+    const skipped = await runTick(store, sameHour.src, clock, APPROVED);
+    expect(sameHour.paths).toHaveLength(0);
+    expect(skipped.instruments["BTC-USD-PERP"].status).toContain(":V3_ACTIVATION_SKIPPED_ATTEMPTED_THIS_HOUR");
+    expect(store.phase.status).toBe("DISABLED");
+
+    clock.t = NOW + H; // next hour: fresh request caps, and a retry on one bad day is allowed
+    const retry = source(clock, (_path, call) => (call <= 3 ? "short" : "ok"));
+    const ok = await runTick(store, retry.src, clock, APPROVED);
+    expect(ok.instruments["BTC-USD-PERP"].status).toContain(":V3_ACTIVATION_ATTEMPT_ACTIVATED");
+    expect(retry.paths).toHaveLength(121 + 3);
+    expect(store.phase).toMatchObject({ status: "ACTIVE", activationTime: Date.UTC(2026, 11, 5, 11), rowCount: 2904 });
+  });
+
+  it("abandons an attempt that runs past the wall-clock deadline without persisting anything", async () => {
+    const store = newStore();
+    const clock = { t: NOW };
+    const slow = source(clock, () => "ok", 10_000); // 10 s per request: 121 requests cannot finish in 200 s
+    const report = await runTick(store, slow.src, clock, APPROVED);
+    expect(report.outcome).toBe("OK");
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":V3_ACTIVATION_ATTEMPT_FAILED_WARMUP_DEADLINE");
+    expect(slow.paths.length).toBeLessThan(121);
+    expect(store.phase.status).toBe("DISABLED");
+    expect(store.warmup).toHaveLength(0);
+  });
+
+  it("refuses a revoked plan: the manual 2026-12-20T10:00Z plan b4bd2073 can never be activated automatically", async () => {
+    const store = newStore();
+    const clock = { t: Date.UTC(2026, 11, 20, 9, 7) };
+    const { src, paths } = source(clock, () => "ok", 0, clock.t);
+    const report = await runTick(store, src, clock, APPROVED);
+    expect(report.outcome).toBe("OK");
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":V3_ACTIVATION_ATTEMPT_FAILED_WARMUP_PLAN_REVOKED");
+    expect(paths).toHaveLength(0);
+    expect(store.phase.status).toBe("DISABLED");
+    expect(store.warmup).toHaveLength(0);
+  });
+
+  it("waits when the next boundary is 00:00Z because the last warm-up day would be incomplete", async () => {
+    const store = newStore();
+    const clock = { t: Date.UTC(2026, 11, 5, 23, 7) };
+    const { src, paths } = source(clock, () => "ok", 0, clock.t);
+    const report = await runTick(store, src, clock, APPROVED);
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":V3_ACTIVATION_SKIPPED_WAIT_MIDNIGHT");
+    expect(paths).toHaveLength(0);
+    expect(store.phase.status).toBe("DISABLED");
+  });
+
+  it("keeps v1 and v2 successful and raw error text out of the status when the activation write fails", async () => {
+    const store = newStore();
+    store.failActivation = true;
+    const clock = { t: NOW };
+    const { src } = source(clock);
+    const report = await runTick(store, src, clock, APPROVED);
+    expect(report.outcome).toBe("OK");
+    expect(report.instruments["BTC-USD-PERP"].status).toContain(":V3_ACTIVATION_ATTEMPT_FAILED_V3_ACTIVATION_STORE_DOWN");
+    expect(report.instruments["BTC-USD-PERP"].status).not.toContain("secret-host");
+    expect(store.phase.status).toBe("DISABLED");
+    expect(store.warmup).toHaveLength(0);
+    expect(store.count("BTC-USD-PERP", "LIVE")).toBe(1);
   });
 });
