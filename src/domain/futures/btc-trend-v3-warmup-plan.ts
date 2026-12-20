@@ -87,6 +87,10 @@ export const REVOKED_BTC_TREND_V3_WARMUP_PLANS: Readonly<Record<string, { readon
     revokedOn: "2026-12-19",
     reason: "Activation hour 2026-12-17T16:00:00Z is in the past; superseded, warm-up and activation were never run.",
   }),
+  "b4bd20733a034c1521e1eb18b7fd61db88751499d7cb98c2773cd2f16ba5e1d0": Object.freeze({
+    revokedOn: "2026-12-20",
+    reason: "Manual plan for activation hour 2026-12-20T10:00:00Z; replaced by the owner-approved automatic activation (amendment 2). Never run.",
+  }),
 });
 
 export function assertBtcTrendV3WarmupPlanApproved(plan: BtcTrendV3WarmupPlan, approvedPlanSha256: string): void {

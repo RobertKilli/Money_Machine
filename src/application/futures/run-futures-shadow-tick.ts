@@ -2,10 +2,12 @@ import { price } from "@/domain/financial/price";
 import { observedEntryMinute, observedExitMinute, scoreObservedPrediction, scorePrediction, type MinuteMark } from "@/domain/futures/directional-scoring";
 import { predictDirection } from "@/domain/futures/directional-signal";
 import { runDirectionalSignalV3 } from "@/domain/futures/directional-signal-v3";
+import type { V3ActivationApprovalState } from "@/domain/futures/btc-trend-v3-auto-activation";
 import type { MarkBar } from "@/domain/futures/mark-bars";
 import { BAR_INTERVAL_MS, DIRECTIONAL_SIGNAL_PARAMS, DIRECTIONAL_SIGNAL_V2, type DirectionalInstrumentId } from "@/domain/futures/policies";
 import type { KrakenPerpSource } from "@/infrastructure/futures/kraken-perp-transport";
 import { KRAKEN_CANDLE_SETTLE_MS, parseKrakenFundingRates, parseKrakenMarkCandles, parseKrakenMinuteMark, type StoredMarkBar } from "./kraken-perp-parser";
+import { runV3AutoActivation } from "./v3-auto-activation";
 import { LIVE_FETCH_WINDOW_MS, type PredictionMode, type ShadowRunOutcome, type ShadowStore, type StoredPrediction } from "./shadow-store";
 
 /** How far back each tick asks Kraken for candles. */
@@ -41,6 +43,8 @@ export interface ShadowTickDeps {
   readonly store: ShadowStore;
   readonly now: () => number;
   readonly instruments: readonly DirectionalInstrumentId[];
+  /** directional-signal/v3 amendment 2 owner approval, read from the repo's approval file; absent means no automatic activation. */
+  readonly v3ActivationApproval?: V3ActivationApprovalState | null;
 }
 
 /** The longest run of hour-contiguous bars that ends at the latest bar (input sorted by openTime). */
@@ -99,9 +103,13 @@ export async function runFuturesShadowTick(deps: ShadowTickDeps): Promise<TickRe
     }
     if (instrumentId === "BTC-USD-PERP" && reports[instrumentId].status.startsWith("OK")) {
       const current = reports[instrumentId];
-      reports[instrumentId] = await tickInstrumentV3(deps).then((v3) => ({ ...current,
-        status: `${current.status}${v3 ? `:V3_${v3.status}` : ""}`, ...(v3 ? { v3AccountingRowsInserted: v3.rowsInserted } : {}) }),
-      (error: unknown) => ({ ...current, status: `${current.status}:V3_FAILED_${safeReason(error)}` }));
+      // Amendment 2: only an owner-approved, still-DISABLED phase can be warmed up and activated here; it never throws
+      // and only appends a fixed-code note, so v1/v2 results above are already final.
+      const activationNote = await runV3AutoActivation({ source: deps.source, store: deps.store, now: deps.now, approval: deps.v3ActivationApproval, runId });
+      const withActivation = { ...current, status: `${current.status}${activationNote}` };
+      reports[instrumentId] = await tickInstrumentV3(deps).then((v3) => ({ ...withActivation,
+        status: `${withActivation.status}${v3 ? `:V3_${v3.status}` : ""}`, ...(v3 ? { v3AccountingRowsInserted: v3.rowsInserted } : {}) }),
+      (error: unknown) => ({ ...withActivation, status: `${withActivation.status}:V3_FAILED_${safeReason(error)}` }));
     }
   }
 

@@ -36,3 +36,7 @@ Paper/shadow research only. No orders, keys, account endpoints or trading. This 
 
 Acquisition stays owner-run, at 1 request/second, into the resumable gitignored cache. No raw market series is committed.
 Activation refuses unless the activation hour is still in the future and less than one hour away, so it can only run between 09:00:00Z and 10:00:00Z.
+
+## Superseded on 2026-12-20
+
+The manual plan `b4bd2073…` above was revoked on 2026-12-20 and was never run. Warm-up and activation are now automatic once the owner approves amendment 2 (`docs/superpowers/specs/2026-12-20-directional-signal-v3-amendment-2.md`). All three plans in this record stay revoked.

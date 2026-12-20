@@ -44,7 +44,14 @@ export interface KrakenPerpSource {
   fetchFundingRates(instrumentId: DirectionalInstrumentId): Promise<KrakenPerpFetchResult>;
   /** 1-minute mark candles; time is the minute's open. Used to score from the observed entry minute. */
   fetchMinuteMarks(instrumentId: DirectionalInstrumentId, fromSeconds: number, toSeconds: number): Promise<KrakenPerpFetchResult>;
+  /**
+   * directional-signal/v3 warm-up: one daily request of the fixed plan form, `PF_XBTUSD` 1h marks with `count=24`.
+   * Only that exact path shape is accepted; it shares this source's one-call-per-second limit.
+   */
+  fetchPlannedBtcMarkDay?(plannedPath: string): Promise<KrakenPerpFetchResult>;
 }
+
+const PLANNED_BTC_MARK_DAY_PATH = /^\/api\/charts\/v1\/mark\/PF_XBTUSD\/1h\?from=\d{1,12}&to=\d{1,12}&count=24$/;
 
 function assertWindow(fromSeconds: number, toSeconds: number): void {
   if (!Number.isSafeInteger(fromSeconds) || !Number.isSafeInteger(toSeconds) || fromSeconds < 0 || toSeconds <= fromSeconds) {
@@ -130,6 +137,10 @@ export function createKrakenPerpSource(deps: {
     },
     async fetchFundingRates(instrumentId) {
       return get(`/derivatives/api/v3/historical-funding-rates?symbol=${symbolFor(instrumentId)}`, KRAKEN_PERP_FUNDING_MAX_BODY_BYTES);
+    },
+    async fetchPlannedBtcMarkDay(plannedPath) {
+      if (!PLANNED_BTC_MARK_DAY_PATH.test(plannedPath)) throw new Error("PLANNED_PATH_INVALID");
+      return get(plannedPath, KRAKEN_PERP_MAX_BODY_BYTES);
     },
     async fetchMinuteMarks(instrumentId, fromSeconds, toSeconds) {
       const symbol = symbolFor(instrumentId);
