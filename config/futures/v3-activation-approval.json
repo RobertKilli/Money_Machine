@@ -1,7 +1,7 @@
 {
   "contractVersion": "v3-activation-approval/v1",
-  "status": "PENDING_OWNER_APPROVAL",
-  "approvalDate": null,
+  "status": "OWNER_APPROVED",
+  "approvalDate": "2026-12-20",
   "amendmentSha256": "1f09062238fbf3caab32487bf21338979ef7ad24f6313749044c65a7b3ddd4e9",
   "rules": {
     "instrument": "PF_XBTUSD",
