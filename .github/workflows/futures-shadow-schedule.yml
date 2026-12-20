@@ -24,7 +24,7 @@ jobs:
       vars.MM_FUTURES_SHADOW_ENABLED == 'true' && vars.MM_FUTURES_SHADOW_APPROVED == 'true'
     environment: Production
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Checkout default branch
         uses: actions/checkout@v4
